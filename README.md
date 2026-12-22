@@ -44,6 +44,7 @@ Tick **Radio** for directions by voice, **Path on the snow** to have the line ma
 
 - `main.js`: game loop, cameras, menu, weather
 - `core.js`: terrain height and chunks
+- `ridge.js`: the summit ridge up close: overhanging snow and the footpath
 - `skier.js`: skier physics and model
 - `shaders.js`: snow, sky, clouds, shadows
 - `audio.js`, `radio.js`: synthesised sound and music, crew directions
@@ -66,6 +67,8 @@ tools/fetch.sh && python tools/dem.py && python tools/s2.py && python tools/fars
 You also need the 8 m elevation tile, which takes a free [NASA Earthdata login](https://urs.earthdata.nasa.gov/users/new). Download [tile 677](https://data.nsidc.earthdatacloud.nasa.gov/nsidc-cumulus-prod-protected/HMA/HMA_DEM8m_MOS/1/2002/01/28/HMA_DEM8m_MOS_20170716_tile-677.tif) and save it as `data/hma.tif` before running `bake.py`.
 
 `data/route.json` is the climbing route already extracted from OpenStreetMap. To extract it again, run `tools/osm.py` then `tools/route.py` before `tools/bake.py`.
+
+The summit ridge (`assets/ridge.png`, `assets/ridge.json`) is a 1 m patch on top of the 8 m satellite terrain, shaped to match drone film of the real ridge. `data/ridge/` has the list of shots used, where the camera was in each frame, and the footpath and edge marked in them. `python tools/ridge.py cloud.npz` rebuilds the patch from those and a cloud of 3D points measured from the film. No film, frames or points are in this repo.
 
 For the radio, put the Piper voice `northern_english_male` (`.onnx` and `.onnx.json`) in `voice/`, make a `vo/` folder, and run `python tools/say.py`. It needs ffmpeg.
 

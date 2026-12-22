@@ -1,0 +1,64 @@
+// The summit ridge in detail: snow curling out over the east side (cornices), and the trodden trench. Shapes measured from drone film; see tools/ridge.py.
+import * as THREE from 'three';
+import { T, height, vn, ss } from './core.js';
+
+const OUT = [[-3, 0], [-2.1, .01], [-1.3, .02], [-.7, .03], [-.2, .03]]; // the part that lies on the snow; the rest hangs in the air
+// how far out (in overhangs) and how far down (in thicknesses) each point of the curl sits
+const CURL = [[.4, .04], [.7, -.05], [.9, -.2], [1, -.4], [.98, -.58], [.84, -.74], [.62, -.9], [.38, -.98], [.12, -1.15], [-.1, -1.7], [-.45, -2.5]];
+const mesh = (P, w, h, mat, hollow) => {
+  const g = new THREE.BufferGeometry(), I = [], n = w * h, rk = new Float32Array(n * 3); for (let i = 0; i < n; i++) { rk[i * 3] = 1; rk[i * 3 + 2] = hollow ? hollow(i) : 0; }
+  for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) { const a = j * w + i; I.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); }
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('carve', new THREE.BufferAttribute(new Float32Array(n), 1)); g.setAttribute('rk', new THREE.BufferAttribute(rk, 3)); g.setIndex(I); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; return m;
+};
+const walk = (L, step) => { const o = []; let d = 0, next = 0; for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i], l = Math.hypot(b[0] - a[0], b.at(-1) - a.at(-1)) || 1e-6; while (next <= d + l) { const u = (next - d) / l; o.push(a.map((v, k) => v + (b[k] - v) * u)); next += step; } d += l; } return o; };
+
+export function ridgeInit(scene, terr) {
+  const R = T.ridge, mat = new THREE.ShaderMaterial({ vertexShader: terr.vertexShader, fragmentShader: terr.fragmentShader, uniforms: terr.uniforms, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -2 }), h = (x, z) => height(x, z, 1);
+  { // cornices
+    const L = walk(R.lip.map(p => [p[0], p[3], p[2]]), .8), n = L.length, w = OUT.length + CURL.length, P = new Float32Array(n * w * 3);
+    let Y = [], sl = []; const dir = L.map((p, i) => { const a = L[Math.max(0, i - 3)], b = L[Math.min(n - 1, i + 3)], l = Math.hypot(b[0] - a[0], b[2] - a[2]); return [(b[2] - a[2]) / l, -(b[0] - a[0]) / l]; }); // points east, away from the slope he skis
+    L.forEach((p, i) => { const [nx, nz] = dir[i], a = h(p[0] - nx * 1.6, p[2] - nz * 1.6), b = h(p[0] - nx * 3.6, p[2] - nz * 3.6), s = Math.max(-.1, Math.min(.7, (a - b) / 2)); Y.push(Math.max(a + s * 1.6, h(p[0] - nx * .9, p[2] - nz * .9) + s * .9, h(p[0] - nx * .3, p[2] - nz * .3)) + .05); sl.push(s); }); const Y0 = Y;
+    for (let k = 0; k < 3; k++) { Y = Y.map((v, i) => (Y[Math.max(0, i - 1)] + 2 * v + Y[Math.min(n - 1, i + 1)]) / 4); sl = sl.map((v, i) => (sl[Math.max(0, i - 1)] + 2 * v + sl[Math.min(n - 1, i + 1)]) / 4); } Y = Y.map((v, i) => Math.max(v, Y0[i]));
+    { const M = Y.map((v, i) => Math.max(...Y.slice(Math.max(0, i - 2), i + 3))), A = M.map((v, i) => { const q = M.slice(Math.max(0, i - 2), i + 3); return q.reduce((s, u) => s + u, 0) / q.length; }); Y = Y.map((v, i) => { const k = 1 - ss(792, 806, L[i][2]); return v + (Math.max(v, A[i] + .15) - v) * k; }); } // north of the top the edge runs slantwise over the 1 m grid: cover the steps
+    L.forEach((p, i) => {
+      let dp = 9; for (const q of R.path) dp = Math.min(dp, Math.hypot(q[0] - p[0], q[1] - p[2])); const inn = Math.max(.12, Math.min(1, (dp - .75) / 3)); // it must not lie over the footpath
+      const [nx, nz] = dir[i], d = i * .8, o = p[1] * (.55 + .75 * vn(d / 5.5, 3.3) + .25 * vn(d / 1.9, 8.1)), th = (.9 + .62 * o) * (.75 + .5 * vn(d / 7, 21)), on = ss(.15, .9, p[1]);
+      for (let k = 0; k < w; k++) {
+        let a, y; const q = (i * w + k) * 3;
+        if (k < OUT.length) { a = OUT[k][0] * inn; y = Math.max(Y[i] + sl[i] * a, h(p[0] + nx * a, p[2] + nz * a) + .03) + OUT[k][1]; if (!k) y = h(p[0] + nx * a, p[2] + nz * a) - .06; }
+        else { const c = CURL[k - OUT.length], u = k - OUT.length; a = c[0] * o; y = Y[i] + sl[i] * Math.max(0, Math.min(a, 1.2)) + c[1] * th * on - (1 - on) * (.3 + u * .4); if (u > 1) { const r = (vn(d / 2.3, u / 1.7 + 40) - .5) * .8 + (vn(d / .9, u * 1.3 + 70) - .5) * .35; a += r * Math.min(1, o / 2.5) * (u < 9 ? 1 : .4); y += r * .35 * on; } }
+        P[q] = p[0] + nx * a; P[q + 1] = y; P[q + 2] = p[2] + nz * a;
+      }
+    });
+    const m = mesh(P, w, n, mat, i => { const u = i % w - OUT.length; return u < 3 ? 0 : 1 + Math.min(1, (u - 2) * .14); }); m.name = 'cornice'; scene.add(m);
+  }
+  { // the trench: boots have broken the snow into a trough with loose lumps along both sides
+    const L = walk(R.path, .17), n = L.length, X = [-1.9, -1.45, -1.12, -.88, -.68, -.5, -.33, -.16, 0, .16, .33, .5, .68, .88, 1.12, 1.45, 1.9], w = X.length, P = new Float32Array(n * w * 3);
+    L.forEach((p, i) => {
+      const a = L[Math.max(0, i - 3)], b = L[Math.min(n - 1, i + 3)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l, d = i * .17, end = ss(0, 4, Math.min(d, (n - 1 - i) * .17));
+      const e0 = h(p[0] - nx * 1.9, p[1] - nz * 1.9), e1 = h(p[0] + nx * 1.9, p[1] + nz * 1.9), step = Math.floor(d / .42), side = step % 2 ? 1 : -1, f = d / .42 - step, wob = (vn(d / 2.1, 5) - .5) * .5;
+      X.forEach((x, k) => {
+        const c = x * .78 + wob * (Math.abs(x) < 1 ? 1 : 0), m = Math.abs(x), g0 = e0 + (e1 - e0) * (c + 1.9) / 3.8, g = m > .9 ? h(p[0] + nx * c, p[1] + nz * c) : g0, q = (i * w + k) * 3;
+        const bl = ss(.5, .6, vn(d / .42, k * 1.37 + 60)), fine = vn(d / .2, k * 2.7 + 11); // blocks of kicked-out snow, with sharp sides
+        let y = m > 1.7 ? -.05 : m > 1.3 ? .01 + .10 * bl * ss(.5, .7, vn(d / 1.7, k + 5)) : m > .8 ? .03 + .24 * bl + .05 * fine : m > .4 ? .05 + .30 * bl + .07 * fine : -.12 + .20 * bl * ss(.35, .6, vn(d / 1.3, 91)) + .11 * fine;
+        if (m < .4 && x * side > .1) y -= .13 * Math.sin(Math.PI * f); // boot holes, left and right in turn
+        P[q] = p[0] + nx * c; P[q + 1] = m > .9 ? g + y * end : Math.max(g + y * end, h(p[0] + nx * c, p[1] + nz * c) + .04); P[q + 2] = p[1] + nz * c;
+      });
+    });
+    const m = mesh(P, w, n, mat, i => { const x = Math.abs(X[i % w]); return x < .3 ? .16 : x < .45 ? .08 : x < 1.2 ? -.3 : 0; }); m.name = 'trench'; scene.add(m);
+    // loose chunks of snow kicked out along both sides
+    let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, V = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], F = [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [4, 3, 0], [1, 3, 4], [5, 3, 1], [0, 3, 5]], C = [], K = [], q = new THREE.Vector3(), rot = new THREE.Matrix4(), eu = new THREE.Euler();
+    L.forEach((p, i) => {
+      const a = L[Math.max(0, i - 3)], b = L[Math.min(n - 1, i + 3)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l, many = .8 + 5.5 * vn(i * .17 / 3.1, 77);
+      for (let c = rnd() * many; c > .55; c -= .55) {
+        const s = rnd() < .5 ? -1 : 1, off = s * (.12 + .95 * rnd() ** 1.3), r = .045 + .15 * rnd() ** 2.6, x = p[0] + nx * off, z = p[1] + nz * off, y = h(x, z) + (Math.abs(off) < .9 ? .13 : .03) + r * .3, o = C.length / 3; rot.makeRotationFromEuler(eu.set(rnd() * 6, rnd() * 6, rnd() * 6));
+        for (const v of V) { q.set(v[0] * (.7 + .6 * rnd()), v[1] * (.7 + .6 * rnd()), v[2] * (.7 + .6 * rnd())).applyMatrix4(rot); C.push(x + q.x * r, y + q.y * r * .8, z + q.z * r); }
+        for (const f of F) K.push(o + f[0], o + f[1], o + f[2]);
+      }
+    });
+    const g = new THREE.BufferGeometry(), N = C.length / 3, rk = new Float32Array(N * 3); for (let i = 0; i < N; i++) { rk[i * 3] = 1; rk[i * 3 + 2] = -.35; }
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(C), 3)); g.setAttribute('carve', new THREE.BufferAttribute(new Float32Array(N), 1)); g.setAttribute('rk', new THREE.BufferAttribute(rk, 3)); g.setIndex(K); g.computeVertexNormals(); { const v = g.attributes.normal; for (let i = 0; i < N; i++) { q.set(v.getX(i), v.getY(i) + 1.1, v.getZ(i)).normalize(); v.setXYZ(i, q.x, q.y, q.z); } } // softened: light passes through small lumps of snow
+    const cl = new THREE.Mesh(g, mat); cl.matrixAutoUpdate = false; cl.name = 'chunks'; scene.add(cl);
+  }
+}

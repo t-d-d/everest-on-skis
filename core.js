@@ -15,10 +15,17 @@ const toH = d => { const h = new Float32Array(d.length / 4); for (let i = 0; i <
 
 export async function load(tick) {
   const A = 'assets/';
-  const [nh, fh, nm, fm, nc, rt] = await Promise.all([
+  const [nh, fh, nm, fm, nc, rt, rp, rg] = await Promise.all([
     pixels(A + 'near_h.png', tick), pixels(A + 'far_h.png', tick), pixels(A + 'near_m.webp', tick),
-    pixels(A + 'far_m.webp', tick), pixels(A + 'near_c.png', tick), fetch(A + 'routes.json').then(r => r.json())]);
+    pixels(A + 'far_m.webp', tick), pixels(A + 'near_c.png', tick), fetch(A + 'routes.json').then(r => r.json()),
+    pixels(A + 'ridge.png', tick), fetch(A + 'ridge.json').then(r => r.json())]);
   T.near = toH(nh); T.far = toH(fh); T.nm = nm; T.fm = fm; T.nc = nc; T.routes = rt;
+  const k = rg.w * rg.h; rg.dl = new Float32Array(k); rg.rk = new Uint8Array(k); for (let i = 0; i < k; i++) { rg.dl[i] = (rp[i * 4] * 256 + rp[i * 4 + 1]) / 150 - 200; rg.rk[i] = rp[i * 4 + 2]; } T.ridge = rg;
+  { const w = rg.w, n = rg.h, d = rg.dl; rg.cv = new Float32Array(k); for (let j = 6; j < n - 6; j++) for (let i = 6; i < w - 6; i++) { const q = j * w + i; let s = 0; for (const [a, b] of [[3, 0], [-3, 0], [0, 3], [0, -3], [6, 0], [-6, 0], [0, 6], [0, -6]]) s += d[q + b * w + a]; rg.cv[q] = Math.max(-.4, Math.min(.8, (s / 8 - d[q]) * .8)); } } // hollows, which are shaded
+  rt.slice(0, 2).forEach((r, ri) => { // along the summit ridge both lines follow the real footpath, he skis just below it
+    const P = rg.path, e = P[P.length - 1], at = z => { let i = 1; while (i < P.length - 1 && P[i][1] < z) i++; const a = P[i - 1], b = P[i]; return a[0] + (b[0] - a[0]) * Math.max(0, Math.min(1, (z - a[1]) / (b[1] - a[1] || 1))); }, off = ri ? 0 : -2.6; let last = 0;
+    for (const p of r.pts) { if (p[0] < 1900 || p[0] > 2080 || p[1] > 1262) break; if (p[1] <= e[1]) { const x = at(p[1]) + off * (1 + ss(1075, 1095, p[1]) * .9); last = x - p[0]; p[0] = x; } else p[0] += last * (1 - ss(e[1], 1260, p[1])); }
+  });
   for (const r of rt) {
     r.d = [0];
     for (let i = 1; i < r.pts.length; i++) r.d.push(r.d[i - 1] + Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]));
@@ -61,7 +68,13 @@ function bil(d, n, res, ch, x, z) {
   const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = (j * n + i) * 4 + ch, l = k + n * 4;
   return ((d[k] * (1 - u) + d[k + 4] * u) * (1 - v) + (d[l] * (1 - u) + d[l + 4] * u) * v) / 255;
 }
-export const rockAt = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 8100 ? 0 : bil(T.nm, 2048, 8, 0, x, z);
+// the summit ridge, measured from film: 1 m squares added on top of the satellite heights, with their own rock map
+const inR = (x, z) => { const r = T.ridge; return x > r.x && z > r.z && x < r.x + r.w - 1.01 && z < r.z + r.h - 1.01; };
+function ridge(x, z) { const r = T.ridge, fx = x - r.x, fz = z - r.z, i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * r.w + i, l = k + r.w, d = r.dl; return (d[k] * (1 - u) + d[k + 1] * u) * (1 - v) + (d[l] * (1 - u) + d[l + 1] * u) * v; }
+export const ridgeRock = (x, z) => { if (!inR(x, z)) return -1; const r = T.ridge, v = r.rk[Math.round(z - r.z) * r.w + Math.round(x - r.x)]; return v ? (v - 1) / 254 : -1; }; // -1: the satellite's rock map stands
+export const hollowAt = (x, z) => inR(x, z) ? T.ridge.cv[Math.round(z - T.ridge.z) * T.ridge.w + Math.round(x - T.ridge.x)] : 0;
+export const rockAt = (x, z) => { const r = ridgeRock(x, z); return r >= 0 ? r : satRock(x, z); };
+const satRock = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 8100 ? 0 : bil(T.nm, 2048, 8, 0, x, z);
 export const iceAt = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 8100 ? 0 : bil(T.nc, 512, 32, 0, x, z);
 export const cwmAt = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 8100 ? 0 : bil(T.nc, 512, 32, 1, x, z);
 
@@ -77,6 +90,7 @@ export function base(x, z) {
   let f = 0, w = ss(40, 700, e);
   if (w < 1) f = cubic(T.far, FAR.n, (x + 49152) / 64 - .5, (z + 49152) / 64 - .5, false);
   if (w > 0) f = f * (1 - w) + w * cubic(T.near, 2048, (x + 8192) / 8 - .5, (z + 8192) / 8 - .5, true);
+  if (inR(x, z)) f += ridge(x, z);
   return f;
 }
 

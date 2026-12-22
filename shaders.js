@@ -26,10 +26,10 @@ vec3 aerial(vec3 c,vec3 ro,vec3 p){
   return c*ext+ins*(1.-ext)*.92; }
 `;
 export const TERR_V = /* glsl */`
-attribute float carve; varying vec3 vW; varying vec3 vN; varying float vC;
-void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normal; vC=carve; gl_Position=projectionMatrix*viewMatrix*w; }`;
+attribute float carve; attribute vec3 rk; varying vec3 vW; varying vec3 vN; varying float vC; varying vec3 vR;
+void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normal; vC=carve; vR=rk; gl_Position=projectionMatrix*viewMatrix*w; }`;
 export const TERR_F = COMMON + /* glsl */`
-varying vec3 vW; varying vec3 vN; varying float vC;
+varying vec3 vW; varying vec3 vN; varying float vC; varying vec3 vR; // vR: 1 on the measured summit ridge, how rocky it is there, how hollow
 uniform sampler2D tNM,tFM,tNN,tFN,tNC,tSh,tShF,tD; uniform vec4 uCap[6]; uniform float uCapN,uCloudSh; uniform vec4 uDrift; // how far the three layers of blowing snow have moved, and how much there is
 float shadowAt(vec3 p,float e){ vec2 a=(p.xz+8192.)/16384., b=(p.xz+49152.)/98304.;
   float f=texture2D(tShF,b).r; return e>0.?mix(f,texture2D(tSh,a).r,e):f; }
@@ -41,9 +41,9 @@ void main(){
   float ed=8192.-max(abs(vW.x),abs(vW.z)), e=smoothstep(40.,700.,ed);
   vec2 un=(vW.xz+8192.)/16384., uf=(vW.xz+49152.)/98304.;
   vec3 fm=texture2D(tFM,uf).rgb, nm=texture2D(tNM,un).rgb, nc=texture2D(tNC,un).rgb;
-  vec3 m=mix(vec3(fm.r,fm.g,.5),nm,e); float veg=fm.b*(1.-e), ice=nc.r*e, cwm=nc.g*e;
+  vec3 m=mix(vec3(fm.r,fm.g,.5),nm,e); m.r=mix(m.r,vR.y,vR.x); m.g=mix(m.g,1.,vR.x); m.b=mix(m.b,.5,vR.x); float veg=fm.b*(1.-e), ice=nc.r*e, cwm=nc.g*e;
   vec3 tn; vec2 nf=texture2D(tFN,uf).rg*2.-1., nn=texture2D(tNN,un).rg*2.-1.; vec2 nxz=mix(nf,nn,e); tn=vec3(nxz.x,sqrt(max(.02,1.-dot(nxz,nxz))),nxz.y);
-  vec3 N=normalize(mix(normalize(vN),tn,smoothstep(260.,800.,dist)));
+  vec3 N=normalize(mix(normalize(vN),tn,smoothstep(260.,800.,dist)*(1.-vR.x)));
   vec4 d1=texture2D(tD,vW.xz/90.), d2=texture2D(tD,vec2(vW.x+vW.z*.7,vW.y*1.7+vW.z*.6)/31.), d3=texture2D(tD,vW.xz/7.3+d1.xy*.15);
   float nearK=1.-smoothstep(20.,150.,dist), midK=1.-smoothstep(150.,1600.,dist);
   // rock / snow split: the satellite mask, broken up by noise and steepness
@@ -53,13 +53,16 @@ void main(){
   vec3 aw=abs(N); vec2 ruv=aw.x>aw.z?vec2(vW.z,vW.y):vec2(vW.x,vW.y); vec4 r1=vec4(.5), r4=vec4(.5);
   if(m.r>.10){ r1=texture2D(tD,ruv/140.+.3); r4=texture2D(tD,vec2(ruv.x*.9+ruv.y*.44,ruv.y*.9-ruv.x*.44)/vec2(17.,46.)+r1.xy*.15);
     rk+=(r4.g-.5)*.85*smoothstep(.12,.40,m.r)*(1.-smoothstep(900.,3200.,dist)); }
-  float rock=smoothstep(.44,.56,rk);
+  rk=mix(rk,m.r+(r4.g-.5)*.55+(d3.g-.5)*.25*nearK,vR.x); float rock=smoothstep(.44,.56,rk);
   // snow surface
   vec3 Ns=N; const vec2 W=vec2(.8,.6), P=vec2(-.6,.8); vec2 wp=vec2(dot(vW.xz,W),dot(vW.xz,P)); float cv=nc.b*e; vec4 q1=texture2D(tD,vec2(wp.x/71.+d1.g*.10,wp.y/19.+d1.r*.5)); // bent by a larger pattern, so it never repeats in rows
   vec2 g=(d3.ba-.5)*.62*nearK*(1.-.5*cv)+(q1.ba-.5)*.52*nearK*(1.-cv)+(d1.ba-.5)*.36*midK; float closeK=1.-smoothstep(5.,32.,dist); vec4 d4=texture2D(tD,vW.xz/1.7+d3.xy*.1), d5=texture2D(tD,vec2(wp.x/9.,wp.y/2.9+d1.r*.7)); g+=((d4.ba-.5)*.34+(d5.ba-.5)*.42)*closeK;
   // wind-carved ridges: long, sharp-crested, lying along the wind
   float lee=1.-smoothstep(.12,.42,dot(N.xz,vec2(.8,.6))); cv*=mix(.25,1.,lee); float h1=q1.r+.6*q1.g-.8, h2=d5.r+.6*d5.g-.8, k1=1.-smoothstep(60.,420.,dist), k2=1.-smoothstep(12.,70.,dist);
-  g-=cv*(clamp(h1*9.,-1.,1.)*(W*(q1.b-.5)*.8+P*(q1.a-.5)*1.7)*k1+clamp(h2*9.,-1.,1.)*(W*(d5.b-.5)*.5+P*(d5.a-.5)*1.1)*k2); float crest=cv*((1.-smoothstep(0.,.16,abs(h1)))*k1*.6+(1.-smoothstep(0.,.16,abs(h2)))*k2*.4); Ns=normalize(Ns+vec3(g.x,0.,g.y));
+  g-=cv*(clamp(h1*9.,-1.,1.)*(W*(q1.b-.5)*.8+P*(q1.a-.5)*1.7)*k1+clamp(h2*9.,-1.,1.)*(W*(d5.b-.5)*.5+P*(d5.a-.5)*1.1)*k2); float crest=cv*((1.-smoothstep(0.,.16,abs(h1)))*k1*.6+(1.-smoothstep(0.,.16,abs(h2)))*k2*.4); if(vR.x>.01&&steep<.55){ // the summit ridge as filmed: fine wavy ripples across the wind, patches of them, and a few long cracks
+    float flat_=1.-smoothstep(.22,.50,steep), rf=(1.-smoothstep(25.,170.,dist))*flat_; vec4 w1=texture2D(tD,vec2(wp.x/5.5,wp.y/12.)+(d1.rg-.5)*.7), w2=texture2D(tD,vec2(wp.x/2.6,wp.y/5.5)+d3.xy*.16); float patchy=smoothstep(.40,.60,d1.r*.6+d2.r*.4);
+    g+=vR.x*W*((w1.b-.5)*1.25*(.2+.8*patchy)*rf+(w2.b-.5)*.9*(1.-smoothstep(10.,60.,dist))*patchy*flat_)+vR.x*(d2.ba-.5)*.5*(1.-smoothstep(120.,500.,dist)); }
+  Ns=normalize(Ns+vec3(g.x,0.,g.y));
   vec3 snow=vec3(.90,.925,.955)*(.80+.40*mix(.5,m.b,.8))*(1.-.10*cv*k1+.13*crest);
   float wall=smoothstep(.28,.62,steep)*max(ice,cwm*.7);
   snow=mix(snow,vec3(.44,.70,.84),wall*.62*(.6+.6*d2.r)); snow=mix(snow,vec3(.05,.22,.36),smoothstep(.12,.9,vC));
@@ -68,7 +71,7 @@ void main(){
   float y=vW.y+(d1.g-.5)*70.; rc=vec3(.165,.15,.14);
   rc=mix(rc,vec3(.30,.27,.24),smoothstep(.55,.75,d1.g)*smoothstep(7900.,7000.,y)*.8);
   rc=mix(rc,vec3(.40,.315,.205),smoothstep(8140.,8230.,y)*(1.-smoothstep(8440.,8530.,y))*.85);
-  rc=mix(rc,vec3(.225,.225,.235),smoothstep(8500.,8600.,y));
+  rc=mix(rc,vec3(.225,.225,.235),smoothstep(8500.,8600.,y)); if(vR.x>.01) rc=mix(rc,vec3(.225,.212,.195)*(.5+.9*smoothstep(.35,.65,texture2D(tD,vec2(ruv.x/24.+r1.g*.3,vW.y/3.1+r1.r*.8)).g)),vR.x);
   rc=mix(rc,vec3(.33,.28,.22),smoothstep(5600.,4600.,y)*.8);
   vec4 r2=mix(texture2D(tD,ruv/vec2(38.,24.)),texture2D(tD,vec2(ruv.x*.83+ruv.y*.55,ruv.y*.83-ruv.x*.55)/vec2(71.,97.)+r1.xy*.12),.55), r3=texture2D(tD,vec2(ruv.x*.77-ruv.y*.64,ruv.y*.77+ruv.x*.64)/6.5+r1.xy*.2); // two turned scales, so the pattern never repeats in rows
   float bed=texture2D(tD,vec2(ruv.x/900.+r1.r*.05,vW.y/95.+r1.r*.35)).g; float crk=mix(.72,smoothstep(.38,.56,r2.g),.35+.65*midK)*mix(1.,.5+.7*smoothstep(.3,.6,r3.g),nearK);
@@ -76,13 +79,13 @@ void main(){
   rc=mix(rc,vec3(.07,.10,.035),veg*2.*(1.-smoothstep(4200.,5000.,vW.y)));
   Nr=normalize(N+vec3(r2.b-.5,(r2.a-.5),r2.b-.5)*1.5*midK+vec3(r3.b-.5,r3.a-.5,r3.b-.5)*1.1*nearK+vec3(r1.b-.5,r1.a-.5,r1.b-.5)*.9);
   float joint=1.-smoothstep(.0,.045,abs(r4.r-.5)); rc*=1.-.45*joint*midK;
-  float ledge=smoothstep(.50,.66,r4.a*.55+r3.a*.30*nearK+r2.a*.35+(N.y-.5)*.45-.02)*midK; rock*=1.-.85*ledge*(1.-veg); }
+  float ledge=smoothstep(.50,.66,r4.a*.55+r3.a*.30*nearK+r2.a*.35+(N.y-.5)*.45-.02)*midK; rock*=1.-.85*ledge*(1.-veg)*(1.-.8*vR.x); }
   vec3 alb=mix(snow,rc,rock); vec3 Nf=normalize(mix(Ns,Nr,rock));
   float sh=shadowAt(vW,e);
   if(dist<120.) for(int i=0;i<3;i++){ vec4 a=uCap[i*2],b=uCap[i*2+1]; if(a.w>0.) sh*=cap(vW,a.xyz,b.xyz,a.w); }
   float cs=texture2D(tD,vW.xz/9000.+uTime*.0011).r; sh*=1.-uCloudSh*smoothstep(.45,.7,cs)*.75;
   float ndl=dot(Nf,uSun), geo=smoothstep(-.02,.10,dot(N,uSun)); float dif=mix(sat(ndl*.84+.16),sat(ndl),rock)*geo;
-  float ao=m.g*mix(1.,.35,smoothstep(.05,.8,vC));
+  float hol=vR.z>1.?vR.z-1.:vR.z; sh*=1.-smoothstep(.85,1.05,vR.z); /* above 1: the underside of a cornice, always in its own shade */ float ao=m.g*mix(1.,.35,smoothstep(.05,.8,vC))*(1.-.55*hol); dif*=1.-.50*hol;
   vec3 zen=skyColor(normalize(vec3(-uSun.x*.4,1.,-uSun.z*.4)),6000.), hz=skyColor(normalize(vec3(uSun.x,.12,uSun.z)),6000.);
   vec3 amb=(mix(hz*.8,zen*1.7+hz*.30,.5+.5*Nf.y))*ao*.95; amb=mix(vec3(dot(amb,vec3(.2126,.7152,.0722))),amb,.78); amb*=1.+.75*dot(Nf.xz-N.xz,normalize(uSun.xz)); amb+=sunColor()*.045*ao*smoothstep(0.,.4,uSun.y);
   vec3 col=alb*(sunColor()*dif*sh*.335+amb*mix(.78,.55,smoothstep(.05,.5,uSun.y)));
@@ -93,6 +96,7 @@ void main(){
   // a faint shimmer of grains running over the snow. It stops where the ground falls away downwind: from there the snow is in the air (WISP_V)
   if(uDrift.w>0.&&dist<260.&&e>0.){ float wy=wp.y+d1.r*2.6; float s=texture2D(tD,vec2(wp.x/11.-uDrift.x,wy/1.3)).r*.6+texture2D(tD,vec2(wp.x/5.-uDrift.y,wy/.7)).g*.4, gs=smoothstep(.44,.66,texture2D(tD,vec2(wp.x/90.-uDrift.z,wp.y/38.)).r);
     float dr=smoothstep(.52,.80,s)*gs*uDrift.w*(1.-smoothstep(60.,260.,dist))*e*lee*(1.-wall); col=mix(col,sunColor()*sh*.34+amb*1.05,dr*.30); }
+  col*=mix(vec3(1.),mix(vec3(.75,.79,.69),vec3(.865,.905,.885),sat(dif*sh*1.6)),smoothstep(8600.,8720.,vW.y)*(1.-rock)); // matched to film of the summit: whiter, less glare
   gl_FragColor=vec4(aerial(col,cameraPosition,vW),1.);
 }`;
 export const SKY_F = COMMON + /* glsl */`
@@ -132,7 +136,7 @@ export const WISP_F = /* glsl */`precision highp float; uniform sampler2D tD; un
 void main(){ float y=vQ.y+(texture2D(tD,vec2(vQ.x*.021-uTime*.10,vR)).r-.5)*1.3; float n=texture2D(tD,vec2(vQ.x*.05-uTime*.55,vQ.y*.13+vR*7.)).r*.6+texture2D(tD,vec2(vQ.x*.12-uTime*1.2,vQ.y*.33+vR*3.)).g*.4;
   gl_FragColor=vec4(vL,clamp((1.-smoothstep(.0,.9,abs(y)))*(1.-smoothstep(.75,1.,abs(vQ.y)))*smoothstep(.36,.72,n)*vA,0.,1.)); }`;
 export const CLOUD_F = COMMON + /* glsl */`
-varying vec2 vU; uniform sampler2D tDepth,tHist; uniform sampler3D tN; uniform mat4 uInv,uPrev; uniform vec3 uCam; uniform float uSeaIn,uSeaOut,uBank,uBankY,uFrame,uNear,uFar,uKeep,uSteps;
+varying vec2 vU; uniform sampler2D tDepth,tHist; uniform sampler3D tN; uniform mat4 uInv,uPrev; uniform vec3 uCam; uniform float uSeaIn,uSeaOut,uBank,uBankY,uDark,uFrame,uNear,uFar,uKeep,uSteps;
 vec3 wind(){return vec3(uTime*.0016,0.,uTime*.0007);}
 // the noise is a small block that repeats. Cut through it at an odd angle, and bend it by waves that never fall in step, and no two places look alike
 const mat3 TURN=mat3(.7373,.3419,-.5826,-.2134,.9341,.2782,.6394,-.0838,.7643);
@@ -149,7 +153,7 @@ void main(){
   vec3 acc=vec3(0.); float tr=1.; float mu=dot(rd,uSun); float ph=.55+1.5*pow(sat(mu*.5+.5),6.)+3.*pow(sat(mu),40.);
   vec3 S=sunColor(), A=skyColor(vec3(0.,1.,0.),4500.)*1.6+skyColor(normalize(vec3(-uSun.x,.1,-uSun.z)),5000.)*.55; float wt=0.,wd=0.;
   if(uBank>.01){ float t0=0.,t1=min(tmax,5200.); float a=(uBankY-720.-uCam.y)/rd.y,b=(uBankY+720.-uCam.y)/rd.y; t0=max(t0,min(a,b)); t1=min(t1,max(a,b));
-    if(t1>t0){ float st=(t1-t0)/uSteps; float pv=t0; for(float i=0.;i<40.;i++){ if(i>=uSteps||tr<.02) break; float f=(i+jit)/uSteps, t=t0+(t1-t0)*f*f; float dt=(t1-t0)*(2.*f)/uSteps; vec3 p=uCam+rd*t; float d=bank(p); if(d>.003){ float l=bank(p+uSun*190.); float lit=exp(-(l*1.6+d*.5)); vec3 c=S*.30*(lit*ph+.10)+A*.62; float e=exp(-d*dt*.011); acc+=tr*(1.-e)*c; wt+=tr*(1.-e)*t; wd+=tr*(1.-e); tr*=e; } } } }
+    if(t1>t0){ float st=(t1-t0)/uSteps; float pv=t0; for(float i=0.;i<40.;i++){ if(i>=uSteps||tr<.02) break; float f=(i+jit)/uSteps, t=t0+(t1-t0)*f*f; float dt=(t1-t0)*(2.*f)/uSteps; vec3 p=uCam+rd*t; float d=bank(p); if(d>.003){ float l=bank(p+uSun*190.); float lit=exp(-(l*1.6+d*.5)); vec3 c=mix(S*.30*(lit*ph+.10)+A*.62,(S*.06*(lit*ph+.10)+mix(vec3(dot(A,vec3(.3,.59,.11))),A,.5)*vec3(.72,.98,.93)*.17)*(.35+1.5*sat((p.y-uBankY+350.)/900.))*(.55+.9*smoothstep(.35,.7,texture(tN,TURN*p/3100.+.4).r)),uDark); float e=exp(-d*dt*.011); acc+=tr*(1.-e)*c; wt+=tr*(1.-e)*t; wd+=tr*(1.-e); tr*=e; } } } }
   { float lo=uSeaOut-2300.,hi=max(uSeaIn,uSeaOut)+1050.; float a=(lo-uCam.y)/rd.y,b=(hi-uCam.y)/rd.y; float t0=max(0.,min(a,b)),t1=min(tmax,max(a,b)); t1=min(t1,t0+mix(9000.,26000.,sat(t0/20000.)));
     if(t1>t0&&t0<7.5e4) for(float i=0.;i<48.;i++){ if(i>=uSteps*1.25||tr<.02) break; float f=(i+jit)/(uSteps*1.25); f=f*(.35+.65*f); float t=t0+(t1-t0)*f; vec3 p=uCam+rd*t; float d=sea(p); if(d>.003){ float dt=(t1-t0)/(uSteps*1.25); float l=sea(p+uSun*260.)+sea(p+uSun*700.)*.8; float lit=exp(-l*1.15); float hh=sat((p.y-seaTop(p)+900.)/1500.); vec3 c=S*.27*(lit*ph+.07)*(.55+.45*hh)+A*(.32+.42*hh); c=aerial(c,uCam,p); float e=exp(-d*dt*.0062); acc+=tr*(1.-e)*c; wt+=tr*(1.-e)*t; wd+=tr*(1.-e); tr*=e; } } }
   vec4 cur=vec4(acc,1.-tr); float td=wd>.01?wt/wd:min(tmax,2e4);
