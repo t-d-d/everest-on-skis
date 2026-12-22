@@ -4,12 +4,12 @@ import { T, along, progress, height, base } from './core.js';
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0), M4 = THREE.Matrix4, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 // join simple shapes into one mesh with colours baked in: [geometry, colour, position, scale, rotation], bone by bone, so a whole person is drawn in one go
 function merge(bones) {
-  const P = [], N = [], C = [], I = [], W = [], c = new THREE.Color(), v = new V3(), nm = new THREE.Matrix3();
+  const P = [], N = [], C = [], I = [], W = [], X = [], c = new THREE.Color(), v = new V3(), nm = new THREE.Matrix3();
   bones.forEach((list, bone) => { for (const [g0, col, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]] of list) {
-    const g = g0.index ? g0.toNonIndexed() : g0, m = new M4().compose(new V3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new V3(...s)); nm.getNormalMatrix(m); c.set(col);
-    for (let i = 0; i < g.attributes.position.count; i++) { v.fromBufferAttribute(g.attributes.position, i).applyMatrix4(m); P.push(v.x, v.y, v.z); v.fromBufferAttribute(g.attributes.normal, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); C.push(c.r, c.g, c.b); I.push(bone, 0, 0, 0); W.push(1, 0, 0, 0); }
+    const g = g0, at = P.length / 3, m = new M4().compose(new V3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new V3(...s)); nm.getNormalMatrix(m); c.set(col);
+    for (let i = 0; i < g.attributes.position.count; i++) { v.fromBufferAttribute(g.attributes.position, i).applyMatrix4(m); P.push(v.x, v.y, v.z); v.fromBufferAttribute(g.attributes.normal, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); C.push(c.r, c.g, c.b); I.push(bone, 0, 0, 0); W.push(1, 0, 0, 0); } for (const i of g.index.array) X.push(at + i);
   } });
-  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); o.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(I, 4)); o.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4)); return o;
+  const o = new THREE.BufferGeometry(); o.setIndex(X); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); o.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(I, 4)); o.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4)); return o;
 }
 const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 4, 9), box = (x, y, z) => new THREE.BoxGeometry(x, y, z), ball = r => new THREE.SphereGeometry(r, 12, 9), rod = (r, l) => new THREE.CylinderGeometry(r, r, l, 5);
 const SUITS = { dawa: [0xe9a50f, 0xa52a14, 0xe9a50f, 0x14161a, 0xc9ccd0], red: [0xc92a1c, 0xc92a1c, 0xc92a1c, 0x16181c, 0x2a2d33], orange: [0xe0601a, 0x23262c, 0xe0601a, 0x16181c, 0x3a3f46], dark: [0x20242b, 0x16181c, 0x20242b, 0x111317, 0x9a2f22], blue: [0x1d5fae, 0x20242b, 0x1d5fae, 0x16181c, 0xd05a1c], yellow: [0xe2b018, 0x20242b, 0xe2b018, 0x16181c, 0x2c5f3a] };
@@ -100,12 +100,13 @@ export class People {
     walk('orange', true, D.c2 + 210, .8); walk('red', true, D.c1 - 330, -.6); walk('yellow', true, D.c1 - 345, -.6); walk('blue', true, D.c1 - 372, -.6); walk('dark', true, D.c1 + 130, -.45); walk('red', true, D.c1 + 152, -.45); walk('orange', true, D.c1 + 640, .5); walk('blue', true, D.c1 + 668, .5); walk('yellow', true, D.bc - 420, .7);
     for (const [s, x, z, f] of [['orange', 15, -14, 2.6], ['red', 18, -17, -1.2], ['blue', 11, -18, 1.4], ['dark', 22, -9, .4]]) stand(s, null, 'camp2', x, z, f, { pack: false, sit: s === 'red', job: s === 'dark' ? 'work' : '' });
     for (const [s, x, z, f] of [['yellow', 17, 9, 2], ['red', 21, 14, -1]]) stand(s, true, 'camp1', x, z, f, { pack: false, job: s === 'red' ? 'work' : '' });
-    ['red', 'blue', 'orange', 'dark', 'yellow', 'red', 'blue', 'dark'].forEach((s, i) => stand(s, null, 'bc', -8 - Math.abs(i - 3.5) * 1.3 + Math.sin(i * 5.1) * .7, (i - 3.5) * 1.7 + Math.sin(i * 3.3) * .6, Math.sin(i * 7.7) * 1.2, { pack: false, crowd: true, sit: i === 1 || i === 6 }));
+    // the welcome at Base Camp: people line both sides of the last few metres, and a few wait behind the spot where he stops. [metres past that spot, metres to the right]
+    [['red', -23, -3.6], ['dark', -20, 3.7], ['blue', -16, 3.1], ['yellow', -14, -3.6], ['orange', -10, -2.9], ['red', -9.5, 3.3], ['dark', -6, -3.2], ['blue', -5, 2.8], ['orange', -3.4, 3.7], ['yellow', -1.5, -2.9], ['red', .4, 3.0], ['blue', 3.4, -2.9], ['dark', 4.6, -1.2], ['orange', 4.9, .8], ['red', 3.6, 2.5]].forEach(([s, a, b], i) => { const u = P.bc.ux, w = P.bc.uz, X = u * a - w * b, Z = w * a + u * b, t = a - 9; stand(s, null, 'bc', X, Z, Math.atan2(u * t - X, -(w * t - Z)), { pack: false, crowd: true, sit: i === 3 || i === 8 }); });
     for (const p of this.list) if (!p.v) p.pal = this.list.filter(q => q !== p && !q.v && q.am === p.am && Math.hypot(q.x - p.x, q.z - p.z) < 7).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
   }
   reset(am, d) { // d: how far down the climbing route the skier starts
     for (const p of this.list) {
-      p.on = p.am === null || p.am === am; p.d = p.d0; p.wait = 0; p.litT = 0; p.met = 0; p.stops = 0; p.go = R(12, 40); p.seen = 0; p.y = null; p.ft = null; p.set('idle', R(1, 6));
+      p.on = p.am === null || p.am === am; p.d = p.d0; if (!p.v) { p.x0 ??= p.x; p.z0 ??= p.z; p.x = p.x0; p.z = p.z0; } p.wait = 0; p.litT = 0; p.met = 0; p.stops = 0; p.go = R(12, 40); p.seen = 0; p.y = null; p.ft = null; p.set('idle', R(1, 6));
       if (p.dawa) { p.d = d < 12 ? 0 : Math.max(0, d - 70 - d * .12); p.wait = d < 12 ? 14 : 0; p.on = p.on && d < this.D.col + 400; } // he is on foot, so the further down you start the further back he is
       else if (p.v && Math.abs(p.d - d) < 25) p.d += p.v > 0 ? 45 : -45;
       if (!p.on) p.g.visible = p.sh.visible = false;
@@ -123,7 +124,7 @@ export class People {
       } else { x = p.x; z = p.z; }
       const dc = Math.hypot(x - cam.x, z - cam.z), vis = dc < 1600; p.g.visible = vis; p.sh.visible = vis && dc < 500; if (!vis) continue;
       if (dc < 700 || !p.y) p.y = height(x, z, 1); const y = p.y, ds = Math.hypot(x - s.p.x, z - s.p.z);
-      if (active && ds < 1.0 && Math.abs(y - s.p.y) < 2 && s.speed > 4) hit = 'You ran into a climber'; if (p.v && !p.dawa && ds > 25 && ds < 130) this.near = p;
+      if (p.crowd && !p.sit && ds < 1.7) { const k = Math.min(1, dt * 7) * (1.75 - ds) / (ds || 1); p.x += (x - s.p.x) * k; p.z += (z - s.p.z) * k; } /* they step out of his way */ if (active && !p.crowd && ds < 1.0 && Math.abs(y - s.p.y) < 2 && s.speed > 4) hit = 'You ran into a climber'; if (p.v && !p.dawa && ds > 25 && ds < 130) this.near = p;
       const e = p.seen ? turn(p.face - p.yaw) : 0; p.yaw = p.seen ? p.yaw + e * Math.min(1, dt * 3) : p.face; p.seen = 1;
       this.mind(p, dt, x, y, z, ds, s, moving, active || p.crowd);
       p.g.position.set(x, y - .02, z); p.g.rotation.set(0, -p.yaw, 0);
@@ -131,7 +132,7 @@ export class People {
         if (p.v) { const F = this.steps(p); slope = F.slope; feet = F.map(f => loc(...f)); }
         else { // standing: the feet stay put until he has turned well away from them, then he shuffles round
           const put = yw => [-1, 1].map(q => { const o = p.sit ? .15 : .125, fz = p.sit ? -.44 : Math.sin(p.s * (q + 3)) * .055, X = x + Math.cos(yw) * o * q - Math.sin(yw) * fz, Z = z + Math.sin(yw) * o * q + Math.cos(yw) * fz; return [X, height(X, Z, 1), Z, 0]; });
-          if (!p.ft) { p.ft = put(p.yaw); p.fy = p.yaw; p.tu = 1; } if (p.tu >= 1 && Math.abs(turn(p.yaw - p.fy)) > .38) { p.f0 = p.ft; p.ft = put(p.yaw + turn(p.face - p.yaw) * .5); p.fy = p.yaw + turn(p.face - p.yaw) * .5; p.tu = 0; } p.tu = Math.min(1, p.tu + h / .8);
+          if (!p.ft) { p.ft = put(p.yaw); p.fy = p.yaw; p.fx = x; p.fz = z; p.tu = 1; } if (p.tu >= 1 && (Math.abs(turn(p.yaw - p.fy)) > .38 || Math.hypot(x - p.fx, z - p.fz) > .22)) { p.fx = x; p.fz = z; p.f0 = p.ft; p.ft = put(p.yaw + turn(p.face - p.yaw) * .5); p.fy = p.yaw + turn(p.face - p.yaw) * .5; p.tu = 0; } p.tu = Math.min(1, p.tu + h / .8);
           feet = p.ft.map((f, i) => { const k = p.tu >= 1 ? 1 : clamp(p.tu * 2 - i, 0, 1), q = sm(k), g = p.f0?.[i] || f; return loc(g[0] + (f[0] - g[0]) * q, g[1] + (f[1] - g[1]) * q + Math.sin(k * Math.PI) * .07, g[2] + (f[2] - g[2]) * q, 0); }); }
         p.pose(Math.min(h, .3), feet, slope, moving); }
       if (p.sh.visible) {

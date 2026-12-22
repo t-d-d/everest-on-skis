@@ -16,8 +16,10 @@ export class Sound {
     this.nextB = c.currentTime + 1; this.inh = true; this.nextM = c.currentTime + .4; this.ch = 0; this.nextP = c.currentTime + 7; this.nextH = 0;
   }
   setMusic(v) { this.music = v; if (this.on) { this.mus.gain.setTargetAtTime(v, this.c.currentTime, .6); this.musR.gain.setTargetAtTime(v, this.c.currentTime, .6); } }
-  duck(d) { if (this.on) this.master.gain.setTargetAtTime(d ? .28 : .9, this.c.currentTime, d ? .07 : .5); }
-  pause(p) { if (this.on) p ? this.c.suspend() : this.c.resume(); }
+  duck(d) { if (this.on) this.master.gain.setTargetAtTime(d ? .23 : .9, this.c.currentTime, d ? .07 : .5); }
+  taste(still) { // a few notes at the new volume while the game is paused
+    if (!this.on) return; const c = this.c; clearTimeout(this.tT); this.tT = setTimeout(() => still() && c.suspend(), 2600); c.resume().then(() => { const t = c.currentTime; this.mus.gain.setTargetAtTime(this.music, t, .04); this.musR.gain.setTargetAtTime(this.music, t, .04); if (t < (this.tN || 0)) return; this.tN = t + 1.1; [62, 69, 74].forEach((n, i) => this.pluck(t + .05 + i * .22, 440 * 2 ** ((n - 69) / 12), .07)); }); }
+  pause(p) { clearTimeout(this.tT); if (this.on) p ? this.c.suspend() : this.c.resume(); }
   breath(t, inhale, dur, vol) {
     const c = this.c, s = c.createBufferSource(); s.buffer = this.nb; s.loop = true; const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * (inhale ? .55 : .18)); g.gain.exponentialRampToValueAtTime(.0004, t + dur);
     for (const [f0, f1, q, a] of inhale ? [[900, 1500, 2.2, .8], [2300, 3000, 3, .35]] : [[720, 430, 1.7, 1.1], [1500, 1050, 2.4, .45]]) { const b = c.createBiquadFilter(); b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.linearRampToValueAtTime(f1, t + dur); const k = c.createGain(); k.gain.value = a; s.connect(b); b.connect(k); k.connect(g); }

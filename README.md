@@ -38,7 +38,7 @@ To climb, turn to face uphill and hold ↑. He walks on gentle ground, side-step
 
 Other climbers are out at the times they would be. In the afternoon a climbing partner follows you down from the summit on foot, two stragglers are heading for Camp 4 and a pair are going down to Camp 3. Nobody is going up that late. The next morning, teams that came up through the icefall in the dark are walking between Camp 1 and Camp 2, and others are on their way down. Give them room.
 
-**Radio** mode gives directions by voice only. **Path on the snow** mode marks the line. **I'll find my own way** is the hard one: no voice, no markers, no drone and no line on the map.
+Tick **Radio** for directions by voice, **Path on the snow** to have the line marked, or both. With neither you are on your own: no voice, no markers, no drone and no line on the map. These, the captions and the music volume are on the pause screen too.
 
 ## Files
 
@@ -99,7 +99,7 @@ This one checks who is on the route at each start, and what happens when you mee
 test/run.sh people.png "$(cat test/people.txt)"
 ```
 
-This one checks what each way of finding the route gives away (`own`, `radio` or `path`):
+This one checks what each way of finding the route gives away (`own`, `radio`, `path` or `both`):
 
 ```bash
 test/run.sh own.png "const M='own'; $(cat test/own.txt)"
