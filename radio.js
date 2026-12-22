@@ -34,7 +34,7 @@ export class Radio {
     if (s.held && s.p.y > 8300 && t > 9 && !this.cool.dawa && crew?.list[0].on && !this.busy) { this.cool.dawa = 1e9; return this.say(['dawa']); }
     if (this.busy) return; const x = this.direction(s), cls = x.c.replace('dn2', 'dn'), gap = t - this.last;
     if (x.off > 150) { if (gap > 11) { this.last = t; this.cls = cls; this.say([s.held ? 'off2' : 'off1', x.c, x.dist]); } return; }
-    if (s.speed > 21 && this.ready('fast')) { this.cool.fast = t + 25; return this.say(['fast']); }
+    if (s.rattle > .6 && this.ready('fast')) { this.cool.fast = t + 25; return this.say(['fast']); }
     if (bank > .55 && !this.foggy) { this.foggy = true; return this.say(['fog', x.c]); } if (bank < .2 && this.foggy) { this.foggy = false; return this.say(['clear']); }
     if (s.held) { if (gap > 28 && this.ready('rest')) { this.cool.rest = t + 90; this.last = t; this.say(['rest', x.c, x.dist]); } return; }
     if (cls !== this.cls && gap > 5.5 || gap > 17) { const same = cls === this.cls; this.cls = cls; this.last = t; const st = s.slope > 13 && this.steepAhead(s, x) && this.ready('steep'); if (st) this.cool.steep = t + 40; if (same && x.off < 22 && t > this.praise) { this.praise = t + 38; return this.say(['good' + (1 + Math.floor(Math.random() * 3))]); } this.say(st ? [x.c, 'steep'] : [x.c, x.dist]); }

@@ -1,18 +1,26 @@
 // The skier: simple physics on the real terrain plus a posed figure built from primitives.
 import * as THREE from 'three';
-import { height, normal, rockAt, iceAt, out, ss } from './core.js';
+import { height, normal, rockAt, iceAt, bumpAt, vn, out, ss } from './core.js';
 import { figure } from './figure.js';
 import { Ragdoll } from './ragdoll.js';
+// speeds in m/s on ordinary snow (bumpiness 1): the skis start to chatter, start to leave the ground, and are past holding
+const LIMIT = { chatter: 9.7, hop: 14.2, wild: 22.5 };
 const G = 9.81, V3 = THREE.Vector3, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 export class Skier {
   constructor(scene) {
     this.p = new V3(); this.v = new V3(); this.n = new V3(0, 1, 0); this.yaw = 0; this.held = true; this.air = 0; this.fall = 0; this.lost = null; this.rock = 0;
     this.slip = 0; this.speed = 0; this.slope = 0; this.edge = 0; this.lean = 0; this.crouch = .3; this.exert = 0; this.safe = []; this.safeT = 0; this.mark = { seg: 0, path: 0 }; this.fallT = 0; this.phase = 0; this.sit = 0; this.brace = 0; this.heldT = 0; this.fresh = true; this.climb = ''; this.yo = 0; this.nag = 0;
-    this.rag = null; this.rocks = null; this.fx = []; this.shake = 0; this.small = this.lie = this.skid = 0; this.hs = 1; this.slow = 0; this.downT = 0;
+    this.rag = null; this.rocks = null; this.fx = []; this.shake = 0; this.small = this.lie = this.skid = 0; this.hs = 1; this.rattle = this.wobble = this.run = 0; this.slow = 0; this.downT = 0;
     figure(this, scene);
   }
-  place(x, z, yaw) { this.endFall(); this.p.set(x, height(x, z, 1), z); this.v.set(0, 0, 0); this.yaw = yaw; this.held = true; this.fresh = true; this.heldT = 0; this.sit = this.brace = 0; this.climb = ''; this.yo = 0; this.air = 0; this.fall = 0; this.lost = null; this.fallT = 0; this.track = null; this.safe = [{ x, z, yaw, mark: this.mark }]; const n = normal(x, z, 1.5); this.n.set(n.x, n.y, n.z); }
+  place(x, z, yaw) { this.endFall(); this.p.set(x, height(x, z, 1), z); this.v.set(0, 0, 0); this.yaw = yaw; this.held = true; this.fresh = true; this.heldT = 0; this.sit = this.brace = 0; this.climb = ''; this.yo = 0; this.air = 0; this.fall = 0; this.rattle = this.wobble = this.run = 0; this.lost = null; this.fallT = 0; this.track = null; this.safe = [{ x, z, yaw, mark: this.mark }]; const n = normal(x, z, 1.5); this.n.set(n.x, n.y, n.z); }
+  // small bumps at speed: rattle and lost grip first, then hops, and each rough landing costs some balance
+  rough(dt, sp, n) {
+    const b = this.bump = bumpAt(this.p.x, this.p.z); this.rattle = clamp((sp - LIMIT.chatter) / (LIMIT.wild - LIMIT.chatter), 0, 1.5) * b; this.run += sp * dt; if (this.run < 2.2 || !this.rattle) return 0; this.run = 0;
+    const s = clamp((vn(this.p.x / 2.3 + 40, this.p.z / 2.3) - .35) / .5, 0, 1); this.fx.push(['chatter', Math.min(1, this.rattle * (.35 + s * .65))]); // the same bump is always in the same place
+    const pop = clamp((sp - LIMIT.hop) / (LIMIT.wild - LIMIT.hop), 0, 2.2) * b * s * 2.3; return pop > .5 ? pop : 0;
+  }
   step(dt, inp) {
     const p = this.p, v = this.v, nn = normal(p.x, p.z, 1.3); this.n.lerp(new V3(nn.x, nn.y, nn.z), Math.min(1, dt * 14)).normalize();
     const n = this.n, gnd = height(p.x, p.z, 1), carve = out.carve; this.rock = rockAt(p.x, p.z);
@@ -32,32 +40,33 @@ export class Skier {
       this.settle(dt, rest, upAng);
       if (inp.go && this.sit < .3) { this.held = false; this.fresh = false; }
       if (rest && this.slope > 13) { const a = wrap(down + Math.PI / 2 - this.yaw), b = wrap(down - Math.PI / 2 - this.yaw), t = Math.abs(a) < Math.abs(b) ? a : b; this.yaw = wrap(this.yaw + clamp(t * 3, -1.6, 1.6) * dt); } // skis across the hill
-      this.yaw += steer * 1.5 * dt; v.set(0, 0, 0); p.y = gnd; this.speed = 0; this.slip *= .9; this.exert *= Math.exp(-dt * (.12 + this.sit * .1)); this.poseVars(dt, 0, 0, inp); this.keepSafe(dt); return;
+      this.yaw += steer * 1.5 * dt; v.set(0, 0, 0); p.y = gnd; this.speed = 0; this.rattle = this.wobble = 0; this.slip *= .9; this.exert *= Math.exp(-dt * (.12 + this.sit * .1)); this.poseVars(dt, 0, 0, inp); this.keepSafe(dt); return;
     }
     if (inp.go && !inp.stop && !inp.brake && !this.air && this.slope > 4 && sp < 2.2 && upAng > (this.climb ? 1.5 : 1.75)) return this.climbStep(dt, steer, down, inp);
     if (this.climb) { this.climb = ''; if (!inp.go) { this.held = true; v.set(0, 0, 0); this.speed = 0; return; } }
     this.yo *= Math.exp(-dt * 5);
     if (inp.stop || inp.brake) { // swing the skis across the hill, then side-slip under control
       const a = wrap(down + Math.PI / 2 - this.yaw), b = wrap(down - Math.PI / 2 - this.yaw), t = Math.abs(a) < Math.abs(b) ? a : b;
-      if (this.slope > 7) this.yaw += clamp(t * 5, -3.2, 3.2) * dt;
-    } else this.yaw += steer * (sp > 12 ? 1.15 : 1.75) * dt;
+      if (this.slope > 7) this.yaw += clamp(t * 5, -3.2, 3.2) * dt * (this.air > 0 ? .35 : 1);
+    } else this.yaw += steer * (sp > 12 ? 1.15 : 1.75) * dt * (this.air > 0 ? .35 : 1);
     if (inp.go && !inp.stop && !inp.brake && sp < 2.5 && this.slope > 13 && Math.abs(steer) < .15) { const t = wrap(down - this.yaw); if (Math.abs(t) > .95 && upAng < 1.75) this.yaw += Math.sign(t) * 1.1 * dt; } // setting off: let the tips drop until the skis run
     this.yaw = wrap(this.yaw); this.sit = Math.max(0, this.sit - dt * 2.5); this.brace = 0; this.heldT = 0;
     const f = new V3(Math.sin(this.yaw), 0, -Math.cos(this.yaw)); f.addScaledVector(n, -f.dot(n)).normalize();
     const s = new V3().crossVectors(f, n).normalize(); // skier's right
     if (this.air > 0 || p.y > gnd + .35) { // airborne
-      v.y -= G * dt; p.addScaledVector(v, dt); this.air += dt; const h = height(p.x, p.z, 1);
-      if (p.y <= h) { const hit = -v.dot(n); if (out.carve > .45) { this.lost = 'You went into a crevasse'; return; } p.y = h; this.air = 0; if (hit > 11.5 || hit > 7.5 && this.canGetUp()) return this.crash('You fell', hit > 14); v.addScaledVector(n, hit); this.crouch = clamp(.4 + hit * .07, 0, 1); this.puff = hit; }
+      v.y -= G * dt; { const l = v.length(); v.multiplyScalar(1 - Math.min(.5, ((inp.go ? .0030 : .0085) * l + (inp.go ? 0 : Math.max(0, l - 13) * .55 / (l + .1))) * dt)); } p.addScaledVector(v, dt); this.air += dt; const h = height(p.x, p.z, 1);
+      if (p.y <= h) { const hit = -v.dot(n); if (out.carve > .45) { this.lost = 'You went into a crevasse'; return; } p.y = h; this.air = 0; if (hit > 11.5 || hit > 7.5 && this.canGetUp()) return this.crash('You fell', hit > 14); { const l = v.length() + .1, side = Math.abs(v.dot(s)) / l; this.run = -3.5; this.wobble += clamp((sp - LIMIT.hop) / (LIMIT.wild - LIMIT.hop), 0, 2.2) * (hit * .07 + side * .28); } if (this.wobble > 1) return this.crash('You lost control'); v.addScaledVector(n, hit); this.crouch = clamp(.4 + hit * .07, 0, 1); this.puff = hit; }
       this.speed = v.length(); this.poseVars(dt, 0, steer, inp); return;
     }
-    v.addScaledVector(n, -v.dot(n));
+    const stopping0 = inp.stop || inp.brake; this.wobble *= Math.exp(-dt * (sp < LIMIT.hop ? 1.2 : stopping0 ? .7 : .16)); const pop = this.rough(dt, sp, n);
+    v.addScaledVector(n, -v.dot(n)); if (pop) { v.addScaledVector(n, pop); p.addScaledVector(v, dt); this.air = dt; return; }
     v.x += G * n.y * n.x * dt; v.y += G * (n.y * n.y - 1) * dt; v.z += G * n.y * n.z * dt;
     let vf = v.dot(f), vs = v.dot(s);
     const stopping = inp.stop || inp.brake, icy = iceAt(p.x, p.z), mu = .032 + this.rock * .30;
     const drag = (inp.go ? .0030 : .0085) * vf * Math.abs(vf) + (inp.go ? 0 : Math.max(0, Math.abs(vf) - 13) * .55 * Math.sign(vf));
     vf -= (Math.sign(vf) * Math.min(Math.abs(vf), mu * G * n.y * dt)) + drag * dt;
     const want = inp.stop ? 0 : inp.brake ? clamp((this.slope - 12) * .09, 0, 2.6) * Math.sign(s.dot(fallLine)) : 0;
-    const grip = (stopping ? 1.45 : 1.02) * G * dt * (1 - icy * .15) * (1 - this.rock * .4), dv = want - vs, lim = grip + Math.abs(v.y) * 0;
+    const grip = (stopping ? 1.45 : 1.02) * G * dt * (1 - icy * .15) * (1 - this.rock * .4) * (1 - .35 * Math.min(1, this.rattle)), dv = want - vs, lim = grip + Math.abs(v.y) * 0;
     vs += clamp(dv * (stopping ? .5 : 1), -lim, lim);
     if (stopping) { const t = steer * 2.2 * (steer * (s.dot(fallLine) > 0 ? 1 : 1)); vf += clamp((inp.brake ? steer * 2.6 : 0) - vf, -grip, grip) * .6; }
     if (!stopping && inp.go && vf < 4.2 && this.slope < 28) vf += (f.y > .02 ? Math.max(1.0, 3.1 - f.y * 3) + f.y * G : 2.3) * dt; // skate, pole or side-step
@@ -91,7 +100,7 @@ export class Skier {
   // two kinds of fall. On gentler ground at a modest speed he goes down on his hip and gets up again; anything worse takes his skis off and he does not
   canGetUp() { return this.slope < 34 && this.speed < 13; }
   crash(why, hard) {
-    this.fall = 1; this.fallT = this.downT = 0; this.why = why || 'You fell'; this.brace = 0; this.climb = ''; this.held = false; this.air = 0; this.slip = 0; this.puff = 9; this.skid = 0;
+    this.fall = 1; this.fallT = this.downT = 0; this.why = why || 'You fell'; this.brace = 0; this.climb = ''; this.held = false; this.air = 0; this.slip = 0; this.rattle = this.wobble = 0; this.puff = 9; this.skid = 0;
     if (!hard && this.canGetUp()) { const down = Math.atan2(this.n.x, -this.n.z), a = wrap(down + Math.PI / 2 - this.yaw), b = wrap(down - Math.PI / 2 - this.yaw); this.small = Math.abs(a) < Math.abs(b) ? 1 : -1; this.hs = this.small; this.thump = false; return; } // skis swing across the hill, hip on the uphill side
     this.small = 0; this.sit = this.lie = 0; this.rag = new Ragdoll(this, this.rocks, 5 + Math.random() * 4); this.slowed = false;
   }
@@ -136,10 +145,11 @@ export class Skier {
     g.position.copy(this.p); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, n, f.clone().negate()));
     // everything below is in the skis' frame: +x right, +y off the snow, -z forward
     const inv = g.quaternion.clone().invert(), up = new V3(0, 1, 0).applyQuaternion(inv);
-    const upB = up.clone(); upB.x = clamp(upB.x, -.75, .75); const body = new V3(upB.x * .62 + this.lean * .75, 1, upB.z * .55).normalize(); // lean into the hill / the turn
+    const jit = this.rattle * (this.air ? .3 : 1), T = this.phase * 9 + this.run * 4, sway = Math.sin(this.phase * 4.3) * Math.min(1, this.wobble);
+    const upB = up.clone(); upB.x = clamp(upB.x, -.75, .75); const body = new V3(upB.x * .62 + this.lean * .75 + sway * .28, 1, upB.z * .55).normalize(); // lean into the hill / the turn
     const ease = x => x * x * (3 - 2 * x), st = ease(this.sit), br = ease(this.brace), hs = this.small ? this.hs : up.x < 0 ? -1 : 1, L = ease(this.lie); // hs: which side is uphill
     if (st || br) body.lerp(new V3(up.x + hs * .10 * st, up.y, up.z), Math.max(st, br * .5)).normalize();
-    const hipH = .86 - this.crouch * .34, hip = body.clone().multiplyScalar(hipH); hip.z += .10 + this.crouch * .13; if (st) { hip.lerp(new V3(hs * .56, .19, .10), st); hip.y += Math.sin(st * Math.PI) * .10; } if (L) { body.lerp(new V3(hs * .93, .30, .10), L).normalize(); hip.lerp(new V3(hs * .70, .17, .16), L); } // flat out on his side
+    const hipH = .86 - this.crouch * .34, hip = body.clone().multiplyScalar(hipH); hip.z += .10 + this.crouch * .13 + sway * .05; hip.y += Math.sin(T * 5) * .022 * jit; if (st) { hip.lerp(new V3(hs * .56, .19, .10), st); hip.y += Math.sin(st * Math.PI) * .10; } if (L) { body.lerp(new V3(hs * .93, .30, .10), L).normalize(); hip.lerp(new V3(hs * .70, .17, .16), L); } // flat out on his side
     const cs = this.climb === 'side' ? Math.sin(this.phase * 2) : 0, cw = this.climb === 'walk' ? Math.sin(this.phase * 2) : 0; if (cs) hip.x += Math.sign(up.x) * .04;
     const sk = this.skate ? Math.sin(this.phase) : cw, side = clamp(up.x * 1.2, -.6, .6); // uphill ski leads
     this.skis.forEach(s => { const lead = -s.sd * Math.sign(side) * Math.min(.12, Math.abs(side) * .2); s.position.set(s.sd * (.115 + this.crouch * .03) + (this.climb === 'side' ? s.sd * (.09 + .09 * cs * Math.sign(up.x || 1)) : 0), .015 + st * .075 + Math.max(0, sk * s.sd) * .05 + Math.max(0, cs * s.sd * Math.sign(up.x || 1)) * .10, -.05 + lead + sk * s.sd * .22); s.rotation.set(0, this.skate ? s.sd * .13 : 0, -clamp(side * .30 + this.lean * .7, -.55, .55)); });
@@ -150,7 +160,7 @@ export class Skier {
     this.torso.position.copy(hip).addScaledVector(body, .06); this.torso.quaternion.setFromUnitVectors(UP, body).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-bend, tw, 0, 'YXZ')));
     this.head.rotation.set(bend * .72 - .12, tw * .55, 0); this.torso.updateMatrix(); const TM = this.torso.matrix;
     this.arms.forEach((a, i) => { const s = i ? 1 : -1, sh = new V3(s * .215, .45, 0).applyMatrix4(TM), sw = this.skate ? Math.sin(this.phase + (s > 0 ? 0 : 0)) * .22 : Math.sin(this.phase * .7 + i * 2) * .012;
-      const hand = new V3(s * (.33 + this.crouch * -.06), .27 - this.crouch * .1 + Math.abs(this.lean) * .05, -.37 + sw).applyMatrix4(TM);
+      const hand = new V3(s * (.33 + this.crouch * -.06), .27 - this.crouch * .1 + Math.abs(this.lean) * .05, -.37 + sw).add(new V3(s * .30, .20 + s * sway * .25, .12).multiplyScalar(Math.min(1, this.wobble * 1.3))).applyMatrix4(TM);
       if (st) hand.lerp(this.legs[i].knee.clone().add(new V3(0, .10, -.02)), st); if (br && s === hs) hand.lerp(new V3(hs * .62, .10 + Math.abs(up.x) * .1, -.25), br); // hands on knees; or uphill hand on the snow
       if (L) hand.lerp(s === hs ? sh.clone().add(new V3(hs * .30, -.36, -.30)) : sh.clone().add(new V3(-hs * .12, .34, -.30)), L); // one arm down on the snow, the other thrown up
       const h = this.limb(sh, hand, .29, .27, new V3(s * .8, -.7, .5), a[0], a[1]); a[2].position.copy(h);

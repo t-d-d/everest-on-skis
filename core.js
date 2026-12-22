@@ -65,6 +65,9 @@ export const rockAt = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 8100 ? 0 : 
 export const iceAt = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 8100 ? 0 : bil(T.nc, 512, 32, 0, x, z);
 export const cwmAt = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 8100 ? 0 : bil(T.nc, 512, 32, 1, x, z);
 
+// how rough the surface skis: 1 is ordinary wind-packed snow, 0 would be a groomed run, 2 is a rattling mess.
+// Speed limits, grip, hops, sound and camera shake all follow from this one number, so new snow types only need to change it here.
+export const bumpAt = (x, z) => 1 + rockAt(x, z) * .8 + iceAt(x, z) * .3;
 export function base(x, z) {
   const e = 8192 - Math.max(Math.abs(x), Math.abs(z));
   let f = 0, w = ss(40, 700, e);
