@@ -1,7 +1,7 @@
 data/*
 !data/route.json
-voice/
-vo/
+voice
+vo
 node_modules/
 *.pyc
 __pycache__/

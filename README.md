@@ -30,6 +30,8 @@ Drag to look around and scroll to zoom. On a touch screen, drag the left side to
 
 To climb, turn to face uphill and hold ↑. He walks on gentle ground, side-steps on slopes up to about 40°, and cannot climb anything steeper.
 
+Other climbers are out at the times they would be. In the afternoon a climbing partner follows you down from the summit on foot, two stragglers are heading for Camp 4 and a pair are going down to Camp 3. Nobody is going up that late. The next morning, teams that came up through the icefall in the dark are walking between Camp 1 and Camp 2, and others are on their way down. Give them room.
+
 **Radio** mode gives directions by voice only. **Path on the snow** mode marks the line.
 
 ## Files
@@ -83,6 +85,12 @@ This one checks climbing on slopes of each steepness:
 
 ```bash
 test/run.sh climb.png "$(cat test/climb.txt)"
+```
+
+This one checks who is on the route at each start, and what happens when you meet them:
+
+```bash
+test/run.sh people.png "$(cat test/people.txt)"
 ```
 
 ## What is approximate

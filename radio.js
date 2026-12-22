@@ -25,11 +25,13 @@ export class Radio {
   }
   again(s) { const x = this.direction(s); this.say(x.off > 170 ? ['off2', x.c, x.dist] : [x.c, x.dist], true); this.last = this.t; this.cls = x.c.replace('dn2', 'dn'); }
   ready(k) { return (this.cool[k] || 0) < this.t; }
-  update(dt, s, bank) {
+  update(dt, s, bank, crew) {
     if (!this.on) return; this.chain(); this.t += dt; if (s.lost) return; const t = this.t;
     if (s.fall) { if (this.ready('fall')) { this.cool.fall = t + 12; this.say(['fall'], true); } return; }
     // hazards in the direction of travel come first
     if (s.speed > 1.2) { const vx = s.v.x / s.speed, vz = s.v.z / s.speed, R = 9 + s.speed * 2.6; let hit = '', bridge = false; for (let d = 4; d < R; d += 1.1) { const x = s.p.x + vx * d, z = s.p.z + vz * d; height(x, z, 1); if (out.carve > .5) { hit = 'crev'; break; } if (out.raw > .6 && d > 8) bridge = true; if (d > 6 && rockAt(x, z) > .72 && s.slope > 34) { hit = 'rock'; break; } } if (hit && this.ready(hit)) { this.cool[hit] = t + 9; this.last = t - 9; return this.say([hit], true); } if (bridge && this.ready('bridge')) { this.cool.bridge = t + 45; return this.say(['bridge']); } }
+    if (crew?.near && s.speed > 1.2 && this.ready('ppl')) { const p = crew.near.g.position, k = ((p.x - s.p.x) * s.v.x + (p.z - s.p.z) * s.v.z) / (s.speed * Math.hypot(p.x - s.p.x, p.z - s.p.z)); if (k > .75) { this.cool.ppl = t + 70; return this.say(['ppl']); } }
+    if (s.held && s.p.y > 8300 && t > 9 && !this.cool.dawa && crew?.list[0].on && !this.busy) { this.cool.dawa = 1e9; return this.say(['dawa']); }
     if (this.busy) return; const x = this.direction(s), cls = x.c.replace('dn2', 'dn'), gap = t - this.last;
     if (x.off > 150) { if (gap > 11) { this.last = t; this.cls = cls; this.say([s.held ? 'off2' : 'off1', x.c, x.dist]); } return; }
     if (s.speed > 21 && this.ready('fast')) { this.cool.fast = t + 25; return this.say(['fast']); }

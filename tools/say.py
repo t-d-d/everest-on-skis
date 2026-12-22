@@ -23,6 +23,7 @@ P={
 'good1':"Good. Hold that line.",'good2':"Nice. Keep it rolling.",'good3':"Perfect. That's the line.",
 'off1':"You're off the line. Stop there.",'off2':"From here, there's no way through that way.",
 'fast':"Too fast. Bring the speed down.",'fog':"I've lost you in the cloud. Go on my voice.",'clear':"Cloud's lifting. I can see you again.",
+'ppl':"Climbers ahead of you. Give them plenty of room.",'dawa':"Dawa's coming down behind you, on foot. He'll stick to the ridge.",
 'fall':"Are you all right? Talk to me.",'rest':"Take a breath. Go when you're ready.",'again':"Copy. Say again."}
 def f(k):
     from piper import PiperVoice,SynthesisConfig
@@ -30,8 +31,8 @@ def f(k):
     for a in k:
         with wave.open(f'vo/{a}.wav','wb') as w: v.synthesize_wav(P[a],w,syn_config=SynthesisConfig(length_scale=.84 if a in('crev','rock') else .95))
 if __name__=='__main__':
-    ks=list(P)
-    with ProcessPoolExecutor(4) as p: list(p.map(f,[ks[i::4] for i in range(4)]))
+    ks=list(P); todo=[k for k in ks if not os.path.exists(f'vo/{k}.wav')]  # delete a clip from vo/ to say it again
+    with ProcessPoolExecutor(4) as p: list(p.map(f,[todo[i::4] for i in range(4)]))
     out=[];ix={};t=0;sr=22050
     for k in ks:
         w=wave.open(f'vo/{k}.wav');sr=w.getframerate();a=np.frombuffer(w.readframes(w.getnframes()),'<i2').astype('f4')

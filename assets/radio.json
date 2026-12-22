@@ -229,18 +229,28 @@
 2.214,
 "Cloud's lifting. I can see you again."
 ],
-"fall": [
+"ppl": [
 124.655,
+2.545,
+"Climbers ahead of you. Give them plenty of room."
+],
+"dawa": [
+127.5,
+3.301,
+"Dawa's coming down behind you, on foot. He'll stick to the ridge."
+],
+"fall": [
+131.101,
 2.045,
 "Are you all right? Talk to me."
 ],
 "rest": [
-127.0,
+133.446,
 2.013,
 "Take a breath. Go when you're ready."
 ],
 "again": [
-129.313,
+135.759,
 1.447,
 "Copy. Say again."
 ]
