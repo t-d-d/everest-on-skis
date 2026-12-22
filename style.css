@@ -88,3 +88,8 @@ body[data-guide=own] .key { display: none; }
 #title { display: none; }
 [data-state=intro] #title { display: block; position: fixed; left: max(24px, 4vw); bottom: max(26px, 6vh); text-shadow: 0 1px 16px rgba(4, 14, 34, .8); pointer-events: none; }
 #title strong { display: block; font: italic 400 clamp(38px, 7vw, 76px)/1.05 var(--serif); } #title span { font-size: clamp(17px, 2vw, 22px); } #title small { display: block; margin-top: 8px; font-size: 14px; opacity: .8; }
+#zoom { display: none; z-index: 2; position: fixed; right: 14px; top: 50%; transform: translateY(-50%); gap: 6px; }
+[data-state=map] #zoom, [data-state=done] #zoom { display: grid; }
+#zoom button { width: 48px; height: 48px; padding: 0; font-size: 26px; line-height: 1; touch-action: manipulation; }
+[data-state=map] #cap { display: none; }
+#labels .you b { font-family: system-ui, sans-serif; font-size: 14px; font-style: normal; font-weight: 600; background: var(--red); color: #071a3a; padding: 2px 8px; border-radius: 4px; text-shadow: none; }
