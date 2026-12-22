@@ -35,7 +35,7 @@ const U = { uSun: { value: new V3(0, 1, 0) }, uTime: { value: 0 } };
 const G = window.__g = { state: 'load', cam: 1, scale: 1, steps: 20, hours: 15, night: false, bank: 0, bankT: 0, stats: {}, manual: false, wands: true };
 
 let glow, glowM, rt, cl = [], shN, shF, clouds, final, terr, sky, skier, snd = new Sound(), sunL, hemi, hN, hF, N3;
-function pass(mat, target, sc) { quad.material = mat; R.setRenderTarget(target); if (sc) { target.scissor.set(...sc); target.scissorTest = true; } R.render(qs, quadCam); if (sc) target.scissorTest = false; }
+function pass(mat, target, sc) { quad.material = mat; if (sc) { target.scissor.set(...sc); target.scissorTest = true; } R.setRenderTarget(target); /* reads the scissor, so that comes first */ R.render(qs, quadCam); if (sc) target.scissorTest = false; }
 function resize() {
   const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 1.75) * G.scale, W = Math.max(2, Math.round(w * d)), Hh = Math.max(2, Math.round(h * d));
   R.setSize(W, Hh, false); cam.aspect = w / h; cam.updateProjectionMatrix(); G.W = W; G.H = Hh; if (!terr) return;
@@ -129,17 +129,19 @@ function particles() {
 }
 function sprayStep(dt) {
   const s = skier; let k = 0; if (!s.held && !s.air) k = (Math.abs(s.slip) * .9 + s.edge * .5 + Math.abs(s.lean) * s.speed * .12) * s.speed * dt * 4.5 + s.speed * dt * .8; if (s.puff) { k += s.puff * 5; s.puff = 0; } if (s.fall) k = s.rag ? s.rag.touch ? k + 3 + s.speed * .25 : k * 0 : Math.min(9, s.speed * .9) + (s.thump === true && k > 20 ? 18 : 0); k = Math.min(44, k * 2.6); const side = Math.sign(Math.abs(s.slip) > .4 ? s.slip : s.lean) || 1, rx = Math.cos(s.yaw), rz = Math.sin(s.yaw); let c = Math.floor(k + Math.random());
-  while (c--) { const i = SP.i = (SP.i + 1) % SP.n, a = Math.random() - .5; SP.c[i] = 0; SP.p[i].copy(s.p).add(new V3(Math.sin(s.yaw) * a * 1.5 + (Math.random() - .5) * .3, .05, -Math.cos(s.yaw) * a * 1.5 + (Math.random() - .5) * .3)); SP.v[i].copy(s.v).multiplyScalar(.2 + Math.random() * .5).addScaledVector(s.n, .5 + Math.random() * (1 + s.speed * .12)); const out = side * Math.random() * Math.min(3.2, .4 + Math.abs(s.slip) * .5 + Math.abs(s.lean) * s.speed * .28); SP.v[i].x += rx * out; SP.v[i].z += rz * out; SP.l[i] = .7 + Math.random() * .3; }
-  for (let c = s.chips || 0; c--;) { const i = SP.i = (SP.i + 1) % SP.n; SP.c[i] = 1; SP.p[i].copy(s.p); SP.v[i].copy(s.v).multiplyScalar(.35).addScaledVector(s.n, 1 + Math.random() * 5).add(new V3((Math.random() - .5) * 7, Math.random() * 2, (Math.random() - .5) * 7)); SP.l[i] = 1; } s.chips = 0; // splinters of rock
+  while (c-- > 0) { const i = SP.i = (SP.i + 1) % SP.n, a = Math.random() - .5; SP.c[i] = 0; SP.p[i].copy(s.p).add(new V3(Math.sin(s.yaw) * a * 1.5 + (Math.random() - .5) * .3, .05, -Math.cos(s.yaw) * a * 1.5 + (Math.random() - .5) * .3)); SP.v[i].copy(s.v).multiplyScalar(.2 + Math.random() * .5).addScaledVector(s.n, .5 + Math.random() * (1 + s.speed * .12)); const out = side * Math.random() * Math.min(3.2, .4 + Math.abs(s.slip) * .5 + Math.abs(s.lean) * s.speed * .28); SP.v[i].x += rx * out; SP.v[i].z += rz * out; SP.l[i] = .7 + Math.random() * .3; }
+  for (let c = s.chips || 0; c-- > 0;) { const i = SP.i = (SP.i + 1) % SP.n; SP.c[i] = 1; SP.p[i].copy(s.p); SP.v[i].copy(s.v).multiplyScalar(.35).addScaledVector(s.n, 1 + Math.random() * 5).add(new V3((Math.random() - .5) * 7, Math.random() * 2, (Math.random() - .5) * 7)); SP.l[i] = 1; } s.chips = 0; // splinters of rock
   const P = spray.geometry.attributes.position.array, L = spray.geometry.attributes.life.array, K = spray.geometry.attributes.kind.array; for (let i = 0; i < SP.n; i++) { if (SP.l[i] > 0) { SP.l[i] -= dt * (i % 3 ? 1.1 : .8); SP.v[i].y -= 4.2 * dt; SP.v[i].x += 1.8 * dt; SP.v[i].multiplyScalar(1 - 1.2 * dt); SP.p[i].addScaledVector(SP.v[i], dt); } P[i * 3] = SP.p[i].x; P[i * 3 + 1] = SP.p[i].y; P[i * 3 + 2] = SP.p[i].z; L[i] = SP.l[i]; K[i] = SP.c[i] ? 2 : i % 3 ? 0 : 1; } spray.geometry.attributes.position.needsUpdate = spray.geometry.attributes.life.needsUpdate = true;
 }
 
 // ---- light and shadow ---------------------------------------------------------------
-let shSun = new V3(), shStrip = 99, shMat;
+// the shadow map is slow to draw, so in play it is renewed a thin strip at a time, and only once the sun has moved about a degree
+const SH_N = 64, SH_F = 16, SH_ALL = SH_N + SH_F; let shSun = new V3(), shStrip = 999, shMat;
 function sunStep(force) {
   const d = sunDir(['map', 'done', 'menu'].includes(G.state) ? 15.9 : G.hours); U.uSun.value.set(...d).normalize(); const u = shMat.uniforms;
-  if (shStrip >= 10 && (force || shSun.distanceTo(U.uSun.value) > .006)) { shSun.copy(U.uSun.value); shStrip = 0; }
-  do { if (shStrip >= 10) break; u.uSun.value.copy(shSun); u.uSun.value.y = Math.max(.004, u.uSun.value.y); const far = shStrip > 7, t = far ? shF : shN, k = far ? shStrip - 8 : shStrip, n = far ? 2 : 8; u.tH.value = far ? hF : hN; u.uN.value = far ? FAR.n : NEAR.n; u.uSize.value = far ? FAR.size : NEAR.size; u.uRes.value = far ? 64 : 8; u.uReach.value = far ? 22000 : 7500; pass(shMat, t, [0, k * t.height / n, t.width, t.height / n]); shStrip++; } while (force);
+  if (force) shStrip = 999;
+  if (shStrip >= SH_ALL && (force || shSun.distanceTo(U.uSun.value) > .015)) { shSun.copy(U.uSun.value); shStrip = 0; }
+  do { if (shStrip >= SH_ALL) break; u.uSun.value.copy(shSun); u.uSun.value.y = Math.max(.004, u.uSun.value.y); const far = shStrip >= SH_N, t = far ? shF : shN, n = force ? far ? 2 : 8 : far ? SH_F : SH_N, k = force ? (far ? shStrip - SH_N : shStrip) / 8 : far ? shStrip - SH_N : shStrip; u.tH.value = far ? hF : hN; u.uN.value = far ? FAR.n : NEAR.n; u.uSize.value = far ? FAR.size : NEAR.size; u.uRes.value = far ? 64 : 8; u.uReach.value = far ? 22000 : 7500; pass(shMat, t, [0, k * t.height / n, t.width, t.height / n]); shStrip += force ? 8 : 1; } while (force);
 }
 let litT = 0, lit = 1, litS = 1;
 function lights(dt) { // is the skier in the sun?

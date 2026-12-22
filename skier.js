@@ -55,7 +55,7 @@ export class Skier {
     const s = new V3().crossVectors(f, n).normalize(); // skier's right
     if (this.air > 0 || p.y > gnd + .35) { // airborne
       v.y -= G * dt; { const l = v.length(); v.multiplyScalar(1 - Math.min(.5, ((inp.go ? .0030 : .0085) * l + (inp.go ? 0 : Math.max(0, l - 13) * .55 / (l + .1))) * dt)); } p.addScaledVector(v, dt); this.air += dt; const h = height(p.x, p.z, 1);
-      if (p.y <= h) { const hit = -v.dot(n); if (out.carve > .45) { this.lost = 'You went into a crevasse'; return; } p.y = h; this.air = 0; if (hit > 11.5 || hit > 7.5 && this.canGetUp()) return this.crash('You fell', hit > 14); { const l = v.length() + .1, side = Math.abs(v.dot(s)) / l; this.run = -3.5; this.wobble += clamp((sp - LIMIT.hop) / (LIMIT.wild - LIMIT.hop), 0, 2.2) * (hit * .07 + side * .28); } if (this.wobble > 1) return this.crash('You lost control'); v.addScaledVector(n, hit); this.crouch = clamp(.4 + hit * .07, 0, 1); this.puff = hit; }
+      if (p.y <= h) { const hit = Math.max(0, -v.dot(n)); /* a hop can meet rising snow while still going up */ if (out.carve > .45) { this.lost = 'You went into a crevasse'; return; } p.y = h; this.air = 0; if (hit > 11.5 || hit > 7.5 && this.canGetUp()) return this.crash('You fell', hit > 14); { const l = v.length() + .1, side = Math.abs(v.dot(s)) / l; this.run = -3.5; this.wobble += clamp((sp - LIMIT.hop) / (LIMIT.wild - LIMIT.hop), 0, 2.2) * (hit * .07 + side * .28); } if (this.wobble > 1) return this.crash('You lost control'); v.addScaledVector(n, hit); this.crouch = clamp(.4 + hit * .07, 0, 1); this.puff = hit; }
       this.speed = v.length(); this.poseVars(dt, 0, steer, inp); return;
     }
     const stopping0 = inp.stop || inp.brake; this.wobble *= Math.exp(-dt * (sp < LIMIT.hop ? 1.2 : stopping0 ? .7 : .16)); const pop = this.rough(dt, sp, n);
@@ -175,4 +175,4 @@ export class Skier {
   }
 }
 const UP = new V3(0, 1, 0);
-export const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+export const wrap = a => a > Math.PI || a < -Math.PI ? a - 2 * Math.PI * Math.round(a / (2 * Math.PI)) : a;
