@@ -59,7 +59,7 @@ For the radio, put the Piper voice `northern_english_male` (`.onnx` and `.onnx.j
 
 ## Test
 
-Needs Node and Playwright. The first command plays the game flow; the second skis from Camp 2 to Base Camp by itself:
+Needs Node and Playwright. This plays the game flow, then skis from Camp 2 to Base Camp by itself:
 
 ```bash
 test/run.sh flow.png "$(cat test/flow.txt)"
@@ -67,6 +67,12 @@ test/run.sh flow.png "$(cat test/flow.txt)"
 
 ```bash
 test/run.sh bot.png "$(cat test/bot.txt) return bot(g.PLACES.find(p => p.k === 'camp2').d, true, 11340, 50000)"
+```
+
+This one checks that the radio is well above the wind and music:
+
+```bash
+test/run.sh radio.png "$(cat test/radio.txt)"
 ```
 
 ## What is approximate

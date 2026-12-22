@@ -4,6 +4,8 @@ export class Sound {
   start(ctx) {
     if (this.on) return; const c = this.c = ctx || new (window.AudioContext || window.webkitAudioContext)(); this.on = true;
     const m = this.master = c.createGain(); m.gain.value = .9; const lim = c.createDynamicsCompressor(); lim.threshold.value = -12; lim.ratio.value = 6; m.connect(lim); lim.connect(c.destination);
+    // the radio has its own way out, so wind and music cannot squash or bury it
+    const vox = this.vox = c.createGain(), vl = c.createDynamicsCompressor(); vl.threshold.value = -10; vl.ratio.value = 8; vl.attack.value = .003; vox.connect(vl); vl.connect(c.destination);
     const len = c.sampleRate * 4, nb = this.nb = c.createBuffer(2, len, c.sampleRate); for (let k = 0; k < 2; k++) { const d = nb.getChannelData(k); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; }
     const ir = c.createBuffer(2, c.sampleRate * 5.5, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let l = 0; for (let i = 0; i < d.length; i++) { const t = i / d.length; l += (Math.random() * 2 - 1 - l) * (.55 - .45 * t); d[i] = l * Math.pow(1 - t, 2.6) * Math.min(1, i / 900); } }
     this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = 1.1; this.rev.connect(rg); rg.connect(m);
@@ -14,7 +16,7 @@ export class Sound {
     this.nextB = c.currentTime + 1; this.inh = true; this.nextM = c.currentTime + .4; this.ch = 0; this.nextP = c.currentTime + 7; this.nextH = 0;
   }
   setMusic(v) { this.music = v; if (this.on) { this.mus.gain.setTargetAtTime(v, this.c.currentTime, .6); this.musR.gain.setTargetAtTime(v, this.c.currentTime, .6); } }
-  duck(d) { if (this.on) { const v = this.music * (d ? .4 : 1), t = this.c.currentTime; this.mus.gain.setTargetAtTime(v, t, .35); this.musR.gain.setTargetAtTime(v, t, .35); } }
+  duck(d) { if (this.on) this.master.gain.setTargetAtTime(d ? .28 : .9, this.c.currentTime, d ? .07 : .5); }
   pause(p) { if (this.on) p ? this.c.suspend() : this.c.resume(); }
   breath(t, inhale, dur, vol) {
     const c = this.c, s = c.createBufferSource(); s.buffer = this.nb; s.loop = true; const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * (inhale ? .55 : .18)); g.gain.exponentialRampToValueAtTime(.0004, t + dur);
