@@ -2,7 +2,9 @@
 
 A browser game about finding the way down Everest on skis, from the summit to Base Camp. The terrain comes from real elevation and satellite data.
 
-## Play
+**[Play it here](https://t-d-d.github.io/everest-on-skis/)**
+
+## Run it yourself
 
 There is no build step. Serve this folder and open it in a browser with WebGL2:
 
