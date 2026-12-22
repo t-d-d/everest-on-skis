@@ -53,6 +53,8 @@ pip install -r tools/requirements.txt
 tools/fetch.sh && python tools/dem.py && python tools/s2.py && python tools/fars2.py && python tools/bake.py
 ```
 
+You also need the 8 m elevation tile, which takes a free [NASA Earthdata login](https://urs.earthdata.nasa.gov/users/new). Download [tile 677](https://data.nsidc.earthdatacloud.nasa.gov/nsidc-cumulus-prod-protected/HMA/HMA_DEM8m_MOS/1/2002/01/28/HMA_DEM8m_MOS_20170716_tile-677.tif) and save it as `data/hma.tif` before running `bake.py`.
+
 `data/route.json` is the climbing route already extracted from OpenStreetMap. To extract it again, run `tools/osm.py` then `tools/route.py` before `tools/bake.py`.
 
 For the radio, put the Piper voice `northern_english_male` (`.onnx` and `.onnx.json`) in `voice/`, make a `vo/` folder, and run `python tools/say.py`. It needs ffmpeg.
@@ -77,11 +79,12 @@ test/run.sh radio.png "$(cat test/radio.txt)"
 
 ## What is approximate
 
-The elevation data has 30 m detail. Peak heights and the summit ridge are corrected to surveyed points. Crevasses, seracs and small rock detail are invented, and the icefall line is approximate. Do not use this to plan anything real.
+Elevation detail is 8 m near the route (images from 2002 to 2016) and 30 m further out. Peaks are nudged to their surveyed heights, and humps below the icefall are eased by up to about 8 m along the line. Crevasses, seracs and small rock detail are invented, and the icefall line is approximate. Do not use this to plan anything real.
 
 ## Credits
 
-- Elevation: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA; all rights reserved. Modified.
+- Elevation near the route: Shean, D. (2017). High Mountain Asia 8-meter DEM Mosaics Derived from Optical Imagery, Version 1. NASA NSIDC DAAC. [doi:10.5067/KXOVQ9L172S2](https://doi.org/10.5067/KXOVQ9L172S2). Modified.
+- Elevation elsewhere: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA; all rights reserved. Modified.
 - Snow and rock: contains modified Copernicus Sentinel data 2025.
 - Climbing route (`assets/routes.json`, `data/route.json`): © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/).
 - Radio voice (`assets/radio.mp3`): made with [Piper](https://github.com/OHF-Voice/piper1-gpl), trained on [OpenSLR 83](https://www.openslr.org/83/), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

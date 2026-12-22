@@ -1,6 +1,6 @@
 import numpy as np,json,rasterio,os
 from PIL import Image
-from scipy.ndimage import gaussian_filter as G,map_coordinates,distance_transform_edt,zoom
+from scipy.ndimage import gaussian_filter as G,map_coordinates,distance_transform_edt,median_filter,binary_erosion
 from rasterio.merge import merge
 from rasterio.warp import reproject,Resampling
 from rasterio.transform import from_origin
@@ -16,20 +16,18 @@ def rp(l,top,n,res,rs):
     o=np.zeros((n,n),'f4'); reproject(m,o,src_transform=t,src_crs=src[0].crs,dst_transform=from_origin(l,top,res,res),dst_crs='EPSG:32645',resampling=rs); return o
 z=rp(E0,N0,n,R,Resampling.cubic); far=rp(490692-49152,3096692+49152,1536,64,Resampling.average)
 yy,xx=np.mgrid[0:n,0:n]; EE=E0+(xx+.5)*R; NN=N0-(yy+.5)*R
-def tent(z,pts,slope,r,fall=90,q2=.012):
-    for a,b in zip(pts[:-1],pts[1:]) if len(pts)>1 else [(pts[0],pts[0])]:
-        dx,dy=b[0]-a[0],b[1]-a[1];L=dx*dx+dy*dy
-        u=np.clip(((EE-a[0])*dx+(NN-a[1])*dy)/L,0,1) if L else 0*EE
-        d=np.hypot(EE-a[0]-u*dx,NN-a[1]-u*dy)
-        h=a[2]+u*(b[2]-a[2])-slope*(np.sqrt(d*d+r*r)-r)-np.maximum(0,d-fall)**2*q2
-        k=12; z=np.where(np.abs(h-z)<k*4,np.logaddexp(z/k,h/k)*k,np.maximum(z,h))
-    return z
+f=lambda a,E,N:map_coordinates(a,[(N0-np.asarray(N))/R-.5,(np.asarray(E)-E0)/R-.5],order=1)
+# 8 m elevation (NASA HMA_DEM8m_MOS). Its heights are above the ellipsoid: +28 m gives height above sea level here.
+hd=rasterio.open('data/hma.tif'); o=np.full((n,n),np.nan,'f4')
+reproject(rasterio.band(hd,1),o,src_nodata=hd.nodata,dst_nodata=np.nan,dst_transform=from_origin(E0,N0,R,R),dst_crs='EPSG:32645',resampling=Resampling.bilinear); o+=28
+dif=o-z; o0=np.where(np.isfinite(o),o,z); spike=np.abs(o0-median_filter(o0,9))>35
+v=np.isfinite(o)&(dif>-150)&~spike; v=binary_erosion(v,iterations=1,border_value=1); print('8 m data used',v.mean())
+W=v.astype('f4'); D=np.where(v,dif,0); fillz=z+G(D,9)/(G(W,9)+.02)      # gaps: the 30 m data, shifted to meet its surroundings
+w8=np.clip(G(W,1.2)*2-1,0,1)*W; z=np.where(v,np.nan_to_num(o),0)*w8+fillz*(1-w8)
 base=z.copy()
-rid=[[(492645,3095882,8849),(492650,3095740,8812),(492656,3095623,8786),(492664,3095541,8752),(492745,3095460,8660),(492870,3095355,8530),(493020,3095248,8405),(493035,3095120,8230)],
- [(492645,3095882,8849),(492844,3096137,8700),(493000,3096283,8615),(493112,3096455,8560),(493332,3096800,8380)],
- [(492645,3095882,8849),(492470,3095920,8640)]]
-for r in rid: z=tent(z,r,1.02,16)
-for p in [(493361,3092993,8516),(494468,3092634,8382),(493861,3092848,8410),(493210,3092877,8415),(488882,3093593,7864),(489091,3093452,7827),(488384,3093789,7775),(491485,3092797,7686),(487774,3094195,7732),(487436,3099635,6636),(492430,3092685,7942)]: z=tent(z,[p],.95,26,130,.005)
+# nudge peaks to their surveyed heights
+for E,N,h in [(492645,3095882,8849),(492664,3095541,8749),(493361,3092993,8516),(494468,3092634,8382),(493210,3092877,8415),(488882,3093593,7864),(489091,3093452,7827),(488384,3093789,7775),(491485,3092797,7686),(487774,3094195,7732),(487436,3099635,6636)]:
+    d=np.hypot(EE-E,NN-N); top=z[d<45].max(); need=h-top if h-top<60 else 0; print('peak',h,'was',round(float(top),1)); z=z+np.clip(need,-60,90)*np.exp(-d*d/(2*(45+abs(need))**2))
 # de-light
 s=np.load('data/near_s2.npz'); w=np.clip(G((s['a_red']==0).astype('f4'),6)*2,0,1)
 g={b:s['a_'+b]*(1-w)+s['s_'+b]*w for b in['red','green','blue','swir16']}
@@ -44,6 +42,7 @@ sl=np.degrees(np.arctan(nl**2-1)**.5) if 0 else np.degrees(np.arctan(np.hypot(gx
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 rock=np.maximum(ss(.80,.45,nd), ss(.62,.34,A)*ss(1.02,.72,loc)*ss(22,36,sl))
 rock=np.maximum(rock, ss(.72,.3,A)*ss(.9,.7,nd))
+rock=np.maximum(rock, ss(50,61,sl)*ss(1.25,.95,loc)*.95)      # too steep to hold snow
 print('rock frac',rock.mean(),'A',np.percentile(A,[5,25,50,75,95]))
 # glacier zones
 def poly(p,b): 
@@ -53,9 +52,9 @@ cwm=poly([(487500,3095700),(488500,3095750),(489800,3095450),(490900,3095150),(4
 px=lambda q:[(E0+a*8,N0-b*8) for a,b in q]
 but=poly(px([(487,958),(500,951),(520,952),(529,962),(524,985),(515,999),(500,998),(486,985)]),1.5)
 ice*=1-but
-rock*=1-np.clip(ice*1.2+cwm*.9,0,1); rock=np.maximum(rock,but*.8*(loc<1.12)); z=z+but*10
+rock*=1-np.clip(ice*1.2+cwm*.9,0,1); rock=np.maximum(rock,but*.8*(loc<1.12)); z=z+but*4
 hp=lum/(G(lum,5)+.02)-1; hp=np.clip(hp,-.25,.25); hp=G(hp,.6)
-z=z+G(hp,.5)*(ice*36+cwm*16)
+z=z+G(hp,.5)*(ice*12+cwm*5)
 rng=np.random.default_rng(3)
 def fbm(sz,o):
     r=np.zeros((n,n))
@@ -63,7 +62,7 @@ def fbm(sz,o):
         q=sz*2**k; a=rng.standard_normal((q+3,q+3)); c=np.linspace(1,q+1,n,endpoint=False); r+=map_coordinates(a,np.meshgrid(c,c,indexing='ij'),order=3)/2**(k*.9)
     return r
 nz=fbm(64,4); rid_=1-np.abs(nz)*1.2
-z=z+G(rock,1)*(rid_*9-2)
+z=z+G(rock,1)*(rid_*2.5-.6)
 r0=np.array(json.load(open('data/route.json')))
 # couloir variant: least-cost Col -> foot
 gy,gx=np.gradient(G(z,2),R); slope=np.degrees(np.arctan(np.hypot(gx,gy)))
@@ -77,11 +76,25 @@ fl=np.array(px([(676,1172),(662,1150),(650,1125),(636,1100),(622,1072),(609,1044
 from scipy.interpolate import splprep,splev
 tk,_u=splprep(fl.T,s=0); fl=np.array(splev(np.linspace(0,1,140),tk)).T
 line=np.r_[r0[:k1],c,r0[k2+1:k3],fl]
-f=lambda a,E,N:map_coordinates(a,[(N0-np.asarray(N))/R-.5,(np.asarray(E)-E0)/R-.5],order=1)
 cs=f(slope,c[:,0],c[:,1]);cr=f(rock,c[:,0],c[:,1]);print('couloir slope',cs.round()[::4],'rock',cr.round(1)[::4])
 def res(l,st):
     d=np.r_[0,np.cumsum(np.hypot(*np.diff(l,axis=0).T))];q=np.arange(0,d[-1],st);return np.c_[np.interp(q,d,l[:,0]),np.interp(q,d,l[:,1])]
-line=G(res(line,20),(1.6,0),mode='nearest'); line=res(line,20); classic=G(res(r0,20),(1,0),mode='nearest')
+line=G(res(line,20),(1.6,0),mode='nearest'); line=res(line,20)
+# keep the ridge section on the crest itself
+tn=np.gradient(line[:44],axis=0); tn/=np.hypot(*tn.T)[:,None]; kk=np.arange(-32,33,4); pr=np.array([f(z,line[:44,0]-tn[:,1]*k,line[:44,1]+tn[:,0]*k)-abs(k)*.12 for k in kk])
+mv=G(kk[pr.argmax(0)].astype(float),1.5)*ss(43,36,np.arange(44)); line[:44]+=np.c_[-tn[:,1]*mv,tn[:,0]*mv]; print('moved to crest',mv.round()[::4]); line=res(np.r_[[(492645,3095882)],line],20)
+# below the icefall, take the lowest way through the humps to Base Camp, then ease what is left
+i0=len(line)-52; zq=G(z,1); low=1+np.clip(zq-G(z,12)+3,0,30)*.35+np.clip(np.hypot(*np.gradient(zq,R))-.2,0,1)*12
+i,_=route_through_array(low,P(*line[i0]),P(*line[-1]),fully_connected=True,geometric=True); i=np.array(i)
+c2=G(np.c_[E0+(i[:,1]+.5)*R,N0-(i[:,0]+.5)*R],(4,0),mode='nearest'); line=res(np.r_[line[:i0],c2],20); line=G(line,(1,0),mode='nearest'); line=res(line,20)
+hh=f(z,line[:,0],line[:,1]); want=hh.copy(); tl=hh[-60:]+.15*np.arange(60)
+want[-60:]=(np.minimum.accumulate(tl)+np.maximum.accumulate(tl[::-1])[::-1])/2-.15*np.arange(60)   # half fill, half cut
+print('eased',(want-hh).min().round(1),(want-hh).max().round(1)); lw=line[-70:]
+dl=np.full((n,n),1e9); cut=np.zeros((n,n))
+for (E,N),h in zip(res(lw,5),np.interp(np.arange(0,len(res(lw,5))),np.linspace(0,len(res(lw,5))-1,70),(want-hh)[-70:])):
+    a,b=P(E,N); q=np.s_[a-12:a+13,b-12:b+13]; d=np.hypot(EE[q]-E,NN[q]-N); near=d<dl[q]; dl[q]=np.where(near,d,dl[q]); cut[q]=np.where(near,h,cut[q])
+q=ss(90,15,dl); z=z+cut*q*(dl<1e8)
+classic=G(res(r0,20),(1,0),mode='nearest')
 sL=f(slope,line[:,0],line[:,1]);zL=f(z,line[:,0],line[:,1]);print('line z',zL[::20].round().astype(int),'slope',sL[::20].round().astype(int),'rock',f(rock,line[:,0],line[:,1])[::20].round(1))
 k=np.ones((n,n),bool)
 for l in(line,classic): k[((N0-l[:,1])/R).astype(int),((l[:,0]-E0)/R).astype(int)]=0

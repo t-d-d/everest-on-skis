@@ -133,7 +133,7 @@ export function normal(x, z, e = 1.2, o = {}) {
   const a = height(x + e, z, 1) - height(x - e, z, 1), b = height(x, z + e, 1) - height(x, z - e, 1), l = Math.hypot(a, 2 * e, b); o.x = -a / l; o.y = 2 * e / l; o.z = -b / l; return o;
 }
 // HUD altitude: the satellite model sits below surveyed heights low on the mountain, so tie it to the known camps.
-export function hudAlt(y) { const K = [[5200, 5305], [5260, 5364], [6041, 6060], [6388, 6400], [7859, 7906], [T.top || 8849, 8849], [19999, 19999]]; let i = 1; while (i < K.length - 1 && y > K[i][0]) i++; const a = K[i - 1], b = K[i]; return a[1] + (y - a[0]) / (b[0] - a[0]) * (b[1] - a[1]); }
+export function hudAlt(y) { const K = [[5200, 5305], [5259, 5364], [6052, 6060], [6393, 6400], [7894, 7906], [T.top || 8849, 8849], [19999, 19999]]; let i = 1; while (i < K.length - 1 && y > K[i][0]) i++; const a = K[i - 1], b = K[i]; return a[1] + (y - a[0]) / (b[0] - a[0]) * (b[1] - a[1]); }
 
 // ---- sun position for Everest, 22 Sept, Nepal time -------------------------
 export function sunDir(hours) {

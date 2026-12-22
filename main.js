@@ -10,7 +10,7 @@ const dbg = location.hash === '#debug';
 // ---- places on the route (surveyed points, metres from the map origin) ------
 const PLACES = [
   { k: 'summit', n: 'Summit', alt: 8849, x: 1953, z: 810, t: 15.0, say: 'Stay on the crest, heading south-east. The Kangshung Face drops away on your left, the Southwest Face on your right.' },
-  { k: 'step', n: 'Hillary Step', alt: 8790, x: 1964, z: 1069, t: 15.25, minor: 1, say: 'Narrow, steep and buried in snow. Side-slip it.' },
+  { k: 'step', n: 'Hillary Step', alt: 8790, x: 1979, z: 965, t: 15.25, minor: 1, say: 'Narrow, steep and buried in snow. Side-slip it.' },
   { k: 'ssummit', n: 'South Summit', alt: 8749, x: 1972, z: 1151, t: 15.45, say: 'The ridge bends left here, down to the Balcony. Straight on is the Southwest Face, which ends in rock.' },
   { k: 'balcony', n: 'The Balcony', alt: 8400, x: 2328, z: 1444, t: 16.1, say: 'Leave the ridge. Turn right and drop south, down the snow face to the South Col.' },
   { k: 'col', n: 'South Col, Camp 4', alt: 7906, x: 2452, z: 2420, t: 16.8, say: 'The usual way goes left, over the Geneva Spur and down the Lhotse Face. The film line drops west from the tents, straight down the couloir.' },
@@ -217,7 +217,7 @@ Object.assign(G, { sim: dt => { U.uTime.value += dt; radio.tick(dt); if (G.state
 
 // ---- boot --------------------------------------------------------------------------------
 (async () => {
-  let got = 0; const total = 9.3e6; const rl = radio.load(); await load(n => { got += n; $('bar').style.width = Math.min(100, got / total * 100) + '%'; $('msg').textContent = `Loading the mountain, ${(got / 1e6).toFixed(1)} MB`; }); await rl; if (radio.failed) { const e = document.createElement('p'); e.className = 'small'; e.textContent = 'The radio voices could not load in this browser. Captions still work.'; $('gsay').after(e); } T.top = height(1953, 810, 1); $('msg').textContent = 'Raising the terrain'; await new Promise(r => setTimeout(r, 30));
+  let got = 0; const total = 9.7e6; const rl = radio.load(); await load(n => { got += n; $('bar').style.width = Math.min(100, got / total * 100) + '%'; $('msg').textContent = `Loading the mountain, ${(got / 1e6).toFixed(1)} MB`; }); await rl; if (radio.failed) { const e = document.createElement('p'); e.className = 'small'; e.textContent = 'The radio voices could not load in this browser. Captions still work.'; $('gsay').after(e); } T.top = height(1953, 810, 1); $('msg').textContent = 'Raising the terrain'; await new Promise(r => setTimeout(r, 30));
   for (const p of PLACES) p.d = progress(p.x, p.z).d; makeIndex();
   const shd = n => new THREE.WebGLRenderTarget(n, n, { depthBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGBAFormat }); shN = shd(2048); shF = shd(1024); hN = tex(T.near, 2048, 2048, THREE.RedFormat, THREE.FloatType, false); hF = tex(T.far, 1536, 1536, THREE.RedFormat, THREE.FloatType, false); hN.minFilter = hN.magFilter = hF.minFilter = hF.magFilter = THREE.NearestFilter; N3 = noise3();
   const mk = (v, f, u, o = {}) => new THREE.ShaderMaterial({ vertexShader: v, fragmentShader: f, uniforms: u, ...o }), val = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
