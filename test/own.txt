@@ -1,0 +1,5 @@
+// set M to own, radio or path first; the hard mode gives nothing away; the other two still do
+const out={},s=g.skier,vis=i=>getComputedStyle(document.getElementById(i)).display!=='none';
+for(const [id,k] of [['g3','own'],['g1','radio'],['g2','path']].filter(q=>q[1]===M)){document.getElementById(id).click();const menuLine=g.routeM[0].visible;await g.begin('balcony');for(let i=0;i<90;i++)g.sim(.033);for(let i=0;i<3;i++)g.frame(.05);
+const o={guide:g.guide,menuLine,radioCalls:(g.radio.log||[]).length,radioOn:g.radio.on,wands:g.wandM[0].visible,boots:g.boots.visible,lineText:document.getElementById('line').textContent,sayAgain:vis('bradio'),scoutBtn:vis('bscout')};g.map(true);o.mapLine=g.routeM[0].visible;o.state=g.state;g.map(false);g.scout();o.scouts=g.state==='scout';g.state='play';out[k]=o;g.menu()}
+return out
