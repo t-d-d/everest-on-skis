@@ -34,7 +34,7 @@ dl{margin:6px 0 10px;display:grid;gap:4px}dl div{display:flex;justify-content:sp
 @media(prefers-reduced-motion:reduce){#note,#toast,#card,#load{transition:none}}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0}#labels{z-index:1}#menu,#hud,#btns,#note,#cap,#toast,#card,#keys,#pause,#done,#credit,#mapback,#bstop,#stick{z-index:2}#load{z-index:9}
 [data-state=menu]::before,[data-state=pause]::before,[data-state=done]::before{opacity:1;background:linear-gradient(90deg,rgba(5,20,50,.86),rgba(5,20,50,.62) 32%,rgba(5,20,50,0) 62%),linear-gradient(0deg,rgba(5,20,50,.6),transparent 16%)}
-[data-state=play]::before,[data-state=scout]::before{opacity:1;background:radial-gradient(ellipse 480px 230px at 0 100%,rgba(5,20,50,.62),transparent),radial-gradient(ellipse 520px 240px at 0 0,rgba(5,20,50,.42),transparent)}
+[data-state=play]::before,[data-state=scout]::before{opacity:1;background:radial-gradient(ellipse 480px 230px at 0 100%,rgba(5,20,50,.46),transparent),radial-gradient(ellipse 520px 240px at 0 0,rgba(5,20,50,.2),transparent)}
 .key em{font-style:normal;display:inline-flex;align-items:center;gap:8px}.key .usual{margin-left:0}.key{gap:4px 18px}
 @media(max-width:700px){[data-state=menu]::before,[data-state=done]::before,[data-state=pause]::before{background:linear-gradient(0deg,rgba(5,20,50,.93),rgba(5,20,50,.72) 65%,rgba(5,20,50,.1))}[data-state=menu] #labels{opacity:0}#picks button{white-space:nowrap}#picks i{font-size:13px}}
 #keys{left:auto;right:20px;bottom:20px;transform:none;width:auto;max-width:min(560px,calc(100vw - 320px));text-align:right;justify-content:flex-end}
@@ -73,3 +73,4 @@ body[data-guide=own] .key { display: none; }
 [hidden] { display: none !important; }
 #menu .fs { width: 100%; margin-top: 8px; text-shadow: none; }
 @media (max-height: 500px) and (min-width: 560px) { [data-state=menu] #menu { grid-template-rows: none; } #menu #picks { grid-row: 3 / 6; align-self: start; } #menu .fs { grid-column: 2; grid-row: 4; } #menu .opts { grid-row: 5; } #menu .cred { grid-row: 6; } }
+@media (hover: hover) and (pointer: fine) { #menu .fs { display: none; } }

@@ -72,7 +72,7 @@ export class People {
       // turn to look, and wave as the skier goes by
       const want = close && (!moving || ds < 14) ? Math.atan2(s.p.x - x, -(s.p.z - z)) : p.face; let e = want - p.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); p.yaw = p.seen ? p.yaw + e * Math.min(1, dt * 3) : want; p.seen = true; p.wave += ((close ? 1 : 0) - p.wave) * Math.min(1, dt * 3);
       p.ph += dt * .8; const k = moving ? Math.sin(p.dn) : 0, bob = Math.sin(p.ph) * .012; p.g.position.set(x, y - .02 + bob * .4, z); p.g.rotation.set(-(moving ? .10 + up * .14 : .02), -p.yaw, 0, 'YXZ');
-      p.legs[0].rotation.x = k * .38; p.legs[1].rotation.x = -k * .38; const idle = Math.sin(p.ph * .7 + p.d0 || 0) * .05; p.arms[0].rotation.set(-k * .3 + .12 + idle, 0, -.10 - p.wave * (2.55 + Math.sin(p.ph * 9) * .28)); p.arms[1].rotation.set(k * .3 + .18 - idle, 0, .10);
+      p.legs[0].rotation.x = k * .38; p.legs[1].rotation.x = -k * .38; const idle = Math.sin(p.ph * .7 + p.d0 || 0) * .05; p.arms[0].rotation.set(-k * .3 + .12 + idle, 0, -.10 - p.wave * (2.2 + Math.sin(p.ph * 9) * .28)); p.arms[1].rotation.set(k * .3 + .18 - idle, 0, .10);
       if (p.sh.visible) {
         if ((p.litT -= dt) <= 0) { p.litT = 1.5; const l = Math.hypot(sun.x, sun.z) || 1; let lit = sun.y > .02 ? 1 : 0; for (let t = 12; lit && t < 7000; t *= 1.35) if (base(x + sun.x / l * t, z + sun.z / l * t) > y + 1.5 + sun.y / l * t) lit = 0; p.litW = lit; } p.lit += ((p.litW || 0) - p.lit) * Math.min(1, dt * 2);
         const l = Math.hypot(sun.x, sun.z) || 1, dx = -sun.x / l, dz = -sun.z / l; let t = clamp(1.75 * l / Math.max(sun.y, .05), .8, 9); const hy = height(x + dx * t, z + dz * t, 1); const tl = t; t = clamp(1.75 / Math.max(.12, sun.y / l + (hy - y) / tl), .6, 11);

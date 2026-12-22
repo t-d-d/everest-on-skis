@@ -51,7 +51,7 @@ void main(){
   float rk=m.r+((d1.r-.5)*.75*midK+(d2.g-.5)*.85*midK+(d3.g-.5)*.35*nearK)*smoothstep(.10,.32,m.r)+(steep-.45)*.5*step(.04,m.r)*(1.-ice);
   float rock=smoothstep(.40,.62,rk);
   // snow surface
-  vec3 Ns=N; vec2 g=(d3.ba-.5)*.62*nearK+(texture2D(tD,vec2(vW.x*.8+vW.z*.6,(vW.z*.8-vW.x*.6)*3.)/23.).ba-.5)*.60*nearK+(d1.ba-.5)*.42*midK; Ns=normalize(Ns+vec3(g.x,0.,g.y));
+  vec3 Ns=N; vec2 g=(d3.ba-.5)*.62*nearK+(texture2D(tD,vec2(vW.x*.8+vW.z*.6,(vW.z*.8-vW.x*.6)*3.)/23.).ba-.5)*.52*nearK+(d1.ba-.5)*.36*midK; Ns=normalize(Ns+vec3(g.x,0.,g.y));
   vec3 snow=vec3(.90,.925,.955)*(.80+.40*mix(.5,m.b,.8));
   float wall=smoothstep(.28,.62,steep)*max(ice,cwm*.7);
   snow=mix(snow,vec3(.44,.70,.84),wall*.62*(.6+.6*d2.r)); snow=mix(snow,vec3(.05,.22,.36),smoothstep(.12,.9,vC));
@@ -61,8 +61,8 @@ void main(){
   rc=mix(rc,vec3(.40,.315,.205),smoothstep(8140.,8230.,y)*(1.-smoothstep(8440.,8530.,y))*.85);
   rc=mix(rc,vec3(.225,.225,.235),smoothstep(8500.,8600.,y));
   rc=mix(rc,vec3(.33,.28,.22),smoothstep(5600.,4600.,y)*.8);
-  vec3 aw=abs(N); vec2 ruv=aw.x>aw.z?vec2(vW.z,vW.y):vec2(vW.x,vW.y); vec4 r1=texture2D(tD,ruv/140.+.3), r2=texture2D(tD,ruv/vec2(38.,24.)), r3=texture2D(tD,ruv/6.5);
-  float bed=texture2D(tD,vec2(ruv.x/900.+r1.r*.05,vW.y/95.+r1.r*.35)).g; float crk=smoothstep(.36,.52,r2.g)*mix(1.,.5+.7*smoothstep(.3,.6,r3.g),nearK);
+  vec3 aw=abs(N); vec2 ruv=aw.x>aw.z?vec2(vW.z,vW.y):vec2(vW.x,vW.y); vec4 r1=texture2D(tD,ruv/140.+.3), r2=mix(texture2D(tD,ruv/vec2(38.,24.)),texture2D(tD,vec2(ruv.x*.83+ruv.y*.55,ruv.y*.83-ruv.x*.55)/vec2(71.,97.)+r1.xy*.12),.55), r3=texture2D(tD,vec2(ruv.x*.77-ruv.y*.64,ruv.y*.77+ruv.x*.64)/6.5+r1.xy*.2); // two turned scales, so the pattern never repeats in rows
+  float bed=texture2D(tD,vec2(ruv.x/900.+r1.r*.05,vW.y/95.+r1.r*.35)).g; float crk=mix(.72,smoothstep(.38,.56,r2.g),.35+.65*midK)*mix(1.,.5+.7*smoothstep(.3,.6,r3.g),nearK);
   rc*=(.55+.9*r1.g)*(.55+.75*bed)*(.42+.85*crk);
   rc=mix(rc,vec3(.07,.10,.035),veg*2.*(1.-smoothstep(4200.,5000.,vW.y)));
   vec3 Nr=normalize(N+vec3(r2.b-.5,(r2.a-.5),r2.b-.5)*1.5*midK+vec3(r3.b-.5,r3.a-.5,r3.b-.5)*1.1*nearK+vec3(r1.b-.5,r1.a-.5,r1.b-.5)*.9);
@@ -70,14 +70,14 @@ void main(){
   float sh=shadowAt(vW,e);
   if(dist<120.) for(int i=0;i<3;i++){ vec4 a=uCap[i*2],b=uCap[i*2+1]; if(a.w>0.) sh*=cap(vW,a.xyz,b.xyz,a.w); }
   float cs=texture2D(tD,vW.xz/9000.+uTime*.0011).r; sh*=1.-uCloudSh*smoothstep(.45,.7,cs)*.75;
-  float ndl=dot(Nf,uSun), geo=smoothstep(-.02,.10,dot(N,uSun)); float dif=mix(sat(ndl*.95+.05),sat(ndl),rock)*geo;
+  float ndl=dot(Nf,uSun), geo=smoothstep(-.02,.10,dot(N,uSun)); float dif=mix(sat(ndl*.84+.16),sat(ndl),rock)*geo;
   float ao=m.g*mix(1.,.35,smoothstep(.05,.8,vC));
   vec3 zen=skyColor(normalize(vec3(-uSun.x*.4,1.,-uSun.z*.4)),6000.), hz=skyColor(normalize(vec3(uSun.x,.12,uSun.z)),6000.);
-  vec3 amb=(mix(hz*.8,zen*1.7+hz*.30,.5+.5*Nf.y))*ao*.95; amb+=sunColor()*.045*ao*smoothstep(0.,.4,uSun.y);
+  vec3 amb=(mix(hz*.8,zen*1.7+hz*.30,.5+.5*Nf.y))*ao*.95; amb=mix(vec3(dot(amb,vec3(.2126,.7152,.0722))),amb,.78); amb*=1.+.75*dot(Nf.xz-N.xz,normalize(uSun.xz)); amb+=sunColor()*.045*ao*smoothstep(0.,.4,uSun.y);
   vec3 col=alb*(sunColor()*dif*sh*.335+amb*mix(.78,.55,smoothstep(.05,.5,uSun.y)));
   // snow glitter and grazing sheen
   vec3 hv=normalize(V+uSun); float sp=pow(sat(dot(Ns,hv)),60.)*.22; vec2 gc=floor(vW.xz*38.); float gl=fract(sin(dot(gc,vec2(12.9898,78.233)))*43758.5453);
-  sp+=step(.9965,gl)*pow(sat(dot(Ns,hv)),7.)*9.*(1.-smoothstep(6.,26.,dist));
+  sp+=step(.9965,gl)*pow(sat(dot(Ns,hv)),6.)*26.*(1.-smoothstep(6.,26.,dist));
   col+=sunColor()*sp*sh*geo*(1.-rock)*.28*(1.-smoothstep(.1,.5,vC));
   gl_FragColor=vec4(aerial(col,cameraPosition,vW),1.);
 }`;
@@ -117,13 +117,23 @@ void main(){
   vec4 cur=vec4(acc,1.-tr); float td=wd>.01?wt/wd:min(tmax,2e4);
   vec4 pp=uPrev*vec4(uCam+rd*td,1.); vec2 pu=pp.xy/pp.w*.5+.5; float k=uKeep; if(pp.w<0.||pu.x<0.||pu.y<0.||pu.x>1.||pu.y>1.) k=0.;
   gl_FragColor=mix(cur,texture2D(tHist,pu),k); }`;
-export const FINAL_F = /* glsl */`precision highp float; varying vec2 vU; uniform sampler2D tC,tCl; uniform vec2 uPx; uniform vec3 uSunS; uniform float uExp,uFade,uVig,uFrost,uTime;
+// bright parts of the frame at quarter size; its mip levels make the glow
+export const GLOW_F = /* glsl */`precision highp float; varying vec2 vU; uniform sampler2D tC,tCl; uniform vec2 uPx; uniform float uExp;
+void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.)*uPx; c+=min(texture2D(tC,vU+o).rgb,vec3(24.)); } vec4 k=texture2D(tCl,vU); c=(c*.25*(1.-k.a)+k.rgb)*uExp;
+  float l=max(c.r,max(c.g,c.b)); gl_FragColor=vec4(c*smoothstep(1.05,2.6,l),1.); }`;
+export const FINAL_F = /* glsl */`precision highp float; varying vec2 vU; uniform sampler2D tC,tCl,tG; uniform vec2 uPx,uGPx; uniform vec3 uSunS; uniform float uExp,uFade,uVig,uFrost,uTime,uPop;
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
+vec3 glow(float l,float w){ vec2 o=uGPx*exp2(l)*.75; return (textureLod(tG,vU+o,l).rgb+textureLod(tG,vU-o,l).rgb+textureLod(tG,vU+vec2(o.x,-o.y),l).rgb+textureLod(tG,vU-vec2(o.x,-o.y),l).rgb)*.25*w; }
 void main(){ vec3 c=texture2D(tC,vU).rgb; vec4 k=texture2D(tCl,vU)*.4+(texture2D(tCl,vU+uPx*vec2(1.,.4))+texture2D(tCl,vU+uPx*vec2(-.4,1.))+texture2D(tCl,vU+uPx*vec2(-1.,-.4))+texture2D(tCl,vU+uPx*vec2(.4,-1.)))*.15;
   c=c*(1.-k.a)+k.rgb;
   vec2 q=vU-.5; vec2 asp=vec2(uPx.y/uPx.x,1.);
   if(uSunS.z>0.){ float vis=1.-texture2D(tCl,clamp(uSunS.xy,0.,1.)).a; vec2 s=(vU-uSunS.xy)*asp; float r=length(s); c+=vec3(1.,.82,.6)*uSunS.z*vis*(.10*exp(-r*3.2)+.05*exp(-r*11.)); vec2 gh=(vU-(1.-uSunS.xy)*.8-.1)*asp; c+=vec3(.5,.8,1.)*uSunS.z*vis*.018*smoothstep(.11,.09,length(gh)); }
-  c=aces(c*uExp); float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.10); c=mix(c,c*c*(3.-2.*c),.42);
-  float v=smoothstep(.95,.30,length(q*vec2(1.05,1.))); c*=mix(1.,v,uVig); c=mix(c,vec3(.80,.87,.94)*(.25+l),uFrost*smoothstep(.42,.80,length(q)));
-  c=pow(c,vec3(1./2.2)); c+=(fract(sin(dot(gl_FragCoord.xy+uTime,vec2(12.9898,78.233)))*43758.5453)-.5)/160.;
+  c*=uExp; c+=glow(1.,.20)+glow(2.5,.16)+glow(4.,.13)+glow(5.5,.10);
+  // tone curve partly on brightness alone, so strong colours stay strong as they get bright
+  float L=dot(c,vec3(.2126,.7152,.0722)); vec3 byL=c*(aces(vec3(L)).x/max(L,1e-4)); byL=mix(byL,vec3(1.),smoothstep(.85,1.5,max(byL.r,max(byL.g,byL.b)))*.7); c=clamp(mix(aces(c),byL,.45),0.,1.);
+  // lift weak colours more than strong ones; sun side a little warm, shadow side a little cool; then contrast
+  float l=dot(c,vec3(.3,.59,.11)), mx=max(c.r,max(c.g,c.b)), sa=(mx-min(c.r,min(c.g,c.b)))/max(mx,1e-3); c=max(mix(vec3(l),c,1.+uPop*(.42-.26*sa)),0.);
+  c*=mix(vec3(.95,.99,1.06),vec3(1.025,1.,.965),smoothstep(.12,.75,l)); c=mix(c,c*c*(3.-2.*c),.40);
+  float v=smoothstep(1.02,.38,length(q*vec2(1.05,1.))); c*=mix(1.,v,uVig); c=mix(c,vec3(.80,.87,.94)*(.25+l),uFrost*smoothstep(.42,.80,length(q)));
+  c=pow(clamp(c,0.,1.),vec3(1./2.2)); c+=(fract(sin(dot(gl_FragCoord.xy+uTime,vec2(12.9898,78.233)))*43758.5453)-.5)/160.;
   gl_FragColor=vec4(c*uFade,1.); }`;
