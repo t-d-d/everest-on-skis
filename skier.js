@@ -128,7 +128,7 @@ export class Skier {
   tumble(dt) {
     if (!this.rag) return this.slideDown(dt);
     const r = this.rag, y = height(this.p.x, this.p.z, 1); this.fallT += dt; this.ragStep(dt); if (out.carve > .45 && this.p.y < y - .3) { this.lost = 'You went into a crevasse'; return; }
-    if (r.still > .3) this.downT += dt; const say = () => { const w = r.injuries(); this.lost = this.why + (w ? '. Broken: ' + w : '. Skis gone, and no way down'); };
+    if (r.still > .3) this.downT += dt; const say = () => { this.lost = this.why; };
     if (this.downT > 1.5) return say();
     if (this.fallT > (r.hurt.size ? 7.5 : 9) || this.speed > 46) say();
   }

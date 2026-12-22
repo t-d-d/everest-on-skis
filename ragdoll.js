@@ -43,7 +43,6 @@ export class Ragdoll {
     const boot = b.name === 'leg' && b.k; this.C = this.C.filter(c => !(!c.min && (c.a === b.a && c.b === b.b || boot && c.a === b.a && c.b === b.b + 2))); this.C.push({ a: b.a, b: b.M, L: b.L / 2 }, { a: b.M, b: b.b, L: b.L / 2 }, { a: b.a, b: b.b, L: b.L * .42, min: 1 }); if (boot) this.C.push({ a: b.M, b: b.b + 2, L: b.L / 2 + .28 });
     this.hurt.add((b.i ? 'right ' : 'left ') + b.name); this.snapped++; this.fx.push(['snap', 1]);
   }
-  injuries() { const h = this.hurt, l = []; for (const k of ['leg', 'arm']) { const a = h.has('left ' + k), b = h.has('right ' + k); if (a && b) l.push('both ' + k + 's'); else if (a || b) l.push((a ? 'left ' : 'right ') + k); } for (const k of ['ribs', 'neck']) if (h.has(k)) l.push(k); return l.length ? l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0] : ''; }
   step(h) {
     const { P, C, s } = this, n = s.n, N = P.length; this.t += h; this.hitT -= h; this.popT -= h; const cm = new V3(), cv = new V3(); let W = 0; for (const a of P) { const m = 1 / a.w; cm.addScaledVector(a.p, m); cv.addScaledVector(a.v, m); W += m; } cm.divideScalar(W); cv.divideScalar(W); const sp = cv.length(), near = this.rocks.near(cm, 2.2);
     // outcrops draw him in: a small sideways push towards the next rock below
