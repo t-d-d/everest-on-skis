@@ -43,4 +43,30 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opa
 @media(max-height:680px) and (min-width:701px){#menu h1{font-size:40px;margin-bottom:4px}#picks button{min-height:38px;padding-top:6px;padding-bottom:6px}#menu small,#menu .hint{display:none}#credit{font-size:10px}}
 body:not([data-guide=radio]) :is(#bradio, .kr), body[data-guide=own] :is(#bscout, .kf) { display: none; }
 body[data-guide=own] .key { display: none; }
-@media (max-width: 365px) { .seg { font-size: 12.5px; } }
+@media (max-width: 700px) {
+  #picks { margin: 12px 0 10px; }
+  #picks .main { min-height: 50px; }
+  #menu h1 { margin-bottom: 4px; }
+  #menu .key, #menu > .small { display: none; }
+  [data-state=menu] #menu { bottom: 14px; max-height: calc(100dvh - 28px); }
+}
+@media (max-width: 370px), (max-height: 500px) and (max-width: 780px) { #picks button:not(.main) i { display: none; } #menu .opts { gap: 0 14px; font-size: 14px; } #menu input[type=range] { width: 80px; } }
+/* small screens, either way up: credits come last in the menu instead of sitting over it */
+.cred { display: none; font-size: 11px; line-height: 1.35; opacity: .75; margin-top: 12px; }
+@media (max-width: 700px), (max-height: 500px) { #menu .cred { display: block; } [data-state=menu] #credit { display: none; } }
+@media (max-height: 500px) and (min-width: 560px) {
+  [data-state=menu] #menu { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; column-gap: 28px; width: min(820px, calc(100vw - 2 * max(4vw, 16px))); bottom: 12px; max-height: calc(100dvh - 24px); }
+  #menu > :is(h1, p, #picks) { grid-column: 1; } #menu fieldset { grid-column: 2; grid-row: 1 / 4; } #menu .opts { grid-column: 2; grid-row: 4; }
+  #menu .key, #menu > .small { display: none; } #menu .cred { grid-column: 1 / -1; max-width: none; }
+  #picks button { font-size: 14px; white-space: nowrap; }
+  [data-state=menu]::before { background: rgba(5, 20, 50, .74); }
+  [data-state=menu] #labels { display: none; }
+}
+/* phones: the three ways to find the route are a list, one per row */
+@media (max-width: 700px), (max-height: 500px) {
+  .seg { grid-template-columns: 1fr; gap: 4px; font-size: 16px; white-space: normal; }
+  .seg span { display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 8px 12px; }
+  .seg span::before { content: ""; flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; }
+  .seg input:checked + span::before { border: 6px solid var(--red); }
+}
+@media (max-width: 380px) { [data-state=play] #btns, [data-state=scout] #btns { gap: 4px; right: 10px; } #btns button { padding: 8px 7px; font-size: 13px; } }
