@@ -30,7 +30,7 @@ Then go to http://localhost:8000. The page loads three.js and its fonts from the
 
 Drag to look around and scroll to zoom. On a touch screen, drag the left side to ski and the right side to look.
 
-On a phone, **Full screen** on the menu or the pause screen hides the browser's bars. iPhones don't allow it.
+On a phone, **Full screen** on the menu or the pause screen hides the browser's bars. iPhones don't allow it. You can also add the game to your home screen from the browser's menu, and it opens without the bars.
 
 To climb, turn to face uphill and hold ↑. He walks on gentle ground, side-steps on slopes up to about 40°, and cannot climb anything steeper.
 

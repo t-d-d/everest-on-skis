@@ -1,0 +1,17 @@
+{
+  "name": "Everest on skis",
+  "short_name": "Everest",
+  "description": "Find the way down Everest on skis, from the summit to Base Camp.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#071a3a",
+  "theme_color": "#071a3a",
+  "categories": ["games"],
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
