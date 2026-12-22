@@ -30,6 +30,8 @@ Then go to http://localhost:8000. The page loads three.js and its fonts from the
 
 Drag to look around and scroll to zoom. On a touch screen, drag the left side to ski and the right side to look.
 
+On a phone, **Full screen** on the menu or the pause screen hides the browser's bars. iPhones don't allow it.
+
 To climb, turn to face uphill and hold ↑. He walks on gentle ground, side-steps on slopes up to about 40°, and cannot climb anything steeper.
 
 Other climbers are out at the times they would be. In the afternoon a climbing partner follows you down from the summit on foot, two stragglers are heading for Camp 4 and a pair are going down to Camp 3. Nobody is going up that late. The next morning, teams that came up through the icefall in the dark are walking between Camp 1 and Camp 2, and others are on their way down. Give them room.

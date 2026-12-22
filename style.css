@@ -70,3 +70,6 @@ body[data-guide=own] .key { display: none; }
   .seg input:checked + span::before { border: 6px solid var(--red); }
 }
 @media (max-width: 380px) { [data-state=play] #btns, [data-state=scout] #btns { gap: 4px; right: 10px; } #btns button { padding: 8px 7px; font-size: 13px; } }
+[hidden] { display: none !important; }
+#menu .fs { width: 100%; margin-top: 8px; text-shadow: none; }
+@media (max-height: 500px) and (min-width: 560px) { [data-state=menu] #menu { grid-template-rows: none; } #menu #picks { grid-row: 3 / 6; align-self: start; } #menu .fs { grid-column: 2; grid-row: 4; } #menu .opts { grid-row: 5; } #menu .cred { grid-row: 6; } }
