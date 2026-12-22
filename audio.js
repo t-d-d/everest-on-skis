@@ -42,7 +42,7 @@ export class Sound {
     else { const n = k === 'snap' ? 5 : 11; if (k === 'snap') { this.grain(t, .022, 'bandpass', r(1700, 2300), 2, 3.2); this.knock(t, r(420, 560), 130, .07, .7, 'triangle'); this.grain(t + .012, .05, 'bandpass', r(700, 1000), 3, 2.4); } for (let i = 0; i < n; i++) this.grain(t + .03 + i * r(.012, .026), r(.012, .035), 'bandpass', r(500, 2600), r(2, 6), r(.6, 1.7) * (1 - i / n * .6)); this.knock(t, 90, 40, .2, .6); }
   }
   update(o) { // {speed, slip, edge, air, rock, alt, exert, cloud, held, reveal, inside}
-    if (!this.on || this.c.state !== 'running') return; const c = this.c, t = c.currentTime, set = (p, v, k = .12) => p.setTargetAtTime(v, t, k), gust = .5 + .5 * Math.sin(t * .23) * Math.sin(t * .37 + 1) + .2 * Math.sin(t * 1.7);
+    if (!this.on || this.c.state !== 'running') return; const c = this.c, t = c.currentTime, set = (p, v, k = .12) => p.setTargetAtTime(v, t, k), gust = o.gust ?? .5 + .5 * Math.sin(t * .23) * Math.sin(t * .37 + 1) + .2 * Math.sin(t * 1.7);
     const hi = Math.min(1, Math.max(0, (o.alt - 6000) / 2600)), v = Math.min(1, o.speed / 24);
     set(this.w1.g.gain, .10 + hi * .20 * (.5 + gust * .6) + v * .38, .3); set(this.w1.b.frequency, 190 + gust * 150 + v * 700, .3); set(this.w2.g.gain, hi * .10 * gust + v * .13 + o.cloud * .06, .4); set(this.w2.b.frequency, 480 + gust * 420 + v * 500, .5); set(this.w3.g.gain, hi * .030 * Math.max(0, gust - .3) + v * .04, .4); set(this.w3.b.frequency, 1100 + gust * 800, .6);
     const on = o.air || o.held ? 0 : 1, sl = Math.min(1, Math.abs(o.slip) / 5 + o.edge * .1);

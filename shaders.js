@@ -30,7 +30,7 @@ attribute float carve; varying vec3 vW; varying vec3 vN; varying float vC;
 void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normal; vC=carve; gl_Position=projectionMatrix*viewMatrix*w; }`;
 export const TERR_F = COMMON + /* glsl */`
 varying vec3 vW; varying vec3 vN; varying float vC;
-uniform sampler2D tNM,tFM,tNN,tFN,tNC,tSh,tShF,tD; uniform vec4 uCap[6]; uniform float uCapN,uCloudSh;
+uniform sampler2D tNM,tFM,tNN,tFN,tNC,tSh,tShF,tD; uniform vec4 uCap[6]; uniform float uCapN,uCloudSh; uniform vec4 uDrift; // how far the three layers of blowing snow have moved, and how much there is
 float shadowAt(vec3 p,float e){ vec2 a=(p.xz+8192.)/16384., b=(p.xz+49152.)/98304.;
   float f=texture2D(tShF,b).r; return e>0.?mix(f,texture2D(tSh,a).r,e):f; }
 // soft capsule shadow: segment a-b against the ray from p towards the sun
@@ -49,16 +49,23 @@ void main(){
   // rock / snow split: the satellite mask, broken up by noise and steepness
   float steep=1.-N.y;
   float rk=m.r+((d1.r-.5)*.75*midK+(d2.g-.5)*.85*midK+(d3.g-.5)*.35*nearK)*smoothstep(.10,.32,m.r)+(steep-.45)*.5*step(.04,m.r)*(1.-ice);
-  vec3 aw=abs(N); vec2 ruv=aw.x>aw.z?vec2(vW.z,vW.y):vec2(vW.x,vW.y); vec4 r1=texture2D(tD,ruv/140.+.3), r4=texture2D(tD,vec2(ruv.x*.9+ruv.y*.44,ruv.y*.9-ruv.x*.44)/vec2(17.,46.)+r1.xy*.15);
-  rk+=(r4.g-.5)*.85*smoothstep(.12,.40,m.r)*(1.-smoothstep(900.,3200.,dist));
+  // Below .10 on the mask it can never come out as rock, so plain snow skips all the rock work. Each skipped part has faded to nothing where its branch ends, so the seam cannot show.
+  vec3 aw=abs(N); vec2 ruv=aw.x>aw.z?vec2(vW.z,vW.y):vec2(vW.x,vW.y); vec4 r1=vec4(.5), r4=vec4(.5);
+  if(m.r>.10){ r1=texture2D(tD,ruv/140.+.3); r4=texture2D(tD,vec2(ruv.x*.9+ruv.y*.44,ruv.y*.9-ruv.x*.44)/vec2(17.,46.)+r1.xy*.15);
+    rk+=(r4.g-.5)*.85*smoothstep(.12,.40,m.r)*(1.-smoothstep(900.,3200.,dist)); }
   float rock=smoothstep(.44,.56,rk);
   // snow surface
-  vec3 Ns=N; vec2 g=(d3.ba-.5)*.62*nearK+(texture2D(tD,vec2(vW.x*.8+vW.z*.6,(vW.z*.8-vW.x*.6)*3.)/23.).ba-.5)*.52*nearK+(d1.ba-.5)*.36*midK; float closeK=1.-smoothstep(5.,32.,dist); vec4 d4=texture2D(tD,vW.xz/1.7+d3.xy*.1), d5=texture2D(tD,vec2(vW.x*.8+vW.z*.6,(vW.z*.8-vW.x*.6)*4.5)/5.2); g+=((d4.ba-.5)*.34+(d5.ba-.5)*.42)*closeK; Ns=normalize(Ns+vec3(g.x,0.,g.y));
-  vec3 snow=vec3(.90,.925,.955)*(.80+.40*mix(.5,m.b,.8));
+  vec3 Ns=N; const vec2 W=vec2(.8,.6), P=vec2(-.6,.8); vec2 wp=vec2(dot(vW.xz,W),dot(vW.xz,P)); float cv=nc.b*e; vec4 q1=texture2D(tD,vec2(wp.x/71.+d1.g*.10,wp.y/19.+d1.r*.5)); // bent by a larger pattern, so it never repeats in rows
+  vec2 g=(d3.ba-.5)*.62*nearK*(1.-.5*cv)+(q1.ba-.5)*.52*nearK*(1.-cv)+(d1.ba-.5)*.36*midK; float closeK=1.-smoothstep(5.,32.,dist); vec4 d4=texture2D(tD,vW.xz/1.7+d3.xy*.1), d5=texture2D(tD,vec2(wp.x/9.,wp.y/2.9+d1.r*.7)); g+=((d4.ba-.5)*.34+(d5.ba-.5)*.42)*closeK;
+  // wind-carved ridges: long, sharp-crested, lying along the wind
+  float h1=q1.r+.6*q1.g-.8, h2=d5.r+.6*d5.g-.8, k1=1.-smoothstep(60.,420.,dist), k2=1.-smoothstep(12.,70.,dist);
+  g-=cv*(clamp(h1*9.,-1.,1.)*(W*(q1.b-.5)*.8+P*(q1.a-.5)*1.7)*k1+clamp(h2*9.,-1.,1.)*(W*(d5.b-.5)*.5+P*(d5.a-.5)*1.1)*k2); float crest=cv*((1.-smoothstep(0.,.16,abs(h1)))*k1*.6+(1.-smoothstep(0.,.16,abs(h2)))*k2*.4); Ns=normalize(Ns+vec3(g.x,0.,g.y));
+  vec3 snow=vec3(.90,.925,.955)*(.80+.40*mix(.5,m.b,.8))*(1.-.10*cv*k1+.20*crest);
   float wall=smoothstep(.28,.62,steep)*max(ice,cwm*.7);
   snow=mix(snow,vec3(.44,.70,.84),wall*.62*(.6+.6*d2.r)); snow=mix(snow,vec3(.05,.22,.36),smoothstep(.12,.9,vC));
+  vec3 rc=vec3(0.), Nr=N; if(rock>0.){
   // rock by altitude: grey limestone summit, Yellow Band, dark schist, pale granite lower down
-  float y=vW.y+(d1.g-.5)*70.; vec3 rc=vec3(.165,.15,.14);
+  float y=vW.y+(d1.g-.5)*70.; rc=vec3(.165,.15,.14);
   rc=mix(rc,vec3(.30,.27,.24),smoothstep(.55,.75,d1.g)*smoothstep(7900.,7000.,y)*.8);
   rc=mix(rc,vec3(.40,.315,.205),smoothstep(8140.,8230.,y)*(1.-smoothstep(8440.,8530.,y))*.85);
   rc=mix(rc,vec3(.225,.225,.235),smoothstep(8500.,8600.,y));
@@ -67,9 +74,9 @@ void main(){
   float bed=texture2D(tD,vec2(ruv.x/900.+r1.r*.05,vW.y/95.+r1.r*.35)).g; float crk=mix(.72,smoothstep(.38,.56,r2.g),.35+.65*midK)*mix(1.,.5+.7*smoothstep(.3,.6,r3.g),nearK);
   rc*=(.55+.9*r1.g)*(.55+.75*bed)*(.42+.85*crk);
   rc=mix(rc,vec3(.07,.10,.035),veg*2.*(1.-smoothstep(4200.,5000.,vW.y)));
-  vec3 Nr=normalize(N+vec3(r2.b-.5,(r2.a-.5),r2.b-.5)*1.5*midK+vec3(r3.b-.5,r3.a-.5,r3.b-.5)*1.1*nearK+vec3(r1.b-.5,r1.a-.5,r1.b-.5)*.9);
+  Nr=normalize(N+vec3(r2.b-.5,(r2.a-.5),r2.b-.5)*1.5*midK+vec3(r3.b-.5,r3.a-.5,r3.b-.5)*1.1*nearK+vec3(r1.b-.5,r1.a-.5,r1.b-.5)*.9);
   float joint=1.-smoothstep(.0,.045,abs(r4.r-.5)); rc*=1.-.45*joint*midK;
-  float ledge=smoothstep(.50,.66,r4.a*.55+r3.a*.30*nearK+r2.a*.35+(N.y-.5)*.45-.02)*midK; rock*=1.-.85*ledge*(1.-veg);
+  float ledge=smoothstep(.50,.66,r4.a*.55+r3.a*.30*nearK+r2.a*.35+(N.y-.5)*.45-.02)*midK; rock*=1.-.85*ledge*(1.-veg); }
   vec3 alb=mix(snow,rc,rock); vec3 Nf=normalize(mix(Ns,Nr,rock));
   float sh=shadowAt(vW,e);
   if(dist<120.) for(int i=0;i<3;i++){ vec4 a=uCap[i*2],b=uCap[i*2+1]; if(a.w>0.) sh*=cap(vW,a.xyz,b.xyz,a.w); }
@@ -83,6 +90,10 @@ void main(){
   vec3 hv=normalize(V+uSun); float sp=pow(sat(dot(Ns,hv)),60.)*.22; vec2 gc=floor(vW.xz*38.); float gl=fract(sin(dot(gc,vec2(12.9898,78.233)))*43758.5453);
   sp+=step(.9965,gl)*pow(sat(dot(Ns,hv)),6.)*26.*(1.-smoothstep(6.,26.,dist));
   col+=sunColor()*sp*sh*geo*(1.-rock)*.28*(1.-smoothstep(.1,.5,vC));
+  // snow blowing along the surface in thin streams, in gusts
+  if(uDrift.w>0.&&dist<800.&&e>0.){ float wy=wp.y+d1.r*2.6; vec4 s1=texture2D(tD,vec2(wp.x/46.-uDrift.x,wy/7.3)), s2=texture2D(tD,vec2(wp.x/17.-uDrift.y,wy/2.7)); float gs=smoothstep(.36,.62,texture2D(tD,vec2(wp.x/260.-uDrift.z,wp.y/150.)).r);
+    float dr=smoothstep(.42,.86,s1.r*.45+s1.g*.2+s2.r*.35)*gs*uDrift.w*(1.-smoothstep(180.,800.,dist))*e*mix(1.25,.55,sat(dot(V,N)))*(1.-wall);
+    vec3 dc=sunColor()*sh*(.34+.55*pow(sat(dot(-V,uSun)),6.))+amb*1.05; col=mix(col*(1.-.30*gs*uDrift.w*sat(1.-dr*2.)*(1.-smoothstep(120.,500.,dist))),dc,sat(dr*.95)); }
   gl_FragColor=vec4(aerial(col,cameraPosition,vW),1.);
 }`;
 export const SKY_F = COMMON + /* glsl */`
@@ -100,6 +111,18 @@ float H(vec2 p){ vec2 f=p/uSize*uN-.5; ivec2 i=ivec2(floor(f)); vec2 u=f-vec2(i)
 void main(){ vec2 p=vU*uSize; float h=H(p)+uRes*.35; vec2 d=normalize(uSun.xz); float tn=uSun.y/length(uSun.xz); float s=1.,t=uRes*1.2;
   for(int i=0;i<88;i++){ vec2 q=p+d*t; if(q.x<0.||q.y<0.||q.x>uSize||q.y>uSize||t>uReach) break; float y=h+tn*t; s=min(s,.5+(y-H(q))/(t*.022+uRes*.35)); if(s<=0.||y>9000.) break; t+=max(uRes*.9,t*.055); }
   gl_FragColor=vec4(clamp(s,0.,1.)); }`;
+// Snow torn off the high ridges: soft puffs that start at the crest and stream away downwind.
+export const PLUME_V = COMMON + /* glsl */`
+attribute vec4 aO; attribute vec3 aS; uniform float uBlow; varying vec2 vQ; varying float vA,vR; varying vec3 vL,vE;
+void main(){ const vec3 W=vec3(.8,0.,.6); float age=fract(aO.w+uTime/(9.+9.*fract(aO.w*7.3))), sd=fract(aO.w*41.7);
+  vec3 p=aO.xyz+W*aS.x*(age*.75+age*age*.25)+vec3(0.,aS.y*(.10+.42*age)-aS.x*.20*age*age,0.)+vec3(-.6,0.,.8)*(sd-.5)*aS.y*age*1.1;
+  float sz=aS.y*(.28+.72*sqrt(age))*.5; vec4 v=viewMatrix*vec4(p,1.); vec2 w=(viewMatrix*vec4(W,0.)).xy; float l=length(w); vec2 ax=l>.05?w/l:vec2(1.,0.);
+  vQ=position.xy; vR=aO.w; v.xy+=(ax*position.x*(1.+1.5*l)+vec2(-ax.y,ax.x)*position.y)*sz; float d=length(v.xyz);
+  vA=smoothstep(0.,.16,age)*pow(1.-age,1.15)*aS.z*uBlow*smoothstep(150.,1100.,d);
+  vec3 dir=normalize(p-cameraPosition); float mu=sat(dot(dir,uSun)); vec3 c=sunColor()*(.24+.5*pow(mu,5.)+.6*pow(mu,40.))+skyColor(vec3(0.,1.,0.),6000.)*.9+skyColor(normalize(vec3(-uSun.x,.1,-uSun.z)),6000.)*.35; vL=aerial(c,cameraPosition,p);
+  gl_Position=vA<.004?vec4(2.,2.,2.,1.):projectionMatrix*v; }`;
+export const PLUME_F = /* glsl */`precision highp float; uniform sampler2D tD; uniform float uTime; varying vec2 vQ; varying float vA,vR; varying vec3 vL;
+void main(){ float r=length(vQ); vec2 u=vec2(vQ.x*.16-uTime*.02,vQ.y*.24)+vec2(vR*7.1,vR*3.7); float n=texture2D(tD,u).r*.65+texture2D(tD,u*2.7+.3).g*.35; float a=smoothstep(1.,.15,r)*smoothstep(.30,.72,n+.22*(1.-r)); gl_FragColor=vec4(vL,sat2(a*vA)); }`.replace('sat2(a*vA)', 'clamp(a*vA,0.,1.)');
 export const CLOUD_F = COMMON + /* glsl */`
 varying vec2 vU; uniform sampler2D tDepth,tHist; uniform sampler3D tN; uniform mat4 uInv,uPrev; uniform vec3 uCam; uniform float uSeaIn,uSeaOut,uBank,uBankY,uFrame,uNear,uFar,uKeep,uSteps;
 vec3 wind(){return vec3(uTime*.0016,0.,uTime*.0007);}

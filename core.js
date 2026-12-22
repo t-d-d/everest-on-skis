@@ -67,7 +67,11 @@ export const cwmAt = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 8100 ? 0 : b
 
 // how rough the surface skis: 1 is ordinary wind-packed snow, 0 would be a groomed run, 2 is a rattling mess.
 // Speed limits, grip, hops, sound and camera shake all follow from this one number, so new snow types only need to change it here.
-export const bumpAt = (x, z) => 1 + rockAt(x, z) * .8 + iceAt(x, z) * .3;
+export const bumpAt = (x, z) => 1 + rockAt(x, z) * .8 + iceAt(x, z) * .3 + (carvedAt(x, z) - .4) * .5;
+// where the wind has carved the snow into ridges (1) or packed it smooth (0). It is drawn and skied from the same map, so what looks rough is rough.
+export const WIND = [.8, .6]; // the way the wind blows, x and z
+export const carvedAt = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 8100 ? 0 : bil(T.nc, 512, 32, 2, x, z);
+export function carveInit() { const n = 512; for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k += 4) { const x = (i + .5) * 32 - 8192, z = (j + .5) * 32 - 8192, a = x * WIND[0] + z * WIND[1], b = z * WIND[0] - x * WIND[1]; T.nc[k + 2] = 255 * ss(.40, .62, vn(a / 260 + 9, b / 130) * .65 + vn(a / 95, b / 60 + 4) * .35) * (1 - .8 * T.nc[k] / 255) * (1 - .55 * T.nc[k + 1] / 255); } }
 export function base(x, z) {
   const e = 8192 - Math.max(Math.abs(x), Math.abs(z));
   let f = 0, w = ss(40, 700, e);
