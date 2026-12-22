@@ -28,6 +28,8 @@ Then go to http://localhost:8000. The page loads three.js and its fonts from the
 
 Drag to look around and scroll to zoom. On a touch screen, drag the left side to ski and the right side to look.
 
+To climb, turn to face uphill and hold ↑. He walks on gentle ground, side-steps on slopes up to about 40°, and cannot climb anything steeper.
+
 **Radio** mode gives directions by voice only. **Path on the snow** mode marks the line.
 
 ## Files
@@ -75,6 +77,12 @@ This one checks that the radio is well above the wind and music:
 
 ```bash
 test/run.sh radio.png "$(cat test/radio.txt)"
+```
+
+This one checks climbing on slopes of each steepness:
+
+```bash
+test/run.sh climb.png "$(cat test/climb.txt)"
 ```
 
 ## What is approximate
