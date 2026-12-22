@@ -1,0 +1,11 @@
+// node shot.js out.png "js to run" [w h]   (parallel-safe)
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..'), three = process.env.THREE_JS && fs.readFileSync(process.env.THREE_JS);
+const mt = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.mp3': 'audio/mpeg' };
+(async () => { const srv = http.createServer((q, r) => { const f = path.join(root, q.url.split(/[?#]/)[0] === '/' ? 'index.html' : q.url.split(/[?#]/)[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': mt[path.extname(f)] }); r.end(d); }); }).listen(0); const port = srv.address().port;
+  const [,, out, js = '', w = 960, h = 540] = process.argv, b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: +w, height: +h } });
+  p.on('console', m => { if (m.type() !== 'log' || !/GPU stall/.test(m.text())) console.log('[' + m.type() + ']', m.text().slice(0, 1500)); }); p.on('pageerror', e => console.log('PAGEERR', e.message, (e.stack || '').split('\n')[1]));
+  if (three) await p.route('**/three.module.js', r => r.fulfill({ contentType: 'text/javascript', body: three, headers: { 'access-control-allow-origin': '*' } })); await p.route('**/fonts.g*/**', r => r.abort());
+  await p.addInitScript(() => { const id = setInterval(() => { if (window.__g) { window.__g.manual = true; clearInterval(id); } }, 1); });
+  const t = Date.now(); await p.goto(`http://localhost:${port}/#debug`); await p.waitForFunction(() => window.__g && window.__g.ready, null, { timeout: 75000 }).catch(async e => { console.log('not ready', await p.textContent('#msg')); }); console.log('ready ms', Date.now() - t);
+  const r = await p.evaluate(async js => { const g = window.__g, f = eval('(async(g)=>{' + js + '})'); return await f(g); }, js).catch(e => 'ERR ' + e.message.slice(0, 600)); if (r !== undefined) console.log(typeof r === 'string' ? r : JSON.stringify(r)); await p.screenshot({ path: out }).catch(() => console.log('no screenshot: timed out')); console.log('done ms', Date.now() - t); await b.close(); srv.close(); })();

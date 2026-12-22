@@ -1,0 +1,133 @@
+// The skier: simple physics on the real terrain plus a posed figure built from primitives.
+import * as THREE from 'three';
+import { height, normal, rockAt, iceAt, out, ss } from './core.js';
+const G = 9.81, V3 = THREE.Vector3, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+export class Skier {
+  constructor(scene) {
+    this.p = new V3(); this.v = new V3(); this.n = new V3(0, 1, 0); this.yaw = 0; this.held = true; this.air = 0; this.fall = 0; this.lost = null; this.rock = 0;
+    this.slip = 0; this.speed = 0; this.slope = 0; this.edge = 0; this.lean = 0; this.crouch = .3; this.exert = 0; this.safe = []; this.safeT = 0; this.spin = 0; this.fallT = 0; this.phase = 0;
+    this.build(scene);
+  }
+  place(x, z, yaw) { this.p.set(x, height(x, z, 1), z); this.v.set(0, 0, 0); this.yaw = yaw; this.held = true; this.air = 0; this.fall = 0; this.lost = null; this.fallT = 0; this.track = null; this.safe = [{ x, z, yaw }]; const n = normal(x, z, 1.5); this.n.set(n.x, n.y, n.z); }
+  step(dt, inp) {
+    const p = this.p, v = this.v, nn = normal(p.x, p.z, 1.3); this.n.lerp(new V3(nn.x, nn.y, nn.z), Math.min(1, dt * 14)).normalize();
+    const n = this.n, gnd = height(p.x, p.z, 1), carve = out.carve; this.rock = rockAt(p.x, p.z);
+    const fallLine = new V3(n.x, 0, n.z), steep = Math.hypot(n.x, n.z); this.slope = Math.acos(clamp(n.y, -1, 1)) * 57.3;
+    if (steep > 1e-3) fallLine.divideScalar(steep);
+    const down = Math.atan2(fallLine.x, -fallLine.z); // yaw of the fall line; yaw 0 = north (-z), clockwise
+    if (this.lost) return;
+    // crevasse
+    if (carve > .45 && p.y < gnd + 1.2 && this.speed < 60) { this.lost = 'You went into a crevasse'; return; }
+    if (this.fall > 0) return this.tumble(dt, gnd);
+    const steer = inp.steer, sp = this.speed;
+    if (this.held) {
+      if (inp.go || Math.abs(steer) > .5 && sp < .1) { if (inp.go) this.held = false; }
+      this.yaw += steer * 1.5 * dt; v.set(0, 0, 0); p.y = gnd; this.speed = 0; this.slip *= .9; this.exert *= Math.exp(-dt * .12); this.poseVars(dt, 0, 0, inp); this.keepSafe(dt); return;
+    }
+    if (inp.stop || inp.brake) { // swing the skis across the hill, then side-slip under control
+      const a = wrap(down + Math.PI / 2 - this.yaw), b = wrap(down - Math.PI / 2 - this.yaw), t = Math.abs(a) < Math.abs(b) ? a : b;
+      if (this.slope > 7) this.yaw += clamp(t * 5, -3.2, 3.2) * dt;
+    } else this.yaw += steer * (sp > 12 ? 1.15 : 1.75) * dt;
+    this.yaw = wrap(this.yaw);
+    const f = new V3(Math.sin(this.yaw), 0, -Math.cos(this.yaw)); f.addScaledVector(n, -f.dot(n)).normalize();
+    const s = new V3().crossVectors(f, n).normalize(); // skier's right
+    if (this.air > 0 || p.y > gnd + .35) { // airborne
+      v.y -= G * dt; p.addScaledVector(v, dt); this.air += dt; const h = height(p.x, p.z, 1);
+      if (p.y <= h) { const hit = -v.dot(n); if (out.carve > .45) { this.lost = 'You went into a crevasse'; return; } p.y = h; this.air = 0; if (hit > 11.5) return this.crash(); v.addScaledVector(n, hit); this.crouch = clamp(.4 + hit * .07, 0, 1); this.puff = hit; }
+      this.speed = v.length(); this.poseVars(dt, 0, steer, inp); return;
+    }
+    v.addScaledVector(n, -v.dot(n));
+    v.x += G * n.y * n.x * dt; v.y += G * (n.y * n.y - 1) * dt; v.z += G * n.y * n.z * dt;
+    let vf = v.dot(f), vs = v.dot(s);
+    const stopping = inp.stop || inp.brake, icy = iceAt(p.x, p.z), mu = .032 + this.rock * .30;
+    const drag = (inp.go ? .0030 : .0085) * vf * Math.abs(vf) + (inp.go ? 0 : Math.max(0, Math.abs(vf) - 13) * .55 * Math.sign(vf));
+    vf -= (Math.sign(vf) * Math.min(Math.abs(vf), mu * G * n.y * dt)) + drag * dt;
+    const want = inp.stop ? 0 : inp.brake ? clamp((this.slope - 12) * .09, 0, 2.6) * Math.sign(s.dot(fallLine)) : 0;
+    const grip = (stopping ? 1.45 : 1.02) * G * dt * (1 - icy * .15) * (1 - this.rock * .4), dv = want - vs, lim = grip + Math.abs(v.y) * 0;
+    vs += clamp(dv * (stopping ? .5 : 1), -lim, lim);
+    if (stopping) { const t = steer * 2.2 * (steer * (s.dot(fallLine) > 0 ? 1 : 1)); vf += clamp((inp.brake ? steer * 2.6 : 0) - vf, -grip, grip) * .6; }
+    if (!stopping && inp.go && vf < 4.2 && this.slope < 28) vf += (f.y > .02 ? Math.max(1.0, 3.1 - f.y * 3) + f.y * G : 2.3) * dt; // skate, pole or side-step
+    v.copy(f).multiplyScalar(vf).addScaledVector(s, vs); this.slip = vs; this.edge = Math.abs(dv) + (stopping ? Math.abs(vs) : 0);
+    const oy = p.y; p.addScaledVector(v, dt); const g2 = height(p.x, p.z, 1), c2 = out.carve;
+    if (p.y > g2 + .3 + sp * .012) this.air = dt; else { if (g2 - p.y > .55 + sp * .05 && sp > 7) return this.crash(); p.y = g2; }
+    if (c2 > .45 && p.y < g2 + 1) { this.lost = 'You went into a crevasse'; return; }
+    this.speed = v.length();
+    if (stopping && this.speed < .35 && (inp.stop || this.slope < 14)) this.held = true;
+    if (this.rock > .62 && this.speed > 7.5 && Math.random() < dt * 2.2) return this.crash('You hit rock');
+    if (this.slope > 63 && this.speed > 15) return this.crash();
+    this.exert = clamp(this.exert + dt * (.012 + this.edge * .010 + (inp.go && vf < 4 ? .05 : 0) - .010), 0, 1);
+    this.keepSafe(dt); this.poseVars(dt, vf, steer, inp);
+  }
+  keepSafe(dt) { this.safeT += dt; if (this.safeT > 3) { this.safeT = 0; if (this.speed < 14 && this.slope < 46 && this.rock < .4 && !this.air) { this.safe.push({ x: this.p.x, z: this.p.z, yaw: this.yaw }); if (this.safe.length > 40) this.safe.splice(1, 1); } } }
+  recover() { const k = Math.max(0, this.safe.length - 4), s = this.safe[k]; const keep = this.safe.slice(0, k + 1); this.place(s.x, s.z, s.yaw); this.safe = keep; }
+  crash(why) { this.fall = 1; this.fallT = 0; this.why = why || 'You fell'; this.spinV = 5 + Math.random() * 3; this.puff = 9; }
+  tumble(dt, gnd) {
+    const { p, v, n } = this; this.fallT += dt; v.y -= G * dt; p.addScaledVector(v, dt); const h = height(p.x, p.z, 1);
+    if (out.carve > .45 && p.y < h + 2) { this.lost = 'You went into a crevasse'; return; }
+    if (p.y < h + .2) { p.y = h + .2; const k = v.dot(n); if (k < 0) v.addScaledVector(n, -k * 1.15); const s = v.length(), f = Math.min(s, (.62 + this.rock * .3) * G * n.y * dt); v.multiplyScalar(1 - f / (s + 1e-6)); this.puff = Math.min(6, s * .5); }
+    this.speed = v.length(); this.spin += dt * Math.min(9, this.speed * .7); this.exert = 1;
+    if (this.speed < 1.2 && this.fallT > .7) { this.fall = 0; this.spin = 0; this.held = true; this.yaw = Math.atan2(n.x, -n.z) + Math.PI / 2; this.said = this.why; }
+    else if (this.fallT > 6.5 || this.speed > 42) this.lost = this.why;
+  }
+  poseVars(dt, vf, steer, inp) {
+    const k = 1 - Math.exp(-dt * 7), sp = this.speed; const str = this.held || inp.brake || inp.stop;
+    this.lean += ((this.held ? 0 : steer * clamp(sp / 14, 0, 1) * .62) - this.lean) * k;
+    this.crouch += (((inp.go && sp > 6) ? .85 : this.held ? .16 : .34 + clamp(sp / 40, 0, .25)) - this.crouch) * k * .6; this.skate = !this.held && inp.go && sp < 4.4 ? 1 : 0; this.phase += dt * (this.skate ? 5.2 : 1.5);
+  }
+
+  // ---- figure ------------------------------------------------------------
+  build(scene) {
+    const M = (c, r = .75, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+    const suit = M(0x0c4f9e, .7), dark = M(0x10151c, .8), pack = M(0x15181d, .85), red = M(0xd8362a, .5), white = M(0xe9eef2, .45), skiM = M(0xe8472c, .35), skin = M(0x9a6a50, .7), gog = M(0xff9b2f, .12, .7), orange = M(0xf0a020, .6), steel = M(0x9aa4ad, .35, .8);
+    this.g = new THREE.Group(); this.fig = new THREE.Group(); this.g.add(this.fig); scene.add(this.g);
+    const add = (geo, m, par = this.fig) => { const o = new THREE.Mesh(geo, m); par.add(o); return o; };
+    const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 5, 12);
+    // skis
+    this.skis = [-1, 1].map(sd => { const g = new THREE.Group(); this.g.add(g); const sh = new THREE.BoxGeometry(.098, .018, 1.74, 1, 1, 24), a = sh.attributes.position;
+      for (let i = 0; i < a.count; i++) { const z = a.getZ(i), t = Math.max(0, -z - .62), u = Math.max(0, z - .76); a.setY(i, a.getY(i) + t * t * 2.2 + u * u * 2); a.setX(i, a.getX(i) * (.78 + .22 * Math.min(1, z * z * 2.4)) * (1 - Math.min(.8, t * t * 9))); } sh.computeVertexNormals();
+      add(sh, skiM, g); const b = add(new THREE.BoxGeometry(.075, .05, .30), steel, g); b.position.y = .035; const boot = add(cap(.062, .17), dark, g); boot.rotation.x = Math.PI / 2; boot.position.set(0, .105, -.02); const cuff = add(new THREE.CylinderGeometry(.064, .07, .24, 12), white, g); cuff.position.set(0, .235, .03); cuff.rotation.x = -.18; g.sd = sd; return g; });
+    this.hip = add(cap(.135, .10), suit); this.hip.rotation.z = Math.PI / 2;
+    this.torso = new THREE.Group(); this.fig.add(this.torso);
+    const ch = add(cap(.165, .27), suit, this.torso); ch.scale.set(1.12, 1, .82); ch.position.y = .27; const col = add(new THREE.CylinderGeometry(.09, .115, .1, 12), suit, this.torso); col.position.y = .56;
+    for (const y of [.12, .22, .32, .42]) { const r = add(new THREE.TorusGeometry(.172, .010, 6, 20), M(0x093d7d, .8), this.torso); r.rotation.x = Math.PI / 2; r.scale.set(1.12, .84, 1); r.position.y = y; }
+    const hb = add(new THREE.TorusGeometry(.17, .018, 6, 20), orange, this.torso); hb.rotation.x = Math.PI / 2; hb.scale.set(1.08, .86, 1); hb.position.y = .015;
+    const pk = this.pk = add(cap(.125, .24), pack, this.torso); pk.scale.set(1.1, 1, .82); pk.position.set(0, .31, .21); const pl = add(new THREE.BoxGeometry(.2, .05, .16), red, this.torso); pl.position.set(0, .52, .2); const ax = add(new THREE.CylinderGeometry(.009, .009, .5, 6), steel, this.torso); ax.position.set(.09, .33, .33); const ah = add(new THREE.BoxGeometry(.018, .022, .2), steel, this.torso); ah.position.set(.09, .57, .33);
+    this.head = new THREE.Group(); this.torso.add(this.head); this.head.position.y = .70;
+    const hl = add(new THREE.SphereGeometry(.128, 22, 16), white, this.head); hl.scale.set(.95, .95, 1.1); hl.position.y = .025; const st = add(new THREE.TorusGeometry(.124, .012, 6, 26), red, this.head); st.rotation.y = Math.PI / 2; st.scale.set(1.09, .96, 1); st.position.y = .025;
+    const fc = add(new THREE.SphereGeometry(.098, 14, 12), skin, this.head); fc.position.set(0, -.035, -.045); const gg = add(cap(.045, .095), gog, this.head); gg.rotation.z = Math.PI / 2; gg.scale.z = .7; gg.position.set(0, .0, -.118); const bf = add(new THREE.CylinderGeometry(.088, .11, .1, 12), dark, this.head); bf.position.y = -.11; const cm = add(new THREE.BoxGeometry(.045, .04, .055), dark, this.head); cm.position.set(0, .165, -.02);
+    const L = (r, l, m) => { const o = add(cap(r, l - r), m); return o; };
+    this.legs = [-1, 1].map(() => [L(.092, .44, suit), L(.074, .42, suit)]); this.arms = [-1, 1].map(() => [L(.062, .30, suit), L(.052, .28, suit), add(new THREE.SphereGeometry(.058, 10, 8), dark)]);
+    this.poles = [-1, 1].map(() => { const g = new THREE.Group(); this.fig.add(g); const s = add(new THREE.CylinderGeometry(.007, .0055, 1.16, 6), orange, g); s.position.y = -.5; const gr = add(new THREE.CylinderGeometry(.016, .016, .13, 8), dark, g); gr.position.y = .02; const bk = add(new THREE.CylinderGeometry(.045, .03, .012, 10), dark, g); bk.position.y = -1.0; return g; });
+  }
+  limb(a, b, l1, l2, hint, m1, m2) {
+    const d = b.clone().sub(a); let L = d.length(); const mx = (l1 + l2) * .995; if (L > mx) { d.multiplyScalar(mx / L); L = mx; b = a.clone().add(d); } d.normalize();
+    const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), q = hint.clone().addScaledVector(d, -hint.dot(d)).normalize(), k = a.clone().addScaledVector(d, x).addScaledVector(q, h);
+    for (const [m, u, w] of [[m1, a, k], [m2, k, b]]) { m.position.copy(u).add(w).multiplyScalar(.5); m.quaternion.setFromUnitVectors(UP, w.clone().sub(u).normalize()); } return b;
+  }
+  pose(first) { // called once per rendered frame
+    const { n, g } = this, f = new V3(Math.sin(this.yaw), 0, -Math.cos(this.yaw)); f.addScaledVector(n, -f.dot(n)).normalize(); const r = new V3().crossVectors(f, n).normalize();
+    g.position.copy(this.p); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, n, f.clone().negate()));
+    // everything below is in the skis' frame: +x right, +y off the snow, -z forward
+    const inv = g.quaternion.clone().invert(), up = new V3(0, 1, 0).applyQuaternion(inv), t = this.fall ? 1 : 0;
+    const upB = up.clone(); upB.x = clamp(upB.x, -.75, .75); const body = new V3(upB.x * .62 + this.lean * .75, 1, upB.z * .55).normalize(); // lean into the hill / the turn
+    const hipH = .86 - this.crouch * .34, hip = body.clone().multiplyScalar(hipH); hip.z += .10 + this.crouch * .13;
+    const sk = this.skate ? Math.sin(this.phase) : 0, side = clamp(up.x * 1.2, -.6, .6); // uphill ski leads
+    this.skis.forEach(s => { const lead = -s.sd * Math.sign(side) * Math.min(.12, Math.abs(side) * .2); s.position.set(s.sd * (.115 + this.crouch * .03), .015 + Math.max(0, sk * s.sd) * .05, -.05 + lead + sk * s.sd * .22); s.rotation.set(0, this.skate ? -s.sd * -.0 + s.sd * .13 : 0, -clamp(side * .30 + this.lean * .7, -.55, .55)); });
+    this.hip.position.copy(hip);
+    this.legs.forEach((l, i) => { const s = i ? 1 : -1, foot = this.skis[i].position.clone().add(new V3(0, .30, .03)); this.limb(hip.clone().add(new V3(s * .10, -.03, 0)), foot, .43, .42, new V3(s * .15, .1, -1), l[0], l[1]); });
+    const bend = .22 + this.crouch * .78, tw = clamp(-side * 1.0 + this.lean * -.3, -.7, .7); // shoulders turn down the hill
+    this.torso.position.copy(hip).addScaledVector(body, .06); this.torso.quaternion.setFromUnitVectors(UP, body).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-bend, tw, 0, 'YXZ')));
+    this.head.rotation.set(bend * .72 - .12, tw * .55, 0); this.torso.updateMatrix(); const TM = this.torso.matrix;
+    this.arms.forEach((a, i) => { const s = i ? 1 : -1, sh = new V3(s * .215, .45, 0).applyMatrix4(TM), sw = this.skate ? Math.sin(this.phase + (s > 0 ? 0 : 0)) * .22 : Math.sin(this.phase * .7 + i * 2) * .012;
+      const hand = new V3(s * (.33 + this.crouch * -.06), .27 - this.crouch * .1 + Math.abs(this.lean) * .05, -.37 + sw).applyMatrix4(TM); const h = this.limb(sh, hand, .29, .27, new V3(s * .8, -.7, .5), a[0], a[1]); a[2].position.copy(h);
+      const po = this.poles[i]; po.position.copy(h); const tip = this.crouch > .65 ? new V3(s * .06, .12, 1) : new V3(s * .16, -.85, .42 - sw); po.quaternion.setFromUnitVectors(UP, tip.normalize().negate()); });
+    this.fig.rotation.set(0, 0, 0); this.fig.position.set(0, 0, 0);
+    if (t) { this.g.rotateX(-this.spin); this.g.rotateY(this.spin * .37); this.g.position.y += .35; }
+    this.head.visible = this.torso.visible = this.hip.visible = !first; this.legs.forEach(l => l.forEach(m => m.visible = !first)); this.arms.forEach(a => a[0].visible = !first);
+    this.g.updateMatrixWorld(true);
+  }
+  headPos() { return new V3(this.p.x + this.n.x * .35, this.p.y + 1.62 - this.crouch * .45 + (this.fall ? .3 : 0), this.p.z + this.n.z * .35); }
+}
+const UP = new V3(0, 1, 0);
+export const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };

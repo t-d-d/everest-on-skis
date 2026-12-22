@@ -1,0 +1,143 @@
+// Terrain data + the one height() function that both physics and rendering use.
+// World units are metres. x = east, z = south, y = altitude. Origin = UTM45N 490692E 3096692N.
+export const NEAR = { n: 2048, size: 16384, res: 8 }, FAR = { n: 1536, size: 98304, res: 64 };
+export const T = {};
+
+async function pixels(url, tick) {
+  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
+  const b = await r.blob(); tick(b.size);
+  const im = await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+  return g.getImageData(0, 0, c.width, c.height).data;
+}
+const toH = d => { const h = new Float32Array(d.length / 4); for (let i = 0; i < h.length; i++) h[i] = (d[i * 4] * 256 + d[i * 4 + 1]) / 7; return h; };
+
+export async function load(tick) {
+  const A = 'assets/';
+  const [nh, fh, nm, fm, nc, rt] = await Promise.all([
+    pixels(A + 'near_h.png', tick), pixels(A + 'far_h.png', tick), pixels(A + 'near_m.webp', tick),
+    pixels(A + 'far_m.webp', tick), pixels(A + 'near_c.png', tick), fetch(A + 'routes.json').then(r => r.json())]);
+  T.near = toH(nh); T.far = toH(fh); T.nm = nm; T.fm = fm; T.nc = nc; T.routes = rt;
+  for (const r of rt) {
+    r.d = [0];
+    for (let i = 1; i < r.pts.length; i++) r.d.push(r.d[i - 1] + Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]));
+    r.len = r.d[r.d.length - 1];
+  }
+  T.line = rt[0];
+  hashRoutes();
+}
+
+// ---- noise -------------------------------------------------------------
+const P = new Float32Array(65536); { let s = 1234567; for (let i = 0; i < 65536; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; P[i] = (s >> 8 & 0xffff) / 65535; } }
+const hsh = (i, j) => P[(Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) >>> 7 & 65535];
+export function vn(x, y) { // value noise 0..1
+  const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+  const a = hsh(i, j), b = hsh(i + 1, j), c = hsh(i, j + 1), d = hsh(i + 1, j + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+const ss = (a, b, x) => { x = (x - a) / (b - a); x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
+export { ss };
+
+// ---- grid sampling -----------------------------------------------------
+function cubic(g, n, fx, fz, spline) {
+  let i = Math.floor(fx), j = Math.floor(fz); const u = fx - i, v = fz - j;
+  i = i < 1 ? 1 : i > n - 3 ? n - 3 : i; j = j < 1 ? 1 : j > n - 3 ? n - 3 : j;
+  let a0, a1, a2, a3, b0, b1, b2, b3;
+  if (spline) {
+    const w = 1 - u, q = 1 - v;
+    a0 = w * w * w / 6; a1 = (4 - 6 * u * u + 3 * u * u * u) / 6; a3 = u * u * u / 6; a2 = 1 - a0 - a1 - a3;
+    b0 = q * q * q / 6; b1 = (4 - 6 * v * v + 3 * v * v * v) / 6; b3 = v * v * v / 6; b2 = 1 - b0 - b1 - b3;
+  } else {
+    a0 = u * (-.5 + u * (1 - .5 * u)); a1 = 1 + u * u * (-2.5 + 1.5 * u); a2 = u * (.5 + u * (2 - 1.5 * u)); a3 = u * u * (-.5 + .5 * u);
+    b0 = v * (-.5 + v * (1 - .5 * v)); b1 = 1 + v * v * (-2.5 + 1.5 * v); b2 = v * (.5 + v * (2 - 1.5 * v)); b3 = v * v * (-.5 + .5 * v);
+  }
+  const k = (j - 1) * n + i - 1, l = k + n, m = l + n, o = m + n;
+  return b0 * (a0 * g[k] + a1 * g[k + 1] + a2 * g[k + 2] + a3 * g[k + 3]) + b1 * (a0 * g[l] + a1 * g[l + 1] + a2 * g[l + 2] + a3 * g[l + 3])
+    + b2 * (a0 * g[m] + a1 * g[m + 1] + a2 * g[m + 2] + a3 * g[m + 3]) + b3 * (a0 * g[o] + a1 * g[o + 1] + a2 * g[o + 2] + a3 * g[o + 3]);
+}
+function bil(d, n, res, ch, x, z) {
+  let fx = (x + 8192) / res - .5, fz = (z + 8192) / res - .5; fx = fx < 0 ? 0 : fx > n - 1.01 ? n - 1.01 : fx; fz = fz < 0 ? 0 : fz > n - 1.01 ? n - 1.01 : fz;
+  const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = (j * n + i) * 4 + ch, l = k + n * 4;
+  return ((d[k] * (1 - u) + d[k + 4] * u) * (1 - v) + (d[l] * (1 - u) + d[l + 4] * u) * v) / 255;
+}
+export const rockAt = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 8100 ? 0 : bil(T.nm, 2048, 8, 0, x, z);
+export const iceAt = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 8100 ? 0 : bil(T.nc, 512, 32, 0, x, z);
+export const cwmAt = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 8100 ? 0 : bil(T.nc, 512, 32, 1, x, z);
+
+export function base(x, z) {
+  const e = 8192 - Math.max(Math.abs(x), Math.abs(z));
+  let f = 0, w = ss(40, 700, e);
+  if (w < 1) f = cubic(T.far, FAR.n, (x + 49152) / 64 - .5, (z + 49152) / 64 - .5, false);
+  if (w > 0) f = f * (1 - w) + w * cubic(T.near, 2048, (x + 8192) / 8 - .5, (z + 8192) / 8 - .5, true);
+  return f;
+}
+
+// ---- route proximity ---------------------------------------------------
+const H = new Map();
+function hashRoutes() {
+  T.routes.forEach((r, ri) => r.pts.forEach((p, i) => { if (!i) return;
+    for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = (Math.floor(p[0] / 40) + a) * 4096 + Math.floor(p[1] / 40) + b; H.has(k) || H.set(k, []); H.get(k).push(r.pts[i - 1], p); } }));
+}
+export function routeDist(x, z) { // metres to nearest real line, capped at 40
+  const c = H.get(Math.floor(x / 40) * 4096 + Math.floor(z / 40)); if (!c) return 40; let m = 1600;
+  for (let i = 0; i < c.length; i += 2) { const a = c[i], b = c[i + 1], dx = b[0] - a[0], dz = b[1] - a[1]; let u = ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz + 1e-6); u = u < 0 ? 0 : u > 1 ? 1 : u; const p = x - a[0] - u * dx, q = z - a[1] - u * dz, d = p * p + q * q; if (d < m) m = d; }
+  return Math.sqrt(m);
+}
+export function progress(x, z, line = T.line) { // nearest point on a line: {d metres along, off metres away}
+  let m = 1e18, k = 0; line.pts.forEach((p, i) => { const d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < m) { m = d; k = i; } });
+  return { i: k, d: line.d[k], off: Math.sqrt(m) };
+}
+export function along(d, line = T.line) {
+  d = Math.max(0, Math.min(line.len - .1, d)); let i = Math.min(line.pts.length - 2, Math.floor(d / 20)); while (i > 0 && line.d[i] > d) i--; while (i < line.pts.length - 2 && line.d[i + 1] < d) i++;
+  const u = (d - line.d[i]) / (line.d[i + 1] - line.d[i] || 1), a = line.pts[i], b = line.pts[i + 1]; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+}
+
+// ---- crevasses: slots across the flow, bridged with snow where the real line crosses -----
+const slots = (s, t, D, seed, wide) => {
+  const c = Math.floor(s / D); let best = 0;
+  for (let k = c - 1; k <= c + 1; k++) {
+    const h = hsh(k, seed), pos = (k + .2 + .6 * h) * D, w0 = 1 + wide * hsh(k, seed + 7);
+    const on = ss(.42, .62, vn(t / (D * 1.5) + h * 91, k * 7.3)); if (on <= 0) continue;
+    const w = w0 * on, d = Math.abs(s - pos); if (d < w + .8) best = Math.max(best, on * (1 - ss(w * .55, w + .8, d)));
+  } return best;
+};
+const BS = [[558, 1992], [650, 2290], [790, 2600], [850, 2870], [1010, 3140], [1208, 3392]]; // bergschrund under the couloir and Lhotse Face
+export const out = { carve: 0, raw: 0 };
+export function height(x, z, q = 0) { // q = quad size of the mesh asking, so far tiles skip fine detail
+  let h = base(x, z); out.carve = out.raw = 0;
+  if (q > 20) return h;
+  if (Math.abs(x) < 8000 && Math.abs(z) < 8000) {
+    const r = rockAt(x, z), ic = iceAt(x, z), cw = cwmAt(x, z);
+    if (r > .02) h += r * ((1 - Math.abs(vn(x / 13, z / 13) * 2 - 1)) * 3.4 + (vn(x / 4.7, z / 4.7) - .5) * 2 + (q < 3 ? (vn(x / 1.7, z / 1.7) - .5) * .9 : 0) - 1.2);
+    h += (vn(x / 37, z / 37) - .5) * 1.1 + (vn(x / 11, z / 11) - .5) * .28;
+    if (q < 3) h += (vn((x * .8 + z * .6) / 5.5, (x * -.6 + z * .8) / 1.6) - .5) * .09;
+    if (ic + cw > .02 && q < 9) {
+      const rd = routeDist(x, z), off = ss(15, 30, rd), far = ss(14, 40, rd);
+      const sA = x * -.785 - z * .62, tA = x * .62 - z * .785, sC = x * -.958 - z * .287;
+      { const w = (sA * ic + sC * cw) / (ic + cw) / 58 + vn(x / 90, z / 90) * 2.2, fr = w - Math.floor(w); h += (ic * .9 + cw * .35) * (.8 + 3 * far) * ss(0, .72, fr) * (1 - ss(.72, 1, fr)) * (.35 + vn(x / 130 + 5, z / 130)); } // long wind-smoothed rolls
+      if (ic > .02) { // seracs: snow-loaded pillows, tallest away from the line
+        const wx = x + (vn(x / 23, z / 23) - .5) * 20, wz = z + (vn(x / 19 + 9, z / 21) - .5) * 20, cx = Math.floor(wx / 19), cz = Math.floor(wz / 19);
+        const u = wx / 19 - cx - .5, v = wz / 19 - cz - .5, e = ss(0, .62, 1 - 4 * Math.max(u * u, v * v)); h += ic * far * e * (hsh(cx, cz) ** 2 * 10 + .8);
+      }
+      let c = 0;
+      if (ic > .1) c = slots((x * -.785 - z * .62) + (vn(x / 70, z / 70) - .5) * 40, x * .62 - z * .785, 42, 11, 3.2) * ss(.1, .4, ic);
+      if (cw > .2) c = Math.max(c, slots((x * -.958 - z * .287) + (vn(x / 110, z / 110) - .5) * 60, x * .287 - z * .958, 105, 23, 3) * ss(.2, .5, cw));
+      if (z > 1950 && z < 3440 && x > 480 && x < 1280) for (let i = 1; i < BS.length; i++) { const a = BS[i - 1], b = BS[i], dx = b[0] - a[0], dz = b[1] - a[1]; let u = ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz); u = u < 0 ? 0 : u > 1 ? 1 : u; const d = Math.hypot(x - a[0] - u * dx, z - a[1] - u * dz) + (vn(x / 16, z / 16) - .5) * 9; c = Math.max(c, 1 - ss(1.6, 4, Math.abs(d))); }
+      out.raw = c; c *= off; if (c > 0) { out.carve = c; h -= c * 16; }
+    }
+  }
+  return h;
+}
+export function normal(x, z, e = 1.2, o = {}) {
+  const a = height(x + e, z, 1) - height(x - e, z, 1), b = height(x, z + e, 1) - height(x, z - e, 1), l = Math.hypot(a, 2 * e, b); o.x = -a / l; o.y = 2 * e / l; o.z = -b / l; return o;
+}
+// HUD altitude: the satellite model sits below surveyed heights low on the mountain, so tie it to the known camps.
+export function hudAlt(y) { const K = [[5200, 5305], [5260, 5364], [6041, 6060], [6388, 6400], [7859, 7906], [T.top || 8849, 8849], [19999, 19999]]; let i = 1; while (i < K.length - 1 && y > K[i][0]) i++; const a = K[i - 1], b = K[i]; return a[1] + (y - a[0]) / (b[0] - a[0]) * (b[1] - a[1]); }
+
+// ---- sun position for Everest, 22 Sept, Nepal time -------------------------
+export function sunDir(hours) {
+  const lat = 27.988 * Math.PI / 180, dec = 0.1 * Math.PI / 180, ha = (hours - 5.75 + 86.92 / 15 + .12 - 12) * 15 * Math.PI / 180;
+  const y = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha), e = -Math.cos(dec) * Math.sin(ha), n = Math.cos(lat) * Math.sin(dec) - Math.sin(lat) * Math.cos(dec) * Math.cos(ha);
+  return [e, y, -n];
+}

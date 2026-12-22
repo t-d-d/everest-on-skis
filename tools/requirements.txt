@@ -1,0 +1,6 @@
+numpy
+pillow
+rasterio
+scipy
+scikit-image
+piper-tts
