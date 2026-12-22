@@ -18,8 +18,8 @@ Then go to http://localhost:8000. The page loads three.js and its fonts from the
 | --- | --- |
 | ↑ / W | Set off, go faster |
 | ← → / A D | Steer |
-| ↓ / S | Side-slip |
-| Space | Stop |
+| ↓ / S | Slow down by skidding while you steer. Once slow, side-slip |
+| Space | Hold for a hockey stop |
 | C, or 1 to 4 | Camera: helmet, follow, close drone, high drone |
 | R | Radio: say again |
 | F | Scout with the drone (when stopped) |

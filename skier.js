@@ -10,7 +10,7 @@ const G = 9.81, V3 = THREE.Vector3, clamp = (x, a, b) => Math.max(a, Math.min(b,
 export class Skier {
   constructor(scene) {
     this.p = new V3(); this.v = new V3(); this.n = new V3(0, 1, 0); this.yaw = 0; this.held = true; this.air = 0; this.fall = 0; this.lost = null; this.rock = 0;
-    this.slip = 0; this.speed = 0; this.slope = 0; this.edge = 0; this.lean = 0; this.crouch = .3; this.exert = 0; this.safe = []; this.safeT = 0; this.mark = { seg: 0, path: 0 }; this.fallT = 0; this.phase = 0; this.sit = 0; this.brace = 0; this.heldT = 0; this.fresh = true; this.climb = ''; this.yo = 0; this.nag = 0;
+    this.slip = 0; this.speed = 0; this.slope = 0; this.edge = 0; this.lean = 0; this.crouch = .3; this.exert = 0; this.safe = []; this.safeT = 0; this.mark = { seg: 0, path: 0 }; this.fallT = 0; this.phase = 0; this.sit = 0; this.brace = 0; this.heldT = 0; this.fresh = true; this.climb = ''; this.yo = 0; this.slipping = false; this.nag = 0;
     this.rag = null; this.rocks = null; this.fx = []; this.shake = 0; this.small = this.lie = this.skid = 0; this.hs = 1; this.judder = this.gap = this.stony = 0; this.rattle = this.wobble = this.run = 0; this.slow = 0; this.downT = 0;
     figure(this, scene);
   }
@@ -37,7 +37,7 @@ export class Skier {
     // crevasse
     if (carve > .45 && p.y < gnd + 1.2 && this.speed < 60) { this.lost = 'You went into a crevasse'; return; }
     if (this.rocks && !this.held) for (const b of this.rocks.near(p, 1)) { const dx = p.x - b.x, dz = p.z - b.z, l = Math.hypot(dx, dz) || 1, R = b.r + .3; if (Math.hypot(dx, b.y - p.y - .4, dz) > R) continue; const into = -(v.x * dx + v.z * dz) / l; if (into > 7 || into > 3.5 && this.canGetUp()) return this.crash('You hit a rock', into > 10); p.x = b.x + dx / l * R; p.z = b.z + dz / l * R; if (into > 0) { v.x += dx / l * into; v.z += dz / l * into; } } // a slow bump only pushes him round it
-    const steer = inp.steer, sp = this.speed;
+    const steer = inp.steer, sp = this.speed, back = inp.stop ? 0 : inp.back || 0;
     if (this.held) {
       // how to wait depends on the hill: stand on the flat, sit into the slope when it is steep, brace on an edge when it is too steep to sit
       const busy = inp.go || Math.abs(steer) > .3; this.heldT = busy ? 0 : this.heldT + dt; const rest = !this.fresh && !busy && this.heldT > (upAng > 1.75 ? 4 : this.slope > 20 ? .5 : 5);
@@ -47,14 +47,18 @@ export class Skier {
       if (rest && this.slope > 13) { const a = wrap(down + Math.PI / 2 - this.yaw), b = wrap(down - Math.PI / 2 - this.yaw), t = Math.abs(a) < Math.abs(b) ? a : b; this.yaw = wrap(this.yaw + clamp(t * 3, -1.6, 1.6) * dt); } // skis across the hill
       this.yaw += steer * 1.5 * dt; v.set(0, 0, 0); p.y = gnd; this.speed = 0; this.rattle = this.wobble = 0; this.slip *= .9; this.exert *= Math.exp(-dt * (.12 + this.sit * .1)); this.poseVars(dt, 0, 0, inp); this.keepSafe(dt); return;
     }
-    if (inp.go && !inp.stop && !inp.brake && !this.air && this.slope > 4 && sp < 2.2 && upAng > (this.climb ? 1.5 : 1.75)) return this.climbStep(dt, steer, down, inp);
+    if (inp.go && !inp.stop && !back && !this.air && this.slope > 4 && sp < 2.2 && upAng > (this.climb ? 1.5 : 1.75)) return this.climbStep(dt, steer, down, inp);
     if (this.climb) { this.climb = ''; if (!inp.go) { this.held = true; v.set(0, 0, 0); this.speed = 0; return; } }
-    this.yo *= Math.exp(-dt * 5);
-    if (inp.stop || inp.brake) { // swing the skis across the hill, then side-slip under control
+    // Pulling back skids the turn: he still goes where he steers (yaw), with the skis twisted off that line (yo) and scraping. The further back, the harder.
+    // Once that has made him slow, it becomes a side-slip. Stop is separate: it takes the skis over and brings him to a halt.
+    this.slipping = back > (this.slipping ? .4 : .6) && this.slope > 12 && sp < (this.slipping ? 6 : 3.2);
+    if (inp.stop || this.slipping) { this.yaw += this.yo; this.yo = 0; }
+    else { const a = wrap(down - this.yaw), side = Math.abs(steer) > .25 ? Math.sign(steer) : Math.abs(this.yo) > .1 ? Math.sign(this.yo) : -Math.sign(a) || 1; this.yo += (side * back * 1.15 - this.yo) * (1 - Math.exp(-dt * (back ? 6 : 5))); }
+    if (inp.stop || this.slipping) { // swing the skis across the hill
       const a = wrap(down + Math.PI / 2 - this.yaw), b = wrap(down - Math.PI / 2 - this.yaw), t = Math.abs(a) < Math.abs(b) ? a : b;
       if (this.slope > 7) this.yaw += clamp(t * 5, -3.2, 3.2) * dt * (this.air > 0 ? .35 : 1);
     } else this.yaw += steer * (sp > 12 ? 1.15 : 1.75) * (1 - .45 * this.stony) * dt * (this.air > 0 ? .35 : 1);
-    if (inp.go && !inp.stop && !inp.brake && sp < 2.5 && this.slope > 13 && Math.abs(steer) < .15) { const t = wrap(down - this.yaw); if (Math.abs(t) > .95 && upAng < 1.75) this.yaw += Math.sign(t) * 1.1 * dt; } // setting off: let the tips drop until the skis run
+    if (inp.go && !inp.stop && !back && sp < 2.5 && this.slope > 13 && Math.abs(steer) < .15) { const t = wrap(down - this.yaw); if (Math.abs(t) > .95 && upAng < 1.75) this.yaw += Math.sign(t) * 1.1 * dt; } // setting off: let the tips drop until the skis run
     this.yaw = wrap(this.yaw); this.sit = Math.max(0, this.sit - dt * 2.5); this.brace = 0; this.heldT = 0;
     const f = new V3(Math.sin(this.yaw), 0, -Math.cos(this.yaw)); f.addScaledVector(n, -f.dot(n)).normalize();
     const s = new V3().crossVectors(f, n).normalize(); // skier's right
@@ -63,25 +67,26 @@ export class Skier {
       if (p.y <= h) { const hit = Math.max(0, -v.dot(n)); /* a hop can meet rising snow while still going up */ if (out.carve > .45) { this.lost = 'You went into a crevasse'; return; } p.y = h; this.air = 0; if (hit > 11.5 || hit > 7.5 && this.canGetUp()) return this.crash('You fell', hit > 14); { const l = v.length() + .1, side = Math.abs(v.dot(s)) / l; this.run = -3.5; this.wobble += clamp((sp - LIMIT.hop) / (LIMIT.wild - LIMIT.hop), 0, 2.2) * (hit * .07 + side * .28); } if (this.wobble > 1) return this.crash('You lost control'); v.addScaledVector(n, hit); this.crouch = clamp(.4 + hit * .07, 0, 1); this.puff = hit; }
       this.speed = v.length(); this.poseVars(dt, 0, steer, inp); return;
     }
-    const stopping0 = inp.stop || inp.brake; this.wobble *= Math.exp(-dt * (sp < LIMIT.hop ? 1.2 : stopping0 ? .7 : .16)); const pop = this.rough(dt, sp, n); this.stones(dt, sp, n);
+    this.wobble *= Math.exp(-dt * (sp < LIMIT.hop ? 1.2 : inp.stop ? .7 : .16 + .3 * back)); const pop = this.rough(dt, sp, n); this.stones(dt, sp, n);
     v.addScaledVector(n, -v.dot(n)); if (pop) { v.addScaledVector(n, pop); p.addScaledVector(v, dt); this.air = dt; return; }
     v.x += G * n.y * n.x * dt; v.y += G * (n.y * n.y - 1) * dt; v.z += G * n.y * n.z * dt;
     let vf = v.dot(f), vs = v.dot(s);
-    const stopping = inp.stop || inp.brake, icy = iceAt(p.x, p.z), mu = .032 + this.stony * .36;
+    const stopping = inp.stop || this.slipping, icy = iceAt(p.x, p.z), mu = .032 + this.stony * .36;
     const drag = (inp.go ? .0030 : .0085) * vf * Math.abs(vf) + (inp.go ? 0 : Math.max(0, Math.abs(vf) - 13) * .55 * Math.sign(vf));
     vf -= (Math.sign(vf) * Math.min(Math.abs(vf), mu * G * n.y * dt)) + drag * dt;
-    const want = inp.stop ? 0 : inp.brake ? clamp((this.slope - 12) * .09, 0, 2.6) * Math.sign(s.dot(fallLine)) : 0;
+    const want = inp.stop ? 0 : this.slipping ? clamp((this.slope - 12) * .09, 0, 2.6) * Math.sign(s.dot(fallLine)) : 0;
     const grip = (stopping ? 1.45 : 1.02) * G * dt * (1 - icy * .15) * (1 - this.rock * .4) * (1 - .35 * Math.min(1, this.rattle)), dv = want - vs, lim = grip + Math.abs(v.y) * 0;
     vs += clamp(dv * (stopping ? .5 : 1), -lim, lim);
-    if (stopping) { const t = steer * 2.2 * (steer * (s.dot(fallLine) > 0 ? 1 : 1)); vf += clamp((inp.brake ? steer * 2.6 : 0) - vf, -grip, grip) * .6; }
-    if (!stopping && inp.go && vf < 4.2 && this.slope < 28) vf += (this.stony > .05 && vf < 1.3 ? mu * G * n.y : 0) * dt + (f.y > .02 ? Math.max(1.0, 3.1 - f.y * 3) + f.y * G : 2.3) * dt; // skate, pole or side-step
-    v.copy(f).multiplyScalar(vf).addScaledVector(s, vs); this.slip = vs; this.edge = Math.abs(dv) + (stopping ? Math.abs(vs) : 0);
+    if (stopping) vf += clamp((this.slipping ? steer * 2.6 * (Math.sin(this.yaw - down) < 0 ? -1 : 1) : 0) - vf, -grip, grip) * .6; // in a side-slip, right is always his right as he looks down the hill
+    else if (back) { const l = Math.hypot(vf, vs), c = Math.max(0, 1 - back * .85 * grip * Math.min(1, l / 2.5) / (l + 1e-6)); vf *= c; vs *= c; }
+    if (!stopping && !back && inp.go && vf < 4.2 && this.slope < 28) vf += (this.stony > .05 && vf < 1.3 ? mu * G * n.y : 0) * dt + (f.y > .02 ? Math.max(1.0, 3.1 - f.y * 3) + f.y * G : 2.3) * dt; // skate, pole or side-step
+    v.copy(f).multiplyScalar(vf).addScaledVector(s, vs); this.slip = vs - Math.sin(this.yo) * vf * .22; this.edge = Math.abs(dv) + (stopping ? Math.abs(vs) : back * Math.min(6, Math.abs(vf)) * .2);
     const oy = p.y; p.addScaledVector(v, dt); const g2 = height(p.x, p.z, 1), c2 = out.carve;
     if (p.y > g2 + .3 + sp * .012) this.air = dt; else { if (g2 - p.y > .55 + sp * .05 && sp > 7) return this.crash(); p.y = g2; }
     if (c2 > .45 && p.y < g2 + 1) { this.lost = 'You went into a crevasse'; return; }
     this.speed = v.length();
     this.skid = !stopping && Math.abs(vs) > 6 && Math.abs(vs) > Math.abs(vf) * 1.3 ? this.skid + dt : 0; if (this.skid > .35 && this.canGetUp()) return this.crash('You caught an edge'); // skis thrown sideways too fast
-    if (stopping && this.speed < .35 && (inp.stop || this.slope < 14)) this.held = true;
+    if ((stopping || back > .2) && this.speed < .35 && (inp.stop || this.slope < 14)) this.held = true;
     if (this.speed > 4.5 && Math.random() < dt * this.stony * (this.speed - 4.5) * .55) { v.addScaledVector(n, 1 + this.speed * .15); return this.crash('The rocks threw you', this.speed > 9); } // slowly he can pick his way over; at speed they stop the skis and not him
     if (this.slope > 63 && this.speed > 15) return this.crash();
     this.exert = clamp(this.exert + dt * (.012 + this.edge * .010 + (inp.go && vf < 4 ? .05 : 0) - .010), 0, 1);
@@ -133,7 +138,7 @@ export class Skier {
   }
   endFall() { if (this.rag) this.rag.end(); this.rag = null; this.fall = 0; this.small = this.sit = this.lie = this.skid = 0; this.shake = this.slow = this.downT = 0; if (this.fx) this.fx.length = 0; }
   poseVars(dt, vf, steer, inp) {
-    const k = 1 - Math.exp(-dt * 7), sp = this.speed; const str = this.held || inp.brake || inp.stop;
+    const k = 1 - Math.exp(-dt * 7), sp = this.speed;
     this.lean += ((this.held ? 0 : steer * clamp(sp / 14, 0, 1) * .62) - this.lean) * k;
     this.crouch += (((inp.go && sp > 6) ? .85 : this.held ? .16 : .34 + clamp(sp / 40, 0, .25)) - this.crouch) * k * .6; this.skate = !this.held && !this.climb && inp.go && sp < 4.4 ? 1 : 0; this.phase += dt * (this.skate ? 5.2 : 1.5);
   }
