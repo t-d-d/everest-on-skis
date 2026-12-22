@@ -49,9 +49,11 @@ void main(){
   // rock / snow split: the satellite mask, broken up by noise and steepness
   float steep=1.-N.y;
   float rk=m.r+((d1.r-.5)*.75*midK+(d2.g-.5)*.85*midK+(d3.g-.5)*.35*nearK)*smoothstep(.10,.32,m.r)+(steep-.45)*.5*step(.04,m.r)*(1.-ice);
-  float rock=smoothstep(.40,.62,rk);
+  vec3 aw=abs(N); vec2 ruv=aw.x>aw.z?vec2(vW.z,vW.y):vec2(vW.x,vW.y); vec4 r1=texture2D(tD,ruv/140.+.3), r4=texture2D(tD,vec2(ruv.x*.9+ruv.y*.44,ruv.y*.9-ruv.x*.44)/vec2(17.,46.)+r1.xy*.15);
+  rk+=(r4.g-.5)*.85*smoothstep(.12,.40,m.r)*(1.-smoothstep(900.,3200.,dist));
+  float rock=smoothstep(.44,.56,rk);
   // snow surface
-  vec3 Ns=N; vec2 g=(d3.ba-.5)*.62*nearK+(texture2D(tD,vec2(vW.x*.8+vW.z*.6,(vW.z*.8-vW.x*.6)*3.)/23.).ba-.5)*.52*nearK+(d1.ba-.5)*.36*midK; Ns=normalize(Ns+vec3(g.x,0.,g.y));
+  vec3 Ns=N; vec2 g=(d3.ba-.5)*.62*nearK+(texture2D(tD,vec2(vW.x*.8+vW.z*.6,(vW.z*.8-vW.x*.6)*3.)/23.).ba-.5)*.52*nearK+(d1.ba-.5)*.36*midK; float closeK=1.-smoothstep(5.,32.,dist); vec4 d4=texture2D(tD,vW.xz/1.7+d3.xy*.1), d5=texture2D(tD,vec2(vW.x*.8+vW.z*.6,(vW.z*.8-vW.x*.6)*4.5)/5.2); g+=((d4.ba-.5)*.34+(d5.ba-.5)*.42)*closeK; Ns=normalize(Ns+vec3(g.x,0.,g.y));
   vec3 snow=vec3(.90,.925,.955)*(.80+.40*mix(.5,m.b,.8));
   float wall=smoothstep(.28,.62,steep)*max(ice,cwm*.7);
   snow=mix(snow,vec3(.44,.70,.84),wall*.62*(.6+.6*d2.r)); snow=mix(snow,vec3(.05,.22,.36),smoothstep(.12,.9,vC));
@@ -61,11 +63,13 @@ void main(){
   rc=mix(rc,vec3(.40,.315,.205),smoothstep(8140.,8230.,y)*(1.-smoothstep(8440.,8530.,y))*.85);
   rc=mix(rc,vec3(.225,.225,.235),smoothstep(8500.,8600.,y));
   rc=mix(rc,vec3(.33,.28,.22),smoothstep(5600.,4600.,y)*.8);
-  vec3 aw=abs(N); vec2 ruv=aw.x>aw.z?vec2(vW.z,vW.y):vec2(vW.x,vW.y); vec4 r1=texture2D(tD,ruv/140.+.3), r2=mix(texture2D(tD,ruv/vec2(38.,24.)),texture2D(tD,vec2(ruv.x*.83+ruv.y*.55,ruv.y*.83-ruv.x*.55)/vec2(71.,97.)+r1.xy*.12),.55), r3=texture2D(tD,vec2(ruv.x*.77-ruv.y*.64,ruv.y*.77+ruv.x*.64)/6.5+r1.xy*.2); // two turned scales, so the pattern never repeats in rows
+  vec4 r2=mix(texture2D(tD,ruv/vec2(38.,24.)),texture2D(tD,vec2(ruv.x*.83+ruv.y*.55,ruv.y*.83-ruv.x*.55)/vec2(71.,97.)+r1.xy*.12),.55), r3=texture2D(tD,vec2(ruv.x*.77-ruv.y*.64,ruv.y*.77+ruv.x*.64)/6.5+r1.xy*.2); // two turned scales, so the pattern never repeats in rows
   float bed=texture2D(tD,vec2(ruv.x/900.+r1.r*.05,vW.y/95.+r1.r*.35)).g; float crk=mix(.72,smoothstep(.38,.56,r2.g),.35+.65*midK)*mix(1.,.5+.7*smoothstep(.3,.6,r3.g),nearK);
   rc*=(.55+.9*r1.g)*(.55+.75*bed)*(.42+.85*crk);
   rc=mix(rc,vec3(.07,.10,.035),veg*2.*(1.-smoothstep(4200.,5000.,vW.y)));
   vec3 Nr=normalize(N+vec3(r2.b-.5,(r2.a-.5),r2.b-.5)*1.5*midK+vec3(r3.b-.5,r3.a-.5,r3.b-.5)*1.1*nearK+vec3(r1.b-.5,r1.a-.5,r1.b-.5)*.9);
+  float joint=1.-smoothstep(.0,.045,abs(r4.r-.5)); rc*=1.-.45*joint*midK;
+  float ledge=smoothstep(.50,.66,r4.a*.55+r3.a*.30*nearK+r2.a*.35+(N.y-.5)*.45-.02)*midK; rock*=1.-.85*ledge*(1.-veg);
   vec3 alb=mix(snow,rc,rock); vec3 Nf=normalize(mix(Ns,Nr,rock));
   float sh=shadowAt(vW,e);
   if(dist<120.) for(int i=0;i<3;i++){ vec4 a=uCap[i*2],b=uCap[i*2+1]; if(a.w>0.) sh*=cap(vW,a.xyz,b.xyz,a.w); }
@@ -133,7 +137,7 @@ void main(){ vec3 c=texture2D(tC,vU).rgb; vec4 k=texture2D(tCl,vU)*.4+(texture2D
   float L=dot(c,vec3(.2126,.7152,.0722)); vec3 byL=c*(aces(vec3(L)).x/max(L,1e-4)); byL=mix(byL,vec3(1.),smoothstep(.85,1.5,max(byL.r,max(byL.g,byL.b)))*.7); c=clamp(mix(aces(c),byL,.45),0.,1.);
   // lift weak colours more than strong ones; sun side a little warm, shadow side a little cool; then contrast
   float l=dot(c,vec3(.3,.59,.11)), mx=max(c.r,max(c.g,c.b)), sa=(mx-min(c.r,min(c.g,c.b)))/max(mx,1e-3); c=max(mix(vec3(l),c,1.+uPop*(.42-.26*sa)),0.);
-  c*=mix(vec3(.95,.99,1.06),vec3(1.025,1.,.965),smoothstep(.12,.75,l)); c=mix(c,c*c*(3.-2.*c),.40);
+  c*=mix(vec3(.95,.99,1.06),vec3(1.012,1.,.985),smoothstep(.12,.75,l)); c=mix(c,c*c*(3.-2.*c),.40);
   float v=smoothstep(1.02,.38,length(q*vec2(1.05,1.))); c*=mix(1.,v,uVig); c=mix(c,vec3(.80,.87,.94)*(.25+l),uFrost*smoothstep(.42,.80,length(q)));
   c=pow(clamp(c,0.,1.),vec3(1./2.2)); c+=(fract(sin(dot(gl_FragCoord.xy+uTime,vec2(12.9898,78.233)))*43758.5453)-.5)/160.;
   gl_FragColor=vec4(c*uFade,1.); }`;
