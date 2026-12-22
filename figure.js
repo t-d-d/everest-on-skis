@@ -45,7 +45,7 @@ export function figure(o, scene) {
   const bind = join([[box(.066, .014, .13), GREY, [0, .017, -.17]], [box(.074, .034, .05), STEEL, [0, .035, -.185]], [rod(.006, .09), STEEL, [0, .056, -.165], [1, 1, 1], [0, 0, H]], [box(.062, .014, .13), GREY, [0, .017, .15]], [box(.058, .058, .065), STEEL, [0, .046, .165]], [box(.022, .012, .09), RED, [0, .08, .185], [1, 1, 1], [.35, 0, 0]], ...[.145, .19, .235].map(y => [box(.045, .010, .012), STEEL, [.045, y, -.045 + (y - .14) * -.1], [1, 1, 1], [0, -.7, 0]])]);
   o.skis = [-1, 1].map(sd => { const g = new THREE.Group(); o.g.add(g); const sh = new THREE.BoxGeometry(.104, .016, 1.78, 2, 1, 40), a = sh.attributes.position;
     for (let i = 0; i < a.count; i++) { const z = a.getZ(i), t = Math.max(0, -z - .60), u = Math.max(0, z - .78); a.setY(i, (a.getY(i)) * (1 - Math.min(.5, Math.abs(z) * .5)) + t * t * 2.3 + u * u * 2.2); a.setX(i, a.getX(i) * (.74 + .26 * Math.min(1, z * z * 2.2)) * Math.sqrt(Math.max(.03, 1 - Math.pow(Math.max(0, t - .12) / .175, 2))) * (1 - Math.min(.35, u * 3.4))); } sh.computeVertexNormals();
-    add(sh, sheet, g); add(boot, hard, g); add(bind, metal, g); g.sd = sd; return g; });
+    add(sh, sheet, g); (o.boots ||= []).push(add(boot, hard, g)); add(bind, metal, g); g.sd = sd; return g; });
 
   // trousers' seat, laid on its side by skier.js, so its length runs left to right
   o.hip = add(round([...dome(-.085, .128, NAVY, 0), [-.04, .141, NAVY], [.04, .141, NAVY], ...dome(.085, .128, NAVY, 1)], 20, .03), soft); o.hip.rotation.z = H;
@@ -77,11 +77,13 @@ export function figure(o, scene) {
   add(join([[box(.046, .038, .052), BLK, [0, .186, -.022]], [rod(.013, .012), GREY, [0, .188, -.052], [1, 1, 1], [H, 0, 0]], [box(.030, .024, .034), GREY, [0, .158, -.018]]]), hard, o.head);
 
   // arms and legs. Height runs away from the body, so the last colours are the cuffs
-  const limb = p => round(p, 18, .045);
+  // each limb also comes as two halves, for when the bone breaks
+  const halves = new Map(), limb = p => { const g = round(p, 18, .045), k = p.findIndex(q => q[0] > 0), [y0, r0] = p[k - 1], [y1, r1] = p[k], r = r0 + (r1 - r0) * (0 - y0) / (y1 - y0), c = p[k][2]; halves.set(g, [round([...p.slice(0, k), [0, r, c], [.022, r * .72, c], [.032, 0, c]], 18, .045), round([[-.032, 0, c], [-.022, r * .72, c], [0, r, c], ...p.slice(k)], 18, .045)]); return g; };
   const thigh = limb([...dome(-.20, .098, NAVY, 0), [-.12, .106, NAVY], [0, .096, NAVY], [.10, .086, NAVY], [.10, .088, BLK], [.17, .089, BLK], ...dome(.19, .084, BLK, 1)]), shin = limb([...dome(-.19, .084, BLK, 0), [-.12, .086, BLK], [-.12, .084, NAVY], [-.03, .086, NAVY], [.06, .080, NAVY], [.06, .084, BLK], [.16, .088, BLK], [.24, .092, BLK], [.265, .088, BLK], [.262, .06, BLK]]);
   const upper = limb([...dome(-.115, .076, NAVY, 0), [-.05, .079, NAVY], [-.05, .077, BLUE], ...quilt(-.05, .10, .076, .064, 3, BLUE, .010), ...dome(.12, .062, BLUE, 1)]), fore = limb([...dome(-.115, .062, BLUE, 0), ...quilt(-.10, .055, .064, .054, 3, BLUE, .009), [.055, .058, BLK], [.075, .064, BLK], [.13, .058, BLK]]);
   const hand = join([[ball(.048, 14, 10), BLK, [0, 0, 0], [.95, 1.1, 1.15]], ...[-1.5, -.5, .5, 1.5].map(k => [cap(.0135, .042), GREY, [k * .021, -.012, -.046], [1, 1, 1], [.5, 0, 0]]), [cap(.014, .034), GREY, [.030, .018, -.026], [1, 1, 1], [.9, 0, -.7]]]);
   o.legs = [-1, 1].map(() => [add(thigh, soft), add(shin, soft)]); o.arms = [-1, 1].map(() => [add(upper, soft), add(fore, soft), add(hand, soft)]);
+  const half = l => l.slice(0, 2).map(m => halves.get(m.geometry).map(g => { const q = add(g, soft); q.visible = false; return q; })); o.bits = { legs: o.legs.map(half), arms: o.arms.map(half) };
   const pole = join([[rod(.0055, .62, .0075), ORANGE, [0, -.24, 0]], [rod(.0045, .52, .0055), 0xd9dee2, [0, -.79, 0]], [rod(.0085, .03), BLK, [0, -.54, 0]], [rod(.015, .14, .017), BLK, [0, .02, 0]], [rod(.022, .014, .019), BLK, [0, .095, 0]], [ring(.035, .003), GREY, [.012, .05, .02], [.6, 1, 1], [0, .8, 0]], [rod(.042, .008, .034), BLK, [0, -1.0, 0]], ...[0, 1, 2].map(i => [box(.075, .005, .010), GREY, [0, -.995, 0], [1, 1, 1], [0, i * 1.05, 0]]), [new THREE.ConeGeometry(.005, .05, 6), STEEL, [0, -1.07, 0], [1, 1, 1], [Math.PI, 0, 0]]]);
   o.poles = [-1, 1].map(() => { const g = new THREE.Group(); o.fig.add(g); add(pole, hard, g); return g; });
 }
