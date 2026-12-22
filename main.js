@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { T, NEAR, FAR, load, height, base, normal, out, progress, along, hudAlt, sunDir, ss, cwmAt, carveInit, WIND } from './core.js';
+import { T, NEAR, FAR, load, height, base, normal, out, progress, along, hudAlt, sunDir, ss, cwmAt, carveInit, WIND, rockAt } from './core.js';
 import * as S from './shaders.js';
 import { Skier, wrap } from './skier.js';
 import { Sound } from './audio.js';
@@ -132,8 +132,31 @@ let plume; function plumes(mk) {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('aO', new THREE.InstancedBufferAttribute(new Float32Array(O), 4)); g.setAttribute('aS', new THREE.InstancedBufferAttribute(new Float32Array(A), 3)); g.instanceCount = O.length / 4;
   plume = new THREE.Mesh(g, mk(S.PLUME_V, S.PLUME_F, { ...U, tD: terr.uniforms.tD, uBlow: { value: 1 } }, { transparent: true, depthWrite: false })); plume.frustumCulled = false; plume.renderOrder = 2; scene.add(plume); G.plume = plume;
 }
+// wisps of snow in the air: each hugs the ground, and where the ground drops away it carries straight on, spreads and thins out
+const WN = 64, WS = 14; let wisps; const WP = [];
+function wispInit(mk) {
+  const g = new THREE.BufferGeometry(), nv = WN * WS * 2, ix = []; for (const [k, n] of [['position', 3], ['aT', 3], ['aA', 3], ['aB', 3]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(nv * n), n).setUsage(THREE.DynamicDrawUsage));
+  for (let w = 0; w < WN; w++) { WP.push({ t: 1, T: 0, wait: Math.random() * 3 }); for (let i = 0; i < WS - 1; i++) { const a = (w * WS + i) * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } g.setIndex(ix);
+  wisps = new THREE.Mesh(g, mk(S.WISP_V, S.WISP_F, { ...U, tD: terr.uniforms.tD, uShade: { value: 1 } }, { transparent: true, depthWrite: false, side: THREE.DoubleSide })); wisps.frustumCulled = false; wisps.renderOrder = 3; scene.add(wisps); G.wisps = wisps; G.WP = WP;
+}
+function wispStart(w) { // look for ground that falls away downwind first: that is where it shows best
+  const [wx, wz] = WIND, f = cam.getWorldDirection(new V3()), a = Math.atan2(f.x, -f.z); let best = null, bs = -1e9;
+  for (let k = 0; k < 4; k++) { const b = a + (Math.random() - .5) * 1.7, r = 10 + 75 * Math.random() ** 1.3, x = cam.position.x + Math.sin(b) * r, z = cam.position.z - Math.cos(b) * r, h = height(x, z, 4); if (rockAt(x, z) > .4) continue; const s = Math.min(9, h * 2 - height(x + wx * 16, z + wz * 16, 4) - height(x - wx * 12, z - wz * 12, 4)) + Math.random() * 7; if (s > bs) { bs = s; best = [x, z]; } }
+  if (!best) return false; const L = 16 + Math.random() * 20, st = L / (WS - 1), sw = (Math.random() - .5) * .3, dx = wx - wz * sw, dz = wz + wx * sw, x0 = best[0] - dx * L * .4, z0 = best[1] - dz * L * .4; let y = height(x0, z0, 2) + .12, vy = 0, off = 0; w.p = [];
+  for (let i = 0; i < WS; i++) { const x = x0 + dx * st * i, z = z0 + dz * st * i, h = height(x, z, 2) + .12 + i * .012; if (i) { const free = y + vy - st * .05; if (free > h + .05) { off += st; vy = vy * .9 - st * .012; y = free; } else { vy = clamp(h - y, -st * .5, st * .4); y = h; } } w.p.push([x, y, z, st * i, .16 + .22 * (i / WS) + Math.min(1.1, off * .075), Math.exp(-off * .06)]); }
+  w.L = L; w.t = 0; w.T = L * 1.7 / (9 + 8 * G.gust); w.r = Math.random(); w.k = .24 + .32 * Math.random(); w.new = true; return true;
+}
+function wispStep(dt) {
+  const A = wisps.geometry.attributes, on = lerp(.10, 1, ss(6000, 8300, cam.position.y)) * ss(.25, .85, G.gust); wisps.visible = ['play', 'scout', 'intro'].includes(G.state); if (!wisps.visible) return;
+  wisps.material.uniforms.uShade.value = litS; WP.forEach((w, j) => { const o = j * WS * 2; if (w.t >= 1) { if ((w.wait -= dt) > 0) return; if (Math.random() > on || !wispStart(w)) { w.wait = .4 + Math.random(); return; } }
+    w.t = Math.min(1, w.t + dt / w.T); if (w.t >= 1) w.wait = Math.random() * 1.5; const head = w.t * 1.7; // a stretch of snow runs along the path from end to end
+    for (let i = 0; i < WS; i++) { const p = w.p[i], u = i / (WS - 1), q = head - u, al = ss(0, .28, q) * (1 - ss(.32, .70, q)) * ss(0, .15, u) * (1 - ss(.72, 1, u)) * p[5] * w.k * (w.t >= 1 ? 0 : 1);
+      for (let s = 0; s < 2; s++) { const v = o + i * 2 + s; if (w.new) { const n = w.p[Math.min(WS - 1, i + 1)], m = w.p[Math.max(0, i - 1)]; A.position.setXYZ(v, p[0], p[1], p[2]); A.aT.setXYZ(v, n[0] - m[0], n[1] - m[1], n[2] - m[2]); A.aA.setXYZ(v, p[3], s * 2 - 1, p[4]); } A.aB.setXYZ(v, w.t, w.r, al); } }
+    if (w.new) { w.new = false; for (const k of ['position', 'aT', 'aA']) A[k].needsUpdate = true; } });
+  A.aB.needsUpdate = true;
+}
 // the wind: one gust drives what you hear and what you see
-let blown = 0; function windStep(dt) { const t = U.uTime.value, y = cam.position.y; G.gust = clamp(.5 + .5 * Math.sin(t * .23) * Math.sin(t * .37 + 1) + .2 * Math.sin(t * 1.7), 0, 1); blown += dt * (7 + 13 * G.gust); const f = q => (blown / q) % 1; terr.uniforms.uDrift.value.set(f(46), f(17) * 1, f(260), lerp(.12, 1, ss(5900, 8300, y)) * (.45 + .75 * G.gust)); plume.material.uniforms.uBlow.value = .65 + .5 * G.gust; }
+let blown = 0; function windStep(dt) { const t = U.uTime.value, y = cam.position.y; G.gust = clamp(.5 + .5 * Math.sin(t * .23) * Math.sin(t * .37 + 1) + .2 * Math.sin(t * 1.7), 0, 1); blown += dt * (7 + 13 * G.gust); const f = q => (blown / q) % 1; terr.uniforms.uDrift.value.set(f(11), f(5), f(90), lerp(.12, 1, ss(5900, 8300, y)) * (.45 + .75 * G.gust)); plume.material.uniforms.uBlow.value = .65 + .5 * G.gust; wispStep(dt); }
 let flakes, spray; const SP = { n: 1100, i: 0, c: [], p: [], v: [], l: [] };
 function particles() {
   const n = 2600, a = new Float32Array(n * 3).map(() => Math.random()); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); flakes = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...U, uOff: { value: new V3() }, uA: { value: .5 }, uC: { value: new V3() }, uPx: { value: 1 }, uL: { value: new V3() } }, vertexShader: 'uniform vec3 uOff,uC;uniform float uPx;varying float a;void main(){vec3 B=vec3(26.,16.,26.);vec3 p=(fract(position+(uOff-uC)/B)-.5)*B+uC;vec4 v=viewMatrix*vec4(p,1.);float d=-v.z;a=smoothstep(.6,2.5,d)*(1.-smoothstep(8.,13.,d))*(.35+.65*position.x);gl_Position=projectionMatrix*v;gl_PointSize=uPx*(.010+.018*position.z)/max(d,.3);}', fragmentShader: 'uniform float uA;uniform vec3 uL;varying float a;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(uL,smoothstep(.5,.1,r)*a*uA);}' })); flakes.frustumCulled = false; flakes.renderOrder = 6; scene.add(flakes);
@@ -282,7 +305,7 @@ function frame(dt) {
   const s = skier; snd.update({ gust: G.gust, speed: G.state === 'play' ? s.speed : 0, slip: s.slip, edge: Math.min(3, s.edge), air: s.air > .05, rock: s.stony, alt: G.state === 'play' || G.state === 'intro' ? s.p.y : 6800, exert: s.exert, cloud: G.bank, held: s.held || G.state !== 'play', reveal: G.reveal || .3, inside: G.cam === 0 });
 }
 let last = 0, qT = 0; function loop(t) { requestAnimationFrame(loop); if (G.manual || document.hidden) { last = t; return; } const raw = t - last; last = t; const dt = Math.min(.05, raw / 1000); fps += (Math.min(120, raw) - fps) * .04; if ((qT += dt) > 4 && G.state === 'play') { qT = 0; if (fps > 27 && G.scale > .46) { G.scale = Math.max(.45, G.scale * .82); G.steps = Math.max(12, G.steps - 3); G.lod = Math.max(1.7, G.lod - .15); resize(); fps = 18; } else if (fps < 12.5 && G.scale < 1 && !G.upd) { G.upd = 1; G.scale = Math.min(1, G.scale * 1.12); resize(); } } frame(dt); }
-Object.assign(G, { shotCam, shot: () => shot, draw, sim: dt => { U.uTime.value += dt; radio.tick(dt); if (G.state === 'play') { const d = pace(dt); game(d); if (G.state === 'play') camera(d); } weather(dt); }, frame, settle, sunStep, begin, setCam, map, scout, menu, skier: null, cam3: cam, U, PLACES, K, inp, height, along, progress, T, resize, chunks, live: () => live, finish, clockFor, camSnap: () => { camInit = true; } });
+Object.assign(G, { lights, tiles: () => live, windStep, shotCam, shot: () => shot, draw, sim: dt => { U.uTime.value += dt; radio.tick(dt); if (G.state === 'play') { const d = pace(dt); game(d); if (G.state === 'play') camera(d); } weather(dt); }, frame, settle, sunStep, begin, setCam, map, scout, menu, skier: null, cam3: cam, U, PLACES, K, inp, height, along, progress, T, resize, chunks, live: () => live, finish, clockFor, camSnap: () => { camInit = true; } });
 
 // ---- boot --------------------------------------------------------------------------------
 (async () => {
@@ -292,7 +315,7 @@ Object.assign(G, { shotCam, shot: () => shot, draw, sim: dt => { U.uTime.value +
   const mk = (v, f, u, o = {}) => new THREE.ShaderMaterial({ vertexShader: v, fragmentShader: f, uniforms: u, ...o }), val = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
   shMat = mk(S.QUAD_V, S.SHADOW_F, val({ tH: hN, uSun: new V3(), uN: 0, uSize: 0, uRes: 0, uReach: 0 }), { depthTest: false, depthWrite: false });
   terr = mk(S.TERR_V, S.TERR_F, { ...U, ...val({ tNM: tex(T.nm, 2048, 2048), tFM: tex(T.fm, 1536, 1536), tNC: tex(T.nc, 512, 512), tNN: normTex(T.near, 2048, 8), tFN: normTex(T.far, 1536, 64), tSh: shN.texture, tShF: shF.texture, tD: detailTex(), uCap: Array.from({ length: 6 }, () => new THREE.Vector4()), uCloudSh: .4, uDrift: new THREE.Vector4() }) });
-  plumes(mk);
+  plumes(mk); wispInit(mk);
   sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), mk(S.SKY_V, S.SKY_F, U, { side: THREE.BackSide, depthWrite: false, depthFunc: THREE.LessEqualDepth })); sky.frustumCulled = false; sky.renderOrder = 1; scene.add(sky);
   clouds = mk(S.QUAD_V, S.CLOUD_F, { ...U, ...val({ tDepth: null, tHist: null, tN: N3, uInv: new THREE.Matrix4(), uPrev: new THREE.Matrix4(), uCam: new V3(), uSeaIn: 4500, uSeaOut: 6350, uBank: 0, uBankY: 7000, uFrame: 0, uKeep: 0, uSteps: 20 }) }, { depthTest: false, depthWrite: false });
   glowM = mk(S.QUAD_V, S.GLOW_F, val({ tC: null, tCl: null, uPx: new THREE.Vector2(), uExp: 1 }), { depthTest: false, depthWrite: false, toneMapped: false });

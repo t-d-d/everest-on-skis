@@ -58,9 +58,9 @@ void main(){
   vec3 Ns=N; const vec2 W=vec2(.8,.6), P=vec2(-.6,.8); vec2 wp=vec2(dot(vW.xz,W),dot(vW.xz,P)); float cv=nc.b*e; vec4 q1=texture2D(tD,vec2(wp.x/71.+d1.g*.10,wp.y/19.+d1.r*.5)); // bent by a larger pattern, so it never repeats in rows
   vec2 g=(d3.ba-.5)*.62*nearK*(1.-.5*cv)+(q1.ba-.5)*.52*nearK*(1.-cv)+(d1.ba-.5)*.36*midK; float closeK=1.-smoothstep(5.,32.,dist); vec4 d4=texture2D(tD,vW.xz/1.7+d3.xy*.1), d5=texture2D(tD,vec2(wp.x/9.,wp.y/2.9+d1.r*.7)); g+=((d4.ba-.5)*.34+(d5.ba-.5)*.42)*closeK;
   // wind-carved ridges: long, sharp-crested, lying along the wind
-  float h1=q1.r+.6*q1.g-.8, h2=d5.r+.6*d5.g-.8, k1=1.-smoothstep(60.,420.,dist), k2=1.-smoothstep(12.,70.,dist);
+  float lee=1.-smoothstep(.12,.42,dot(N.xz,vec2(.8,.6))); cv*=mix(.25,1.,lee); float h1=q1.r+.6*q1.g-.8, h2=d5.r+.6*d5.g-.8, k1=1.-smoothstep(60.,420.,dist), k2=1.-smoothstep(12.,70.,dist);
   g-=cv*(clamp(h1*9.,-1.,1.)*(W*(q1.b-.5)*.8+P*(q1.a-.5)*1.7)*k1+clamp(h2*9.,-1.,1.)*(W*(d5.b-.5)*.5+P*(d5.a-.5)*1.1)*k2); float crest=cv*((1.-smoothstep(0.,.16,abs(h1)))*k1*.6+(1.-smoothstep(0.,.16,abs(h2)))*k2*.4); Ns=normalize(Ns+vec3(g.x,0.,g.y));
-  vec3 snow=vec3(.90,.925,.955)*(.80+.40*mix(.5,m.b,.8))*(1.-.10*cv*k1+.20*crest);
+  vec3 snow=vec3(.90,.925,.955)*(.80+.40*mix(.5,m.b,.8))*(1.-.10*cv*k1+.13*crest);
   float wall=smoothstep(.28,.62,steep)*max(ice,cwm*.7);
   snow=mix(snow,vec3(.44,.70,.84),wall*.62*(.6+.6*d2.r)); snow=mix(snow,vec3(.05,.22,.36),smoothstep(.12,.9,vC));
   vec3 rc=vec3(0.), Nr=N; if(rock>0.){
@@ -90,10 +90,9 @@ void main(){
   vec3 hv=normalize(V+uSun); float sp=pow(sat(dot(Ns,hv)),60.)*.22; vec2 gc=floor(vW.xz*38.); float gl=fract(sin(dot(gc,vec2(12.9898,78.233)))*43758.5453);
   sp+=step(.9965,gl)*pow(sat(dot(Ns,hv)),6.)*26.*(1.-smoothstep(6.,26.,dist));
   col+=sunColor()*sp*sh*geo*(1.-rock)*.28*(1.-smoothstep(.1,.5,vC));
-  // snow blowing along the surface in thin streams, in gusts
-  if(uDrift.w>0.&&dist<800.&&e>0.){ float wy=wp.y+d1.r*2.6; vec4 s1=texture2D(tD,vec2(wp.x/46.-uDrift.x,wy/7.3)), s2=texture2D(tD,vec2(wp.x/17.-uDrift.y,wy/2.7)); float gs=smoothstep(.36,.62,texture2D(tD,vec2(wp.x/260.-uDrift.z,wp.y/150.)).r);
-    float dr=smoothstep(.42,.86,s1.r*.45+s1.g*.2+s2.r*.35)*gs*uDrift.w*(1.-smoothstep(180.,800.,dist))*e*mix(1.25,.55,sat(dot(V,N)))*(1.-wall);
-    vec3 dc=sunColor()*sh*(.34+.55*pow(sat(dot(-V,uSun)),6.))+amb*1.05; col=mix(col*(1.-.30*gs*uDrift.w*sat(1.-dr*2.)*(1.-smoothstep(120.,500.,dist))),dc,sat(dr*.95)); }
+  // a faint shimmer of grains running over the snow. It stops where the ground falls away downwind: from there the snow is in the air (WISP_V)
+  if(uDrift.w>0.&&dist<260.&&e>0.){ float wy=wp.y+d1.r*2.6; float s=texture2D(tD,vec2(wp.x/11.-uDrift.x,wy/1.3)).r*.6+texture2D(tD,vec2(wp.x/5.-uDrift.y,wy/.7)).g*.4, gs=smoothstep(.44,.66,texture2D(tD,vec2(wp.x/90.-uDrift.z,wp.y/38.)).r);
+    float dr=smoothstep(.52,.80,s)*gs*uDrift.w*(1.-smoothstep(60.,260.,dist))*e*lee*(1.-wall); col=mix(col,sunColor()*sh*.34+amb*1.05,dr*.30); }
   gl_FragColor=vec4(aerial(col,cameraPosition,vW),1.);
 }`;
 export const SKY_F = COMMON + /* glsl */`
@@ -123,13 +122,25 @@ void main(){ const vec3 W=vec3(.8,0.,.6); float age=fract(aO.w+uTime/(9.+9.*frac
   gl_Position=vA<.004?vec4(2.,2.,2.,1.):projectionMatrix*v; }`;
 export const PLUME_F = /* glsl */`precision highp float; uniform sampler2D tD; uniform float uTime; varying vec2 vQ; varying float vA,vR; varying vec3 vL;
 void main(){ float r=length(vQ); vec2 u=vec2(vQ.x*.16-uTime*.02,vQ.y*.24)+vec2(vR*7.1,vR*3.7); float n=texture2D(tD,u).r*.65+texture2D(tD,u*2.7+.3).g*.35; float a=smoothstep(1.,.15,r)*smoothstep(.30,.72,n+.22*(1.-r)); gl_FragColor=vec4(vL,sat2(a*vA)); }`.replace('sat2(a*vA)', 'clamp(a*vA,0.,1.)');
+// a wisp of blown snow: a soft ribbon along the path it takes. aA: metres along, side, and how wide; aB: age 0..1, seed, strength
+export const WISP_V = COMMON + /* glsl */`
+attribute vec3 aT; attribute vec3 aA; attribute vec3 aB; uniform float uShade; varying vec2 vQ; varying float vA,vR; varying vec3 vL;
+void main(){ vec4 v=viewMatrix*vec4(position,1.); vec3 t=(viewMatrix*vec4(aT,0.)).xyz, s=normalize(cross(t,normalize(v.xyz))+1e-4); v.xyz+=s*aA.y*aA.z; float d=length(v.xyz);
+  vQ=vec2(aA.x,aA.y); vR=aB.y; vA=aB.z*smoothstep(3.,9.,d)*(1.-smoothstep(70.,130.,d)); vec3 dir=normalize(position-cameraPosition); float mu=sat(dot(dir,uSun));
+  vL=sunColor()*(.27+.45*pow(mu,6.))*uShade+skyColor(vec3(0.,1.,0.),6000.)*.9+skyColor(normalize(vec3(-uSun.x,.1,-uSun.z)),6000.)*.3; vL=mix(vec3(dot(vL,vec3(.25,.6,.15)))*vec3(1.22,1.2,1.3),vL,.35+.65*uShade); gl_Position=projectionMatrix*v; }`;
+export const WISP_F = /* glsl */`precision highp float; uniform sampler2D tD; uniform float uTime; varying vec2 vQ; varying float vA,vR; varying vec3 vL;
+void main(){ float y=vQ.y+(texture2D(tD,vec2(vQ.x*.021-uTime*.10,vR)).r-.5)*1.3; float n=texture2D(tD,vec2(vQ.x*.05-uTime*.55,vQ.y*.13+vR*7.)).r*.6+texture2D(tD,vec2(vQ.x*.12-uTime*1.2,vQ.y*.33+vR*3.)).g*.4;
+  gl_FragColor=vec4(vL,clamp((1.-smoothstep(.0,.9,abs(y)))*(1.-smoothstep(.75,1.,abs(vQ.y)))*smoothstep(.36,.72,n)*vA,0.,1.)); }`;
 export const CLOUD_F = COMMON + /* glsl */`
 varying vec2 vU; uniform sampler2D tDepth,tHist; uniform sampler3D tN; uniform mat4 uInv,uPrev; uniform vec3 uCam; uniform float uSeaIn,uSeaOut,uBank,uBankY,uFrame,uNear,uFar,uKeep,uSteps;
 vec3 wind(){return vec3(uTime*.0016,0.,uTime*.0007);}
-float seaTop(vec3 p){ return mix(uSeaIn,uSeaOut,smoothstep(3300.,9500.,length(p.xz-vec2(300.,900.)))); }
-float sea(vec3 p){ float T=seaTop(p); float n=texture(tN,p*vec3(1.,1.5,1.)/6400.+wind()*.6).r; float h=(T-p.y)/620.+(n-.52)*3.4; if(h<=0.) return 0.;
-  float n2=texture(tN,p/1450.+wind()*1.8).r; h-=(1.-n2)*.75; return clamp(h,0.,1.)*smoothstep(T-2300.,T-1300.,p.y); }
-float bank(vec3 p){ float a=1.-abs(p.y-uBankY)/720.; if(a<=0.) return 0.; float n=texture(tN,p/2300.+wind()*5.).r, n2=texture(tN,p/520.+wind()*13.).r; return clamp((n*.72+n2*.28-.5)*3.2+a*.9-1.75+uBank*1.9,0.,1.)*smoothstep(0.,.25,a); }
+// the noise is a small block that repeats. Cut through it at an odd angle, and bend it by waves that never fall in step, and no two places look alike
+const mat3 TURN=mat3(.7373,.3419,-.5826,-.2134,.9341,.2782,.6394,-.0838,.7643);
+vec3 bend(vec3 p){ vec2 a=sin(p.zx/vec2(5230.,6710.)+vec2(.7,2.1)), b=sin((p.xz+p.zx*vec2(.62,-.47))/vec2(13900.,11300.)+vec2(4.,1.3)); return p+vec3(a.x*760.+b.x*2300.,(a.x*b.y+b.x)*420.,a.y*690.+b.y*2100.); }
+float seaTop(vec3 p){ float r=length(p.xz-vec2(300.,900.)); return mix(uSeaIn,uSeaOut,smoothstep(3300.,9500.,r))+smoothstep(9000.,20000.,r)*(sin(p.x/8300.+p.z/21100.+1.)*sin(p.z/6900.-p.x/17300.)*230.-60.); }
+float sea(vec3 p){ float T=seaTop(p); vec3 o=bend(p); float n=texture(tN,TURN*(o*vec3(1.,1.5,1.))/6400.+wind()*.6).r; float w=smoothstep(7000.,38000.,length(p.xz-uCam.xz)), h=(T-p.y)/620.+(n-.52)*mix(3.4,1.15,w); if(h<=0.) return 0.;
+  float n2=texture(tN,TURN*o.zxy/1450.+wind()*1.8).r; h-=(1.-n2)*.75*(1.-.75*w); return clamp(h,0.,1.)*smoothstep(T-2300.,T-1300.,p.y); }
+float bank(vec3 p){ float a=1.-abs(p.y-uBankY)/720.; if(a<=0.) return 0.; float n=texture(tN,TURN*p/2300.+wind()*5.).r, n2=texture(tN,TURN*p.zxy/520.+wind()*13.).r; return clamp((n*.72+n2*.28-.5)*3.2+a*.9-1.75+uBank*1.9,0.,1.)*smoothstep(0.,.25,a); }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 void main(){
   float z=texture2D(tDepth,vU).r; vec4 q=uInv*vec4(vU*2.-1.,1.,1.); vec3 far=q.xyz/q.w, rd=normalize(far-uCam);
