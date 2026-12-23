@@ -65,6 +65,8 @@ export class Sound {
     if (k === 'chatter') this.play('clat', { v: .25 + f * .7, r: rnd(.85, 1.15) });
     else if (k === 'stone') { this.play('stone', { v: .25 + f * .8, r: rnd(.8, 1.2) }); if (Math.random() < .6) this.play('clat', { v: .3 + f * .6, t: t + rnd(.02, .07), r: rnd(.9, 1.2) }); }
     else if (k === 'thud' || k === 'rock') { this.play(k + (hard ? 1 : 0), { v: k === 'thud' ? .7 + f * 1.5 : .9 + f * 1.3, r: rnd(.92, 1.08) }); if (hard && t > (this.next.oof || 0)) { this.next.oof = t + rnd(1.5, 3); this.play('oof', { v: 1.6, t: t + .06, r: rnd(.95, 1.04) }); this.inh = true; this.nextB = Math.max(this.nextB, t + .75); } } // winded: the next breath is in, and late
+    else if (k === 'crack') { this.play('ice', { v: 2.2, r: rnd(1.25, 1.45) }); this.play('crunch', { v: 1.1, r: .7, t: t + .05 }); }
+    else if (k === 'cornice') { this.play('thud1', { v: 2, r: .62 }); this.play('crunch', { v: 1.6, r: .55, t: t + .04 }); this.play('fall', { v: 1.1, r: 1.1, t: t + .15, to: this.fx }); }
     else if (k === 'step') this.play('step', { v: .5 + f * .3, r: rnd(.92, 1.08), to: this.fx });
     else this.play(k, { v: k === 'clack' ? 1.6 : 1.9, r: rnd(.95, 1.05) });
   }

@@ -195,6 +195,16 @@ export function height(x, z, q = 0) { // q = quad size of the mesh asking, so fa
   }
   return h;
 }
+// what holds something up that is at height y: the ground, or the overhanging snow if it is above that. out.over: how far out over the drop, 0 to 1; out.row: which stretch
+export function floor(x, z, y = 1e9) {
+  const h = height(x, z, 1), c = T.corn ? T.corn.at(x, z) : null; out.over = out.row = out.deck = 0; out.roof = 1e9; if (!c || c.top <= h) return h;
+  if (y > c.top - .6) { out.carve = 0; out.deck = 1; if (c.a > .1) { out.over = c.a / c.reach; out.row = c.i; } return c.top; } if (c.under > h) out.roof = c.under; return h;
+}
+// the slope there. Close to the edge of the overhang it is the slope of the snow he stands on, not of the drop beside it
+export function floorNormal(x, z, e, y) {
+  if (!T.corn || !T.corn.near(x, z)) return normal(x, z, e); const c = floor(x, z, y), on = out.deck, f = (a, b) => floor(a, b, on ? c + e : c); let l = f(x - e, z), r = f(x + e, z), u = f(x, z - e), d = f(x, z + e);
+  if (on) { const cut = c - e * 1.3; if (l < cut) l = r < cut ? c : 2 * c - r; if (r < cut) r = l < cut ? c : 2 * c - l; if (u < cut) u = d < cut ? c : 2 * c - d; if (d < cut) d = u < cut ? c : 2 * c - u; } const a = r - l, b = d - u, k = Math.hypot(a, 2 * e, b); return { x: -a / k, y: 2 * e / k, z: -b / k };
+}
 export function normal(x, z, e = 1.2, o = {}) {
   const a = height(x + e, z, 1) - height(x - e, z, 1), b = height(x, z + e, 1) - height(x, z - e, 1), l = Math.hypot(a, 2 * e, b); o.x = -a / l; o.y = 2 * e / l; o.z = -b / l; return o;
 }

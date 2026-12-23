@@ -36,6 +36,8 @@ Each start opens with a short drone shot. Tap or press a key to skip it.
 
 He only stands still with his skis across the hill, or where it is nearly flat. Point them down a slope and he goes.
 
+The snow on the summit ridge hangs out over the east side. It holds him near the ridge, but further out it cracks, and then breaks off and takes him with it. Some stretches are weaker than others.
+
 To climb, turn to face uphill and hold ↑. He walks on gentle ground, side-steps on slopes up to about 40°, and cannot climb anything steeper.
 
 Other climbers are out at the times they would be. In the afternoon a climbing partner follows you down from the summit on foot, two stragglers are heading for Camp 4 and a pair are going down to Camp 3. Nobody is going up that late. The next morning, teams that came up through the icefall in the dark are walking between Camp 1 and Camp 2, and others are on their way down. Give them room.
@@ -47,6 +49,7 @@ Tick **Radio** for directions by voice, **Path on the snow** to have the line ma
 - `main.js`: game loop, cameras, menu, weather
 - `core.js`: terrain height and chunks
 - `ridge.js`: the summit ridge up close: overhanging snow, the footpath, the west face and the fluted east face
+- `cornice.js`: the overhanging snow as something to stand on, and how it cracks, breaks off and falls
 - `skier.js`: skier physics and model
 - `shaders.js`: snow, sky, clouds, shadows
 - `audio.js`, `radio.js`: recorded sounds (see Credits) and music, crew directions
@@ -154,6 +157,12 @@ This one checks his breathing: it comes up as the opening shot closes in, stops 
 
 ```bash
 test/run.sh breath.png "$(cat test/breath.txt)"
+```
+
+This one checks the overhanging snow on the summit ridge: he stands on just the snow that is drawn, falls off its edge and not through it, and it breaks if he stays too far out:
+
+```
+test/run.sh cornice.png "$(cat test/cornice.txt)"
 ```
 
 ## What is approximate

@@ -1,6 +1,7 @@
 // The summit ridge in detail: snow curling out over the east side (cornices), and the trodden trench. Shapes measured from drone film; see tools/ridge.py.
 import * as THREE from 'three';
 import { T, height, vn, ss } from './core.js';
+import { Cornice } from './cornice.js';
 
 const OUT = [[-3, 0], [-2.1, .01], [-1.3, .02], [-.7, .03], [-.2, .03]]; // the part that lies on the snow; the rest hangs in the air
 // how far out (in overhangs) and how far down (in thicknesses) each point of the curl sits
@@ -27,7 +28,8 @@ export function ridgeInit(scene, terr) {
   for (const q of T.walls) { // the steep side by the Hillary Step, every .3 m, the face below it, every .6 m, and the east face
     mesh(q.p, q.w, q.h, mat, i => q.hol[i], i => q.rock[i], q.side > 0, q.on).cut(Math.max(q.step, q.down), 160, 160, q.side < 0 ? 'east' : q.step < .5 ? 'wall' : 'face', scene, mat);
   }
-  { // cornices
+  { // cornices. The fine grain of the snow is laid on from above, which draws it out into stripes on anything upright, so here it is laid on aslant
+    const slant = 'vW.xz+vW.y*vec2(.83,.57)', F = [['vW.xz/7.3', `(${slant})/7.3`], ['vW.xz/1.7', `(${slant})/1.7`], ['vec2(wp.x/9.,wp.y/2.9', 'vec2((wp.x+vW.y*.9)/9.,(wp.y+vW.y*.6)/2.9']].reduce((s, [a, b]) => s.replace(a, b), terr.fragmentShader), mat = new THREE.ShaderMaterial({ vertexShader: terr.vertexShader, fragmentShader: F, uniforms: terr.uniforms, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -2 });
     const L = walk(R.lip.map(p => [p[0], p[3], p[2]]), .8), n = L.length, w = OUT.length + CURL.length, P = new Float32Array(n * w * 3);
     let Y = [], sl = []; const dir = L.map((p, i) => { const a = L[Math.max(0, i - 3)], b = L[Math.min(n - 1, i + 3)], l = Math.hypot(b[0] - a[0], b[2] - a[2]); return [(b[2] - a[2]) / l, -(b[0] - a[0]) / l]; }); // points east, away from the slope he skis
     L.forEach((p, i) => { const [nx, nz] = dir[i], a = h(p[0] - nx * 1.6, p[2] - nz * 1.6), b = h(p[0] - nx * 3.6, p[2] - nz * 3.6), s = Math.max(-.1, Math.min(.7, (a - b) / 2)); Y.push(Math.max(a + s * 1.6, h(p[0] - nx * .9, p[2] - nz * .9) + s * .9, h(p[0] - nx * .3, p[2] - nz * .3)) + .05); sl.push(s); }); const Y0 = Y;
@@ -43,7 +45,7 @@ export function ridgeInit(scene, terr) {
         P[q] = p[0] + nx * a; P[q + 1] = y; P[q + 2] = p[2] + nz * a;
       }
     });
-    mesh(P, w, n, mat, i => { const u = i % w - OUT.length; return u < 3 ? 0 : 1 + Math.min(1, (u - 2) * .14); }).cut(.8, w, 160, 'cornice', scene, mat);
+    const M = mesh(P, w, n, mat, i => { const u = i % w - OUT.length; return u < 3 ? 0 : 1 + Math.min(1, (u - 2) * .14); }); M.cut(.8, w, 160, 'cornice', scene, mat); T.corn = new Cornice(L, dir, P, w, OUT.length, M.g, scene, mat);
   }
   { // the trench: boots have broken the snow into a trough with loose lumps along both sides
     const L = walk(R.path, .17), n = L.length, X = [-1.9, -1.45, -1.12, -.88, -.68, -.5, -.33, -.16, 0, .16, .33, .5, .68, .88, 1.12, 1.45, 1.9], w = X.length, P = new Float32Array(n * w * 3);

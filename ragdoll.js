@@ -1,6 +1,6 @@
 // A bad fall: a jointed body thrown down the real terrain, bones that snap, and skis and poles that come off.
 import * as THREE from 'three';
-import { height, normal, rockAt, routeDist, out } from './core.js';
+import { height, normal, floor, floorNormal, rockAt, routeDist, out } from './core.js';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, UP = new V3(0, 1, 0), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), rnd = (a, b) => a + Math.random() * (b - a), G = 9.81;
 
 // ---- boulders: solid rocks wherever the mountain is rocky, kept off the known lines ----------------
@@ -62,7 +62,7 @@ export class Ragdoll {
       for (const c of C) { const a = P[c.a], b = P[c.b]; d.subVectors(b.p, a.p); const l = d.length() || 1e-6; if (c.min && l >= c.L) continue; d.multiplyScalar((l - c.L) / l / (a.w + b.w)); a.p.addScaledVector(d, a.w); b.p.addScaledVector(d, -b.w); }
       if (it % 4 === 1) for (const a of P) {
         for (const b of near) { d.set(a.p.x - b.x, a.p.y - b.y, a.p.z - b.z); const l = d.length(), R = b.r + a.r; if (l < R) { d.divideScalar(l || 1); a.p.addScaledVector(d, R - l); a.c = d.clone(); a.rock = 1; } }
-        const y = height(a.p.x, a.p.z, 1), pen = y + a.r - a.p.y; if (pen > 0) { if (pen > .7 && out.carve > .1) { a.p.x = a.q.x; a.p.z = a.q.z; a.c = d.set(a.q.x - a.p.x, 0, a.q.z - a.p.z).lengthSq() > 1e-8 ? d.normalize().clone() : n.clone(); a.p.y = Math.max(a.p.y, height(a.p.x, a.p.z, 1) + a.r); } else { a.p.addScaledVector(n, pen * n.y); if (!a.c) { a.c = n.clone(); a.rock = 0; } } }
+        const y = floor(a.p.x, a.p.z, a.p.y), pen = y + a.r - a.p.y; if (pen > 0) { if (pen > .7 && out.carve > .1) { a.p.x = a.q.x; a.p.z = a.q.z; a.c = d.set(a.q.x - a.p.x, 0, a.q.z - a.p.z).lengthSq() > 1e-8 ? d.normalize().clone() : n.clone(); a.p.y = Math.max(a.p.y, floor(a.p.x, a.p.z, a.p.y) + a.r); } else { a.p.addScaledVector(n, pen * n.y); if (!a.c) { a.c = n.clone(); a.rock = 0; } } }
       }
     }
     let load = 0, best = 0, who = -1; P.forEach((a, i) => { if (a.c) { load += 1 / a.w; const k = -a.u.dot(a.c); if (k > best) { best = k; who = i; } } }); const share = load ? Math.min(6, W / load) : 0, stony = who >= 0 && (P[who].rock || s.rock > .5);
@@ -78,8 +78,8 @@ export class Ragdoll {
     const s = this.s; this.draw(); e.o.updateWorldMatrix(true, false); e.free = { p: e.o.getWorldPosition(new V3()), q: e.o.getWorldQuaternion(new Q4()), v: s.v.clone().multiplyScalar(rnd(.75, 1.1)).addScaledVector(s.n, rnd(2, 4.5)).add(new V3(rnd(-3, 3), 0, rnd(-3, 3))), w: new V3(rnd(-9, 9), rnd(-7, 7), rnd(-9, 9)) }; if (e.ski) { s.fig.add(s.boots[e.i]); this.fx.push(['clack', 1]); }
   }
   slide(e, h) {
-    const f = e.free; f.v.y -= G * h; f.p.addScaledVector(f.v, h); const y = height(f.p.x, f.p.z, 1) + .03, wl = f.w.length(); if (wl > .01) f.q.premultiply(new Q4().setFromAxisAngle(f.w.clone().divideScalar(wl), wl * h)).normalize(); if (f.p.y > y) return;
-    const o = normal(f.p.x, f.p.z, 1.2), n = new V3(o.x, o.y, o.z), k = -f.v.dot(n), sp = f.v.length(); f.p.y = y; if (k > 0) f.v.addScaledVector(n, k * (k > 2 ? 1.35 : 1)); f.v.multiplyScalar(1 - Math.min(1, ((e.ski ? .22 : .55) * G * h) / (sp + 1e-6))); f.w.multiplyScalar(1 - Math.min(1, h * 9)); if (k > 3) f.w.add(new V3(rnd(-6, 6), rnd(-4, 4), rnd(-6, 6)));
+    const f = e.free; f.v.y -= G * h; f.p.addScaledVector(f.v, h); const y = floor(f.p.x, f.p.z, f.p.y) + .03, wl = f.w.length(); if (wl > .01) f.q.premultiply(new Q4().setFromAxisAngle(f.w.clone().divideScalar(wl), wl * h)).normalize(); if (f.p.y > y) return;
+    const o = floorNormal(f.p.x, f.p.z, 1.2, f.p.y), n = new V3(o.x, o.y, o.z), k = -f.v.dot(n), sp = f.v.length(); f.p.y = y; if (k > 0) f.v.addScaledVector(n, k * (k > 2 ? 1.35 : 1)); f.v.multiplyScalar(1 - Math.min(1, ((e.ski ? .22 : .55) * G * h) / (sp + 1e-6))); f.w.multiplyScalar(1 - Math.min(1, h * 9)); if (k > 3) f.w.add(new V3(rnd(-6, 6), rnd(-4, 4), rnd(-6, 6)));
     const a = UP.clone().applyQuaternion(f.q), to = e.ski ? (a.dot(n) < 0 ? n.clone().negate() : n) : a.clone().addScaledVector(n, -a.dot(n)).normalize(); f.q.premultiply(new Q4().slerp(new Q4().setFromUnitVectors(a, to), Math.min(1, h * 12)));
   }
   draw() { // lay the figure's parts along the points
