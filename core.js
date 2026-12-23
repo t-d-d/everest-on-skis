@@ -15,16 +15,20 @@ const toH = d => { const h = new Float32Array(d.length / 4); for (let i = 0; i <
 
 export async function load(tick) {
   const A = 'assets/';
-  const [nh, fh, nm, fm, nc, rt, rp, rg, wp, wj, fp, fj, ep, ej] = await Promise.all([
-    pixels(A + 'near_h.png', tick), pixels(A + 'far_h.png', tick), pixels(A + 'near_m.webp', tick),
+  const lw = await fetch(A + 'low.json').then(r => r.json()), [ip, nh, fh, nm, fm, nc, rt, rp, rg, wp, wj, fp, fj, ep, ej, ...lp] = await Promise.all([
+    pixels(A + 'ice.png', tick), pixels(A + 'near_h.png', tick), pixels(A + 'far_h.png', tick), pixels(A + 'near_m.webp', tick),
     pixels(A + 'far_m.webp', tick), pixels(A + 'near_c.png', tick), fetch(A + 'routes.json').then(r => r.json()),
     pixels(A + 'ridge.png', tick), fetch(A + 'ridge.json').then(r => r.json()),
     pixels(A + 'wall.png', tick), fetch(A + 'wall.json').then(r => r.json()),
     pixels(A + 'face.png', tick), fetch(A + 'face.json').then(r => r.json()),
-    pixels(A + 'east.png', tick), fetch(A + 'east.json').then(r => r.json())]);
+    pixels(A + 'east.png', tick), fetch(A + 'east.json').then(r => r.json()), ...lw.map(l => pixels(A + l.f, tick))]);
+  T.ice = new Float32Array(1024 * 1024); for (let i = 0; i < T.ice.length; i++) T.ice[i] = (ip[i * 4] * 256 + ip[i * 4 + 1]) / 100 - 16; // real icefall shapes, measured from film and joined into a sheet that repeats every 768 m
   T.near = toH(nh); T.far = toH(fh); T.nm = nm; T.fm = fm; T.nc = nc; T.routes = rt;
   const k = rg.w * rg.h; rg.dl = new Float32Array(k); rg.rk = new Uint8Array(k); for (let i = 0; i < k; i++) { rg.dl[i] = (rp[i * 4] * 256 + rp[i * 4 + 1]) / 150 - 200; rg.rk[i] = rp[i * 4 + 2]; } T.ridge = rg;
   { const w = rg.w, n = rg.h, d = rg.dl; rg.cv = new Float32Array(k); for (let j = 6; j < n - 6; j++) for (let i = 6; i < w - 6; i++) { const q = j * w + i; let s = 0; for (const [a, b] of [[3, 0], [-3, 0], [0, 3], [0, -3], [6, 0], [-6, 0], [0, 6], [0, -6]]) s += d[q + b * w + a]; rg.cv[q] = Math.max(-.4, Math.min(.8, (s / 8 - d[q]) * .8)); } } // hollows, which are shaded
+  T.low = lw.map((l, i) => { // further down: patches measured from film. Top half of each picture is height and rock, bottom half how far to trust it
+    const d = lp[i], k = l.w * l.h; l.dl = new Float32Array(k); l.rk = new Uint8Array(k); l.own = new Uint8Array(k); for (let q = 0; q < k; q++) { l.dl[q] = (d[q * 4] * 256 + d[q * 4 + 1]) / 200 - 160; l.rk[q] = d[q * 4 + 2]; l.own[q] = d[(q + k) * 4]; } l.X = l.x + (l.w - 1.01) * l.step; l.Z = l.z + (l.h - 1.01) * l.step; return l;
+  });
   wallInit(wp, wj); wallInit(fp, fj); wallInit(ep, ej);
   for (const p of rg.lip) { // and under the overhanging snow, as far in as it reaches
     let dp = 9; for (const q of rg.path) dp = Math.min(dp, Math.hypot(q[0] - p[0], q[1] - p[2])); const r = Math.min(2.2, dp - 1.6), R = 2.2;
@@ -45,7 +49,7 @@ export async function load(tick) {
     r.len = r.d[r.d.length - 1];
   }
   T.line = rt[0];
-  hashRoutes();
+  hashRoutes(); ribs();
 }
 
 // ---- noise -------------------------------------------------------------
@@ -101,9 +105,21 @@ function wallInit(px, w) {
 export const sinkAt = (x, z) => inR(x, z) ? T.ridge.sink[Math.round(z - T.ridge.z) * T.ridge.w + Math.round(x - T.ridge.x)] : 0;
 export const ownAt = (x, z) => T.ridge.own[Math.round(z - T.ridge.z) * T.ridge.w + Math.round(x - T.ridge.x)];
 export const hollowAt = (x, z) => inR(x, z) ? T.ridge.cv[Math.round(z - T.ridge.z) * T.ridge.w + Math.round(x - T.ridge.x)] : 0;
-export const rockAt = (x, z) => { const r = ridgeRock(x, z); return r >= 0 ? r : satRock(x, z); };
+// patches further down the mountain
+const lowAt = (x, z) => { const L = T.low; for (let i = 0; i < L.length; i++) { const l = L[i]; if (x > l.x && z > l.z && x < l.X && z < l.Z) return l; } return null; };
+const lowBil = (l, a, x, z) => { const fx = (x - l.x) / l.step, fz = (z - l.z) / l.step, i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * l.w + i, m = k + l.w; return (a[k] * (1 - u) + a[k + 1] * u) * (1 - v) + (a[m] * (1 - u) + a[m + 1] * u) * v; };
+export const lowOwn = (x, z) => { const l = lowAt(x, z); return l ? lowBil(l, l.own, x, z) / 255 : 0; };
+export const rockAt = (x, z) => { const r = ridgeRock(x, z); if (r >= 0) return r; const s = satRock(x, z), l = lowAt(x, z); if (!l) return s; const o = lowBil(l, l.own, x, z) / 255; return s * (1 - o) + lowBil(l, l.rk, x, z) / 255 * o; };
 const satRock = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 8100 ? 0 : bil(T.nm, 2048, 8, 0, x, z);
 export const iceAt = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 8100 ? 0 : bil(T.nc, 512, 32, 0, x, z);
+// The Cwm floor above the icefall is ribbed from wall to wall by real crevasses. The satellite saw every rib, only blurred: bring them back to the depth and sharp edges they have on film, softer along the ski lines
+const RY = [5905, 5975], RX = -3300, RZ = 200, RW = 330, RH = 200;
+function ribs() {
+  const i0 = Math.round((RX + 8192) / 8), j0 = Math.round((RZ + 8192) / 8), n = T.near, A = new Float32Array(RW * RH); let a = A; for (let j = 0; j < RH; j++) for (let i = 0; i < RW; i++) A[j * RW + i] = n[(j + j0) * 2048 + i + i0];
+  for (let k = 0; k < 2; k++) for (const [st, len, m, os] of [[1, RW, RH, RW], [RW, RH, RW, 1]]) { const b = new Float32Array(a.length); for (let j = 0; j < m; j++) for (let i = 0; i < len; i++) { let s = 0; for (let q = -3; q < 4; q++) s += a[j * os + Math.max(0, Math.min(len - 1, i + q)) * st]; b[j * os + i * st] = s / 7; } a = b; }
+  T.rib = new Float32Array(RW * RH);
+  for (let j = 0; j < RH; j++) for (let i = 0; i < RW; i++) { const k = j * RW + i, x = (i + i0 + .5) * 8 - 8192, z = (j + j0 + .5) * 8 - 8192, w = Math.min(1, iceAt(x, z) + cwmAt(x, z)) * ss(RY[0], RY[1], a[k]) * ss(0, 5, Math.min(i, j, RW - 1 - i, RH - 1 - j)) * (i > 1 && j > 1 && i < RW - 2 && j < RH - 2 ? 1 - ss(.22, .36, Math.hypot(a[k + 2] - a[k - 2], a[k + 2 * RW] - a[k - 2 * RW]) / 32) : 0); if (w <= 0) continue; const d = A[k] - a[k], up = A[k + RW + 1], dn = A[k - RW - 1], low = A[k] <= Math.min(up, dn, A[k + RW], A[k - RW]) + .15; T.rib[k] = low ? w * Math.max(0, -d) : 0; n[(j + j0) * 2048 + i + i0] += w * (.35 + .65 * ss(10, 38, routeDist(x, z))) * (2.7 * Math.tanh(d / .7) + .2 * d); }
+}
 export const cwmAt = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 8100 ? 0 : bil(T.nc, 512, 32, 1, x, z);
 
 // how rough the surface skis: 1 is ordinary wind-packed snow, 0 would be a groomed run, 2 is a rattling mess.
@@ -119,6 +135,7 @@ export function base(x, z) {
   if (w < 1) f = cubic(T.far, FAR.n, (x + 49152) / 64 - .5, (z + 49152) / 64 - .5, false);
   if (w > 0) f = f * (1 - w) + w * cubic(T.near, 2048, (x + 8192) / 8 - .5, (z + 8192) / 8 - .5, true);
   if (inR(x, z)) f += ridge(x, z);
+  const l = lowAt(x, z); if (l) f += lowBil(l, l.dl, x, z);
   return f;
 }
 
@@ -152,26 +169,24 @@ const slots = (s, t, D, seed, wide) => {
   } return best;
 };
 const BS = [[558, 1992], [650, 2290], [790, 2600], [850, 2870], [1010, 3140], [1208, 3392]]; // bergschrund under the couloir and Lhotse Face
+const iceTile = (s, t) => { const u = t / .75, v = s / .75, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, j0 = (j & 1023) << 10, j1 = ((j + 1) & 1023) << 10, i0 = i & 1023, i1 = (i + 1) & 1023, q = T.ice; return (q[j0 + i0] * (1 - a) + q[j0 + i1] * a) * (1 - b) + (q[j1 + i0] * (1 - a) + q[j1 + i1] * a) * b; };
 export const out = { carve: 0, raw: 0 };
 export function height(x, z, q = 0) { // q = quad size of the mesh asking, so far tiles skip fine detail
   let h = base(x, z); out.carve = out.raw = 0;
   if (q > 20) return h;
   if (Math.abs(x) < 8000 && Math.abs(z) < 8000) {
-    const r = rockAt(x, z), ic = iceAt(x, z), cw = cwmAt(x, z);
-    if (r > .02) h += r * ((1 - Math.abs(vn(x / 13, z / 13) * 2 - 1)) * 3.4 + (vn(x / 4.7, z / 4.7) - .5) * 2 + (q < 3 ? (vn(x / 1.7, z / 1.7) - .5) * .9 : 0) - 1.2);
+    const own = lowOwn(x, z), r = rockAt(x, z), up = ss(RY[0], RY[1], h), ic0 = iceAt(x, z) * (1 - own), ic = ic0 * (1 - .9 * up), cw = Math.max(cwmAt(x, z), ic0 * up) * (1 - own);
+    if (r > .02) h += r * (1 - .75 * own) * ((1 - Math.abs(vn(x / 13, z / 13) * 2 - 1)) * 3.4 + (vn(x / 4.7, z / 4.7) - .5) * 2 + (q < 3 ? (vn(x / 1.7, z / 1.7) - .5) * .9 : 0) - 1.2);
     h += (vn(x / 37, z / 37) - .5) * 1.1 + (vn(x / 11, z / 11) - .5) * .28;
     if (q < 3) h += (vn((x * .8 + z * .6) / 5.5, (x * -.6 + z * .8) / 1.6) - .5) * .09;
     if (ic + cw > .02 && q < 9) {
       const rd = routeDist(x, z), off = ss(15, 30, rd), far = ss(14, 40, rd);
       const sA = x * -.785 - z * .62, tA = x * .62 - z * .785, sC = x * -.958 - z * .287;
       { const w = (sA * ic + sC * cw) / (ic + cw) / 58 + vn(x / 90, z / 90) * 2.2, fr = w - Math.floor(w); h += (ic * .9 + cw * .35) * (.8 + 3 * far) * ss(0, .72, fr) * (1 - ss(.72, 1, fr)) * (.35 + vn(x / 130 + 5, z / 130)); } // long wind-smoothed rolls
-      if (ic > .02) { // seracs: snow-loaded pillows, tallest away from the line
-        const wx = x + (vn(x / 23, z / 23) - .5) * 20, wz = z + (vn(x / 19 + 9, z / 21) - .5) * 20, cx = Math.floor(wx / 19), cz = Math.floor(wz / 19);
-        const u = wx / 19 - cx - .5, v = wz / 19 - cz - .5, e = ss(0, .62, 1 - 4 * Math.max(u * u, v * v)); h += ic * far * e * (hsh(cx, cz) ** 2 * 10 + .8);
-      }
+      if (ic > .02) h += ic * (.18 + .95 * far) * iceTile(sA, tA); // the real thing, calmer along the line
       let c = 0;
       if (ic > .1) c = slots((x * -.785 - z * .62) + (vn(x / 70, z / 70) - .5) * 40, x * .62 - z * .785, 42, 11, 3.2) * ss(.1, .4, ic);
-      if (cw > .2) c = Math.max(c, slots((x * -.958 - z * .287) + (vn(x / 110, z / 110) - .5) * 60, x * .287 - z * .958, 105, 23, 3) * ss(.2, .5, cw));
+      if (cw > .2) { const i = (x - RX) / 8 - .5, j = (z - RZ) / 8 - .5; if (i > 0 && j > 0 && i < RW - 2 && j < RH - 2) { const a = Math.floor(i), b = Math.floor(j), u = i - a, v = j - b, k = b * RW + a, q = T.rib; c = Math.max(c, ss(1.3, 2.4, (q[k] * (1 - u) + q[k + 1] * u) * (1 - v) + (q[k + RW] * (1 - u) + q[k + RW + 1] * u) * v + (vn(x / 23, z / 23) - .5) * 1.6) * ss(.2, .5, cw)); } } // open where the real troughs are deepest
       if (z > 1950 && z < 3440 && x > 480 && x < 1280) for (let i = 1; i < BS.length; i++) { const a = BS[i - 1], b = BS[i], dx = b[0] - a[0], dz = b[1] - a[1]; let u = ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz); u = u < 0 ? 0 : u > 1 ? 1 : u; const d = Math.hypot(x - a[0] - u * dx, z - a[1] - u * dz) + (vn(x / 16, z / 16) - .5) * 9; c = Math.max(c, 1 - ss(1.6, 4, Math.abs(d))); }
       out.raw = c; c *= off; if (c > 0) { out.carve = c; h -= c * 16; }
     }

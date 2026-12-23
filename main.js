@@ -19,8 +19,8 @@ const PLACES = [
   { k: 'col', n: 'South Col, Camp 4', alt: 7906, x: 2452, z: 2420, t: 17.33, say: 'The usual way goes left, over the Geneva Spur and down the Lhotse Face. The film line drops west from the tents, straight down the couloir.' },
   { k: 'schrund', n: 'Bergschrund', alt: 6900, x: 790, z: 2560, t: 17.75, minor: 1, say: 'A long crack runs along the foot of the face. Cross where the snow bridges it.' },
   { k: 'camp2', n: 'Camp 2', alt: 6400, x: -611, z: 1528, t: 18.05, say: 'The Western Cwm. Long, gentle and crossed by crevasses. Keep your speed and read the shadows.' },
-  { k: 'camp1', n: 'Camp 1', alt: 6060, x: -2835, z: 989, t: 7.6, say: 'Top of the Khumbu Icefall. The film line keeps left, tight under Nuptse, where the snow is smoothest.' },
-  { k: 'buttress', n: 'The rock buttress', alt: 5650, x: -3720, z: -260, t: 8.1, minor: 1, say: 'Go over the snow shelf above the rock, then round its right-hand side.' },
+  { k: 'camp1', n: 'Camp 1', alt: 6060, x: -2835, z: 989, t: 7.6, say: 'Top of the Khumbu Icefall. Start down the right side, under the West Shoulder, then work across left to the rock below Nuptse.' },
+  { k: 'buttress', n: 'The rock buttress', alt: 5740, x: -3600, z: -100, t: 8.1, minor: 1, say: 'Cross the snow shelf at the foot of the rock wall, then drop onto the avalanche slope beyond it.' },
   { k: 'bc', n: 'Base Camp', alt: 5364, x: -5461, z: -447, t: 8.75, say: '' }];
 const START = { summit: 15.3, ssummit: 15.7, balcony: 16.35, col: 17.33, camp2: 7, camp1: 7.6 };
 // how hard the skiing below each start is, going by slope, ice and crevasses on the way to the next one
@@ -67,6 +67,18 @@ function noise3() { // tileable billowy noise for clouds
 
 // ---- terrain chunks: a quadtree of 32x32 tiles, 1 m quads by the skier --------------
 const N = 32, M = N + 3, chunks = new Map(), queue = []; let idx, frameNo = 0, live = [];
+function iceTex() { // the measured icefall sheet: which way each block faces, and whether it stands up or lies in a hole
+  const n = 1024, h = T.ice, d = new Uint8Array(n * n * 4), w = (a, b) => h[(b & 1023) * n + (a & 1023)]; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = w(i - 1, j) - w(i + 1, j), b = w(i, j - 1) - w(i, j + 1), l = Math.hypot(a, b, 1.5), k = (j * n + i) * 4; d[k] = 127.5 + 127.5 * a / l; d[k + 1] = 127.5 + 127.5 * b / l; d[k + 2] = 127.5 + Math.max(-127, Math.min(127, (h[j * n + i] - (w(i + 12, j) + w(i - 12, j) + w(i, j + 12) + w(i, j - 12)) / 4) * 16)); d[k + 3] = 255; }
+  return tex(d, n, n, undefined, undefined, true, true); }
+function lowTex(l) { // rock, trust and the way the ground faces, so the measured shape still shows from far off
+  const { w, h, step: s } = l, d = new Uint8Array(w * h * 4), H = new Float32Array(w * h); for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k++) H[k] = base(l.x + Math.min(i, w - 1.02) * s, l.z + Math.min(j, h - 1.02) * s);
+  for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k++) { const a = i ? k - 1 : k, b = i < w - 1 ? k + 1 : k, c = j ? k - w : k, e = j < h - 1 ? k + w : k, u = (H[a] - H[b]) / ((b - a) * s), v = (H[c] - H[e]) / (((e - c) / w) * s), q = Math.hypot(u, v, 1); d[k * 4] = l.rk[k]; d[k * 4 + 1] = l.own[k]; d[k * 4 + 2] = (u / q * .5 + .5) * 255; d[k * 4 + 3] = (v / q * .5 + .5) * 255; }
+  return tex(d, w, h);
+}
+function shadeGround() { // the ground that casts shadows, with the measured patches worked in
+  const a = T.near.slice(); for (const l of T.low) for (let j = Math.ceil((l.z + 8192) / 8); j < (l.Z + 8192) / 8 - 1; j++) for (let i = Math.ceil((l.x + 8192) / 8); i < (l.X + 8192) / 8 - 1; i++) { let s = 0; for (let v = 1; v < 8; v += 2) for (let u = 1; u < 8; u += 2) s += l.dl[Math.round((j * 8 - 8192 + v - l.z) / l.step) * l.w + Math.round((i * 8 - 8192 + u - l.x) / l.step)] || 0; a[j * 2048 + i] += s / 16; }
+  return a;
+}
 function makeIndex() { const a = []; for (let j = 0; j < M - 1; j++) for (let i = 0; i < M - 1; i++) { const k = j * M + i; a.push(k, k + M, k + 1, k + 1, k + M, k + M + 1); } idx = new THREE.BufferAttribute(new Uint16Array(a), 1); }
 const hb = new Float32Array(M * M), cb = new Float32Array(M * M);
 function build(c) {
@@ -335,10 +347,10 @@ Object.assign(G, { weather, lights, tiles: () => live, windStep, shotCam, shot: 
 (async () => {
   let got = 0; const total = 9.7e6; const rl = radio.load(); await load(n => { got += n; $('bar').style.width = Math.min(100, got / total * 100) + '%'; $('msg').textContent = `Loading the mountain, ${(got / 1e6).toFixed(1)} MB`; }); await rl; if (radio.failed) { const e = document.createElement('p'); e.className = 'small'; e.textContent = 'The radio voices could not load in this browser. Captions still work.'; $('gsay').after(e); } T.top = height(1950, 800, 1); $('msg').textContent = 'Raising the terrain'; await new Promise(r => setTimeout(r, 30));
   for (const p of PLACES) p.d = progress(p.x, p.z).d; carveInit(); makeIndex();
-  const shd = n => new THREE.WebGLRenderTarget(n, n, { depthBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGBAFormat }); shN = shd(2048); shF = shd(1024); hN = tex(T.near, 2048, 2048, THREE.RedFormat, THREE.FloatType, false); hF = tex(T.far, 1536, 1536, THREE.RedFormat, THREE.FloatType, false); hN.minFilter = hN.magFilter = hF.minFilter = hF.magFilter = THREE.NearestFilter; N3 = noise3();
+  const shd = n => new THREE.WebGLRenderTarget(n, n, { depthBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGBAFormat }); shN = shd(2048); shF = shd(1024); hN = tex(shadeGround(), 2048, 2048, THREE.RedFormat, THREE.FloatType, false); hF = tex(T.far, 1536, 1536, THREE.RedFormat, THREE.FloatType, false); hN.minFilter = hN.magFilter = hF.minFilter = hF.magFilter = THREE.NearestFilter; N3 = noise3();
   const mk = (v, f, u, o = {}) => new THREE.ShaderMaterial({ vertexShader: v, fragmentShader: f, uniforms: u, ...o }), val = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
   shMat = mk(S.QUAD_V, S.SHADOW_F, val({ tH: hN, uSun: new V3(), uN: 0, uSize: 0, uRes: 0, uReach: 0 }), { depthTest: false, depthWrite: false });
-  terr = mk(S.TERR_V, S.TERR_F, { ...U, ...val({ tNM: tex(T.nm, 2048, 2048), tFM: tex(T.fm, 1536, 1536), tNC: tex(T.nc, 512, 512), tNN: normTex(T.near, 2048, 8), tFN: normTex(T.far, 1536, 64), tSh: shN.texture, tShF: shF.texture, tD: detailTex(), uCap: Array.from({ length: 6 }, () => new THREE.Vector4()), uCloudSh: .4, uDrift: new THREE.Vector4() }) });
+  terr = mk(S.TERR_V, S.TERR_F, { ...U, ...val({ tNM: tex(T.nm, 2048, 2048), tFM: tex(T.fm, 1536, 1536), tNC: tex(T.nc, 512, 512), tNN: normTex(T.near, 2048, 8), tFN: normTex(T.far, 1536, 64), tSh: shN.texture, tShF: shF.texture, tD: detailTex(), tIce: iceTex(), tP0: lowTex(T.low[0]), tP1: lowTex(T.low[1] || T.low[0]), uP: [0, 1].map(i => { const l = T.low[i]; return l ? new THREE.Vector4(l.x - l.step / 2, l.z - l.step / 2, l.w * l.step, l.h * l.step) : new THREE.Vector4(1e6, 1e6, 1, 1); }), uCap: Array.from({ length: 6 }, () => new THREE.Vector4()), uCloudSh: .4, uDrift: new THREE.Vector4() }) });
   ridgeInit(scene, terr); plumes(mk); wispInit(mk);
   sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), mk(S.SKY_V, S.SKY_F, U, { side: THREE.BackSide, depthWrite: false, depthFunc: THREE.LessEqualDepth })); sky.frustumCulled = false; sky.renderOrder = 1; scene.add(sky);
   clouds = mk(S.QUAD_V, S.CLOUD_F, { ...U, ...val({ tDepth: null, tHist: null, tN: N3, uInv: new THREE.Matrix4(), uPrev: new THREE.Matrix4(), uCam: new V3(), uSeaIn: 4500, uSeaOut: 6350, uBank: 0, uBankY: 7000, uDark: 0, uFrame: 0, uKeep: 0, uSteps: 20 }) }, { depthTest: false, depthWrite: false });

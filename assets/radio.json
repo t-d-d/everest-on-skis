@@ -36,221 +36,221 @@
 ],
 "p_camp1": [
 35.378,
-5.623,
-"Stop, and listen. The way we planned has collapsed. Keep left, tight under Nuptse, on the smooth snow."
+6.846,
+"Stop, and listen. The way we planned has collapsed. Start down the right side, then work across left, to the rock under Nuptse."
 ],
 "p_buttress": [
-41.302,
-4.748,
-"Rock buttress below you. Stay on the snow shelf above it, then come round its right-hand side."
+42.524,
+4.516,
+"Rock wall on your left. Cross the snow shelf at its foot, then drop onto the avalanche slope."
 ],
 "p_bc": [
-46.35,
+47.341,
 2.713,
 "That's it. You're down. You're actually down."
 ],
 "dn": [
-49.363,
+50.354,
 1.206,
 "Straight down the fall line."
 ],
 "dn2": [
-50.868,
+51.859,
 1.986,
 "Take the fall line. Straight down."
 ],
 "r1": [
-53.155,
+54.145,
 1.334,
 "Angle down, skier's right."
 ],
 "r2": [
-54.789,
+55.78,
 1.186,
 "Traverse skier's right."
 ],
 "r3": [
-56.275,
+57.266,
 2.032,
 "Traverse hard right. Hold your height."
 ],
 "l1": [
-58.607,
+59.598,
 1.211,
 "Angle down, skier's left."
 ],
 "l2": [
-60.118,
+61.109,
 1.082,
 "Traverse skier's left."
 ],
 "l3": [
-61.5,
+62.491,
 2.015,
 "Traverse hard left. Hold your height."
 ],
 "up": [
-63.815,
+64.806,
 2.591,
 "You've dropped below the line. Side-step back up."
 ],
 "c9": [
-66.706,
+67.697,
 1.35,
 "Come round to your nine o'clock."
 ],
 "c10": [
-68.356,
+69.346,
 1.074,
 "Head for your ten o'clock."
 ],
 "c11": [
-69.729,
+70.72,
 1.889,
 "A touch left. Eleven o'clock."
 ],
 "c12": [
-71.919,
+72.91,
 0.78,
 "Straight ahead."
 ],
 "c1": [
-72.999,
+73.989,
 1.87,
 "A touch right. One o'clock."
 ],
 "c2": [
-75.168,
+76.159,
 1.057,
 "Head for your two o'clock."
 ],
 "c3": [
-76.525,
+77.516,
 1.35,
 "Come round to your three o'clock."
 ],
 "c6": [
-78.175,
+79.165,
 1.939,
 "It's behind you. Turn around."
 ],
 "d30": [
-80.414,
+81.404,
 0.863,
 "Thirty metres."
 ],
 "d60": [
-81.576,
+82.567,
 0.962,
 "Sixty metres."
 ],
 "d100": [
-82.838,
+83.829,
 1.121,
 "A hundred metres."
 ],
 "d200": [
-84.259,
+85.249,
 1.215,
 "Two hundred metres."
 ],
 "steep": [
-85.774,
+86.764,
 2.461,
 "It steepens below you. Side-slip it."
 ],
 "roll": [
-88.534,
+89.525,
 3.404,
 "Rollover below. You won't see past it. Take it slow."
 ],
 "crev": [
-92.238,
+93.229,
 3.505,
 "Stop! Stop! Stop! Crevasse, right below you."
 ],
 "bridge": [
-96.043,
+97.034,
 3.076,
 "Snow bridge ahead. Cross it square, and don't stop on it."
 ],
 "rock": [
-99.42,
+100.41,
 2.781,
 "Stop! There's rock below you. It doesn't go."
 ],
 "serac": [
-102.5,
+103.491,
 2.262,
 "You're under seracs. Don't hang about."
 ],
 "corn": [
-105.062,
+106.053,
 2.073,
 "You're close to the cornice. Come right."
 ],
 "good1": [
-107.435,
+108.426,
 1.409,
 "Good. Hold that line."
 ],
 "good2": [
-109.144,
+110.134,
 1.614,
 "Nice. Keep it rolling."
 ],
 "good3": [
-111.057,
+112.048,
 1.714,
 "Perfect. That's the line."
 ],
 "off1": [
-113.071,
+114.062,
 1.957,
 "You're off the line. Stop there."
 ],
 "off2": [
-115.329,
+116.32,
 1.461,
 "From here, there's no way through that way."
 ],
 "fast": [
-117.09,
+118.081,
 2.113,
 "Too fast. Bring the speed down."
 ],
 "fog": [
-119.503,
+120.494,
 2.338,
 "I've lost you in the cloud. Go on my voice."
 ],
 "clear": [
-122.141,
+123.132,
 2.214,
 "Cloud's lifting. I can see you again."
 ],
 "ppl": [
-124.655,
+125.646,
 2.545,
 "Climbers ahead of you. Give them plenty of room."
 ],
 "dawa": [
-127.5,
+128.491,
 3.301,
 "Dawa's coming down behind you, on foot. He'll stick to the ridge."
 ],
 "fall": [
-131.101,
+132.092,
 2.045,
 "Are you all right? Talk to me."
 ],
 "rest": [
-133.446,
+134.437,
 2.013,
 "Take a breath. Go when you're ready."
 ],
 "again": [
-135.759,
+136.75,
 1.447,
 "Copy. Say again."
 ]
