@@ -74,6 +74,8 @@ Lower down, `assets/up.png` (0.5 m, the Balcony and the face above the South Col
 
 For the radio, put the Piper voice `northern_english_male` (`.onnx` and `.onnx.json`) in `voice/`, make a `vo/` folder, and run `python tools/say.py`. It needs ffmpeg.
 
+The `.png` height pictures in `assets/` are the masters. The game loads the `.webp` files next to them, which hold the same numbers in about half the space. After changing a `.png`, run `python tools/pack.py`.
+
 ## Test
 
 Needs Node and Playwright. This plays the game flow, then skis from Camp 2 to Base Camp by itself:
@@ -90,6 +92,12 @@ This one checks that the radio is well above the wind and music:
 
 ```bash
 test/run.sh radio.png "$(cat test/radio.txt)"
+```
+
+This one checks that the picture size settles at the right level on fast and slow devices, and recovers after a busy moment:
+
+```bash
+test/run.sh tune.png "$(cat test/tune.txt)"
 ```
 
 This one checks climbing on slopes of each steepness:

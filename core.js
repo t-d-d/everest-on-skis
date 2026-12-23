@@ -11,19 +11,20 @@ async function pixels(url, tick) {
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
   return g.getImageData(0, 0, c.width, c.height).data;
 }
-const toH = d => { const h = new Float32Array(d.length / 4); for (let i = 0; i < h.length; i++) h[i] = (d[i * 4] * 256 + d[i * 4 + 1]) / 7; return h; };
+// the big height grids are stored as the difference from a guess made from the three neighbours before each point (tools/pack.py), which halves the download
+function unpack(d, w, k, o) { const n = d.length / 4, h = new Float32Array(n), a = new Uint16Array(w); let l = 0, c = 0; for (let i = 0; i < n; i++) { const x = i % w, z = d[i * 4] * 256 + d[i * 4 + 1]; if (!x) l = c = 0; const u = a[x]; a[x] = l + u - c + (z & 1 ? -(z + 1) >> 1 : z >> 1); l = a[x]; c = u; h[i] = l / k + o; } return h; }
 
 export async function load(tick) {
   const A = 'assets/';
   const lw = await fetch(A + 'low.json').then(r => r.json()), [ip, nh, fh, nm, fm, nc, rt, rp, rg, wp, wj, fp, fj, ep, ej, ...lp] = await Promise.all([
-    pixels(A + 'ice.png', tick), pixels(A + 'near_h.png', tick), pixels(A + 'far_h.png', tick), pixels(A + 'near_m.webp', tick),
+    pixels(A + 'ice.webp', tick), pixels(A + 'near_h.webp', tick), pixels(A + 'far_h.webp', tick), pixels(A + 'near_m.webp', tick),
     pixels(A + 'far_m.webp', tick), pixels(A + 'near_c.png', tick), fetch(A + 'routes.json').then(r => r.json()),
-    pixels(A + 'ridge.png', tick), fetch(A + 'ridge.json').then(r => r.json()),
-    pixels(A + 'wall.png', tick), fetch(A + 'wall.json').then(r => r.json()),
-    pixels(A + 'face.png', tick), fetch(A + 'face.json').then(r => r.json()),
-    pixels(A + 'east.png', tick), fetch(A + 'east.json').then(r => r.json()), ...lw.map(l => pixels(A + l.f, tick))]);
-  T.ice = new Float32Array(1024 * 1024); for (let i = 0; i < T.ice.length; i++) T.ice[i] = (ip[i * 4] * 256 + ip[i * 4 + 1]) / 100 - 16; // real icefall shapes, measured from film and joined into a sheet that repeats every 768 m
-  T.near = toH(nh); T.far = toH(fh); T.nm = nm; T.fm = fm; T.nc = nc; T.routes = rt;
+    pixels(A + 'ridge.webp', tick), fetch(A + 'ridge.json').then(r => r.json()),
+    pixels(A + 'wall.webp', tick), fetch(A + 'wall.json').then(r => r.json()),
+    pixels(A + 'face.webp', tick), fetch(A + 'face.json').then(r => r.json()),
+    pixels(A + 'east.webp', tick), fetch(A + 'east.json').then(r => r.json()), ...lw.map(l => pixels(A + l.f.replace('.png', '.webp'), tick))]);
+  T.ice = unpack(ip, 1024, 100, -16); // real icefall shapes, measured from film and joined into a sheet that repeats every 768 m
+  T.near = unpack(nh, NEAR.n, 7, 0); T.far = unpack(fh, FAR.n, 7, 0); T.nm = nm; T.fm = fm; T.nc = nc; T.routes = rt;
   const k = rg.w * rg.h; rg.dl = new Float32Array(k); rg.rk = new Uint8Array(k); for (let i = 0; i < k; i++) { rg.dl[i] = (rp[i * 4] * 256 + rp[i * 4 + 1]) / 150 - 200; rg.rk[i] = rp[i * 4 + 2]; } T.ridge = rg;
   { const w = rg.w, n = rg.h, d = rg.dl; rg.cv = new Float32Array(k); for (let j = 6; j < n - 6; j++) for (let i = 6; i < w - 6; i++) { const q = j * w + i; let s = 0; for (const [a, b] of [[3, 0], [-3, 0], [0, 3], [0, -3], [6, 0], [-6, 0], [0, 6], [0, -6]]) s += d[q + b * w + a]; rg.cv[q] = Math.max(-.4, Math.min(.8, (s / 8 - d[q]) * .8)); } } // hollows, which are shaded
   T.low = lw.map((l, i) => { // further down: patches measured from film. Top half of each picture is height and rock, bottom half how far to trust it
@@ -129,13 +130,14 @@ export const bumpAt = (x, z) => 1 + rockAt(x, z) * .8 + iceAt(x, z) * .3 + (carv
 export const WIND = [.8, .6]; // the way the wind blows, x and z
 export const carvedAt = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 8100 ? 0 : bil(T.nc, 512, 32, 2, x, z);
 export function carveInit() { const n = 512; for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k += 4) { const x = (i + .5) * 32 - 8192, z = (j + .5) * 32 - 8192, a = x * WIND[0] + z * WIND[1], b = z * WIND[0] - x * WIND[1]; T.nc[k + 2] = 255 * ss(.40, .62, vn(a / 260 + 9, b / 130) * .65 + vn(a / 95, b / 60 + 4) * .35) * (1 - .8 * T.nc[k] / 255) * (1 - .55 * T.nc[k + 1] / 255); } }
-export function base(x, z) {
+export const base = (x, z) => ground(x, z, lowAt(x, z));
+function ground(x, z, l) {
   const e = 8192 - Math.max(Math.abs(x), Math.abs(z));
   let f = 0, w = ss(40, 700, e);
   if (w < 1) f = cubic(T.far, FAR.n, (x + 49152) / 64 - .5, (z + 49152) / 64 - .5, false);
   if (w > 0) f = f * (1 - w) + w * cubic(T.near, 2048, (x + 8192) / 8 - .5, (z + 8192) / 8 - .5, true);
   if (inR(x, z)) f += ridge(x, z);
-  const l = lowAt(x, z); if (l) f += lowBil(l, l.dl, x, z);
+  if (l) f += lowBil(l, l.dl, x, z);
   return f;
 }
 
@@ -172,10 +174,10 @@ const BS = [[558, 1992], [650, 2290], [790, 2600], [850, 2870], [1010, 3140], [1
 const iceTile = (s, t) => { const u = t / .75, v = s / .75, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, j0 = (j & 1023) << 10, j1 = ((j + 1) & 1023) << 10, i0 = i & 1023, i1 = (i + 1) & 1023, q = T.ice; return (q[j0 + i0] * (1 - a) + q[j0 + i1] * a) * (1 - b) + (q[j1 + i0] * (1 - a) + q[j1 + i1] * a) * b; };
 export const out = { carve: 0, raw: 0 };
 export function height(x, z, q = 0) { // q = quad size of the mesh asking, so far tiles skip fine detail
-  let h = base(x, z); out.carve = out.raw = 0;
+  const l = lowAt(x, z); let h = ground(x, z, l); out.carve = out.raw = 0;
   if (q > 20) return h;
   if (Math.abs(x) < 8000 && Math.abs(z) < 8000) {
-    const own = lowOwn(x, z), r = rockAt(x, z), up = ss(RY[0], RY[1], h), ic0 = iceAt(x, z) * (1 - own), ic = ic0 * (1 - .9 * up), cw = Math.max(cwmAt(x, z), ic0 * up) * (1 - own);
+    const own = l ? lowBil(l, l.own, x, z) / 255 : 0; let r = ridgeRock(x, z); if (r < 0) { r = satRock(x, z); if (l) r = r * (1 - own) + lowBil(l, l.rk, x, z) / 255 * own; } const up = ss(RY[0], RY[1], h), ic0 = iceAt(x, z) * (1 - own), ic = ic0 * (1 - .9 * up), cw = Math.max(cwmAt(x, z), ic0 * up) * (1 - own);
     if (r > .02) h += r * (1 - .75 * own) * ((1 - Math.abs(vn(x / 13, z / 13) * 2 - 1)) * 3.4 + (vn(x / 4.7, z / 4.7) - .5) * 2 + (q < 3 ? (vn(x / 1.7, z / 1.7) - .5) * .9 : 0) - 1.2);
     h += (vn(x / 37, z / 37) - .5) * 1.1 + (vn(x / 11, z / 11) - .5) * .28;
     if (q < 3) h += (vn((x * .8 + z * .6) / 5.5, (x * -.6 + z * .8) / 1.6) - .5) * .09;

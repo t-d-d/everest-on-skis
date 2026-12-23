@@ -1,9 +1,9 @@
 export const COMMON = /* glsl */`
 precision highp float; precision highp sampler3D;
-uniform vec3 uSun; uniform float uTime;
+uniform vec3 uSun,uSunC; uniform float uTime; // uSunC: the sun's colour. Like everything else that is the same all over the picture it is worked out once a frame, in lightC() in main.js
 const float PI=3.14159265;
 float sat(float x){return clamp(x,0.,1.);}
-vec3 sunColor(){ float e=uSun.y; return mix(vec3(1.,.36,.12),mix(vec3(1.,.76,.52),vec3(1.,.95,.88),smoothstep(.10,.42,e)),smoothstep(-.02,.16,e))*4.6*smoothstep(-.06,.12,e); }
+vec3 sunColor(){ return uSunC; }
 vec3 skyColor(vec3 d,float alt){
   float day=smoothstep(-.12,.25,uSun.y), up=max(d.y,0.);
   float thin=sat((alt-3000.)/7000.);
@@ -18,36 +18,38 @@ vec3 skyColor(vec3 d,float alt){
   c+=sunColor()*(.05*pow(sat(mu),24.)+.16*pow(sat(mu),260.));
   return c; }
 vec3 teal(vec3 c,float alt){ return c*mix(vec3(1.),vec3(.62,.84,.70),1.-smoothstep(7300.,8300.,alt)); } // low on the mountain the film's sky and haze are greener than the thin blue up high
-vec3 aerial(vec3 c,vec3 ro,vec3 p){
-  vec3 v=p-ro; float L=length(v); vec3 d=v/L;
+vec3 hazeC(vec3 d,float y){ return teal(skyColor(normalize(vec3(d.x,max(d.y,.0)+.03,d.z)),6000.),y); } // the haze in one direction, the same however far along it
+vec3 air(vec3 c,vec3 ins,vec3 ro,vec3 p){
+  float L=length(p-ro);
   float H=7200., a=(p.y-ro.y)/H; float f=abs(a)<1e-3?1.:(1.-exp(-a))/a;
   float tau=L*exp(-ro.y/H)*f;
   vec3 ext=exp(-tau*vec3(1.1,1.75,3.0)*1.25e-5);
-  vec3 ins=skyColor(normalize(vec3(d.x,max(d.y,.0)+.03,d.z)),6000.); ins=teal(ins,ro.y);
   return c*ext+ins*(1.-ext)*.92; }
+vec3 aerial(vec3 c,vec3 ro,vec3 p){ return air(c,hazeC(normalize(p-ro),ro.y),ro,p); }
 `;
 export const TERR_V = /* glsl */`
 attribute float carve; attribute vec3 rk; varying vec3 vW; varying vec3 vN; varying float vC; varying vec3 vR;
 void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normal; vC=carve; vR=rk; gl_Position=projectionMatrix*viewMatrix*w; }`;
 export const TERR_F = COMMON + /* glsl */`
 varying vec3 vW; varying vec3 vN; varying float vC; varying vec3 vR; // vR: 1 on the measured summit ridge, how rocky it is there, how hollow
-uniform sampler2D tNM,tFM,tNN,tFN,tNC,tSh,tShF,tD,tP0,tP1,tIce; uniform vec4 uP[2]; uniform vec4 uCap[6]; uniform float uCapN,uCloudSh; uniform vec4 uDrift; // how far the three layers of blowing snow have moved, and how much there is
+uniform sampler2D tNM,tFM,tNN,tFN,tNC,tSh,tShF,tD,tP0,tP1,tIce; uniform vec4 uP[2]; uniform vec4 uCap[6]; uniform float uCloudSh; uniform vec3 uZen,uHz; uniform vec4 uDrift; // how far the three layers of blowing snow have moved, and how much there is
 float shadowAt(vec3 p,float e){ vec2 a=(p.xz+8192.)/16384., b=(p.xz+49152.)/98304.;
-  float f=texture2D(tShF,b).r; return e>0.?mix(f,texture2D(tSh,a).r,e):f; }
+  if(e>=1.) return texture2D(tSh,a).r; float f=texture2D(tShF,b).r; return e>0.?mix(f,texture2D(tSh,a).r,e):f; }
 // soft capsule shadow: segment a-b against the ray from p towards the sun
 float cap(vec3 p,vec3 a,vec3 b,float r){ vec3 u=b-a,w=a-p; float A=dot(u,u),B=dot(u,uSun),D=dot(u,w),E=dot(uSun,w),den=A-B*B;
   float s=sat((B*E-D)/max(den,1e-4)); float t=max(0.,dot(a+u*s-p,uSun)); float d=length(a+u*s-p-uSun*t); return smoothstep(r-.03-t*.01,r+.03+t*.05,d); }
+// Every look-up below is skipped where its share of the result is nothing: most of the picture is far ground, which needs a third of them.
 void main(){
   float dist=length(vW-cameraPosition); vec3 V=(cameraPosition-vW)/dist;
   float ed=8192.-max(abs(vW.x),abs(vW.z)), e=smoothstep(40.,700.,ed);
   vec2 un=(vW.xz+8192.)/16384., uf=(vW.xz+49152.)/98304.;
-  vec3 fm=texture2D(tFM,uf).rgb, nm=texture2D(tNM,un).rgb, nc=texture2D(tNC,un).rgb;
+  vec3 fm=vec3(0.),nm=vec3(0.),nc=vec3(0.); vec2 nf=vec2(0.),nn=vec2(0.); if(e<1.){ fm=texture2D(tFM,uf).rgb; nf=texture2D(tFN,uf).rg*2.-1.; } if(e>0.){ nm=texture2D(tNM,un).rgb; nc=texture2D(tNC,un).rgb; nn=texture2D(tNN,un).rg*2.-1.; }
   vec3 m=mix(vec3(fm.r,fm.g,.5),nm,e); m.r=mix(m.r,vR.y,vR.x); m.g=mix(m.g,1.,vR.x); m.b=mix(m.b,.5,vR.x); float veg=fm.b*(1.-e), ice=nc.r*e, cwm=nc.g*e;
-  vec3 tn; vec2 nf=texture2D(tFN,uf).rg*2.-1., nn=texture2D(tNN,un).rg*2.-1.; vec2 nxz=mix(nf,nn,e); tn=vec3(nxz.x,sqrt(max(.02,1.-dot(nxz,nxz))),nxz.y);
+  vec3 tn; vec2 nxz=mix(nf,nn,e); tn=vec3(nxz.x,sqrt(max(.02,1.-dot(nxz,nxz))),nxz.y);
   vec3 N=normalize(mix(normalize(vN),tn,smoothstep(260.,800.,dist)*(1.-vR.x)));
-  vec4 lp=vec4(0.); { vec2 a=(vW.xz-uP[0].xy)/uP[0].zw, b=(vW.xz-uP[1].xy)/uP[1].zw; vec4 pa=texture2D(tP0,a), pb=texture2D(tP1,b); if(all(greaterThan(a,vec2(0.)))&&all(lessThan(a,vec2(1.)))) lp=pa; else if(all(greaterThan(b,vec2(0.)))&&all(lessThan(b,vec2(1.)))) lp=pb; } // measured patches lower down
+  vec4 lp=vec4(0.); { vec2 a=(vW.xz-uP[0].xy)/uP[0].zw, b=(vW.xz-uP[1].xy)/uP[1].zw; if(all(greaterThan(a,vec2(0.)))&&all(lessThan(a,vec2(1.)))) lp=texture2D(tP0,a); else if(all(greaterThan(b,vec2(0.)))&&all(lessThan(b,vec2(1.)))) lp=texture2D(tP1,b); } // measured patches lower down
   float own=lp.g*(1.-vR.x); if(own>.004){ vec2 q=lp.ba*2.-1.; m.r=mix(m.r,lp.r,own); N=normalize(mix(N,vec3(q.x,sqrt(max(.02,1.-dot(q,q))),q.y),own*smoothstep(25.,90.,dist))); }
-  vec4 d1=texture2D(tD,vW.xz/90.), d2=texture2D(tD,vec2(vW.x+vW.z*.7,vW.y*1.7+vW.z*.6)/31.), d3=texture2D(tD,vW.xz/7.3+d1.xy*.15);
+  vec4 d1=vec4(.5),d2=vec4(.5),d3=vec4(.5); if(dist<1600.||m.r>.05||lp.g>0.||ice+cwm>0.){ d1=texture2D(tD,vW.xz/90.); d2=texture2D(tD,vec2(vW.x+vW.z*.7,vW.y*1.7+vW.z*.6)/31.); } if(dist<150.) d3=texture2D(tD,vW.xz/7.3+d1.xy*.15);
   float nearK=1.-smoothstep(20.,150.,dist), midK=1.-smoothstep(150.,1600.,dist);
   // rock / snow split: the satellite mask, broken up by noise and steepness
   float steep=1.-N.y;
@@ -62,8 +64,8 @@ void main(){
     rk+=(r4.g-.5)*.85*smoothstep(.12,.40,m.r)*(1.-smoothstep(900.,3200.,dist)); }
   rk=mix(rk,m.r+(r4.g-.5)*.55+(d3.g-.5)*.25*nearK+(d2.g-.5)*.5*own,max(vR.x,own)); float rock=smoothstep(.44,.56,rk);
   // snow surface
-  vec3 Ns=N; const vec2 W=vec2(.8,.6), P=vec2(-.6,.8); vec2 wp=vec2(dot(vW.xz,W),dot(vW.xz,P)); float cv=nc.b*e; vec4 q1=texture2D(tD,vec2(wp.x/71.+d1.g*.10,wp.y/19.+d1.r*.5)); // bent by a larger pattern, so it never repeats in rows
-  vec2 g=(d3.ba-.5)*.62*nearK*(1.-.5*cv)+(q1.ba-.5)*.52*nearK*(1.-cv)+(d1.ba-.5)*.36*midK; float closeK=1.-smoothstep(5.,32.,dist); vec4 d4=texture2D(tD,vW.xz/1.7+d3.xy*.1), d5=texture2D(tD,vec2(wp.x/9.,wp.y/2.9+d1.r*.7)); g+=((d4.ba-.5)*.34+(d5.ba-.5)*.42)*closeK;
+  vec3 Ns=N; const vec2 W=vec2(.8,.6), P=vec2(-.6,.8); vec2 wp=vec2(dot(vW.xz,W),dot(vW.xz,P)); float cv=nc.b*e; vec4 q1=vec4(.5),d4=vec4(.5),d5=vec4(.5); if(dist<150.||(cv>0.&&dist<420.)) q1=texture2D(tD,vec2(wp.x/71.+d1.g*.10,wp.y/19.+d1.r*.5)); // bent by a larger pattern, so it never repeats in rows
+  vec2 g=(d3.ba-.5)*.62*nearK*(1.-.5*cv)+(q1.ba-.5)*.52*nearK*(1.-cv)+(d1.ba-.5)*.36*midK; float closeK=1.-smoothstep(5.,32.,dist); if(dist<32.) d4=texture2D(tD,vW.xz/1.7+d3.xy*.1); if(dist<32.||(cv>0.&&dist<70.)) d5=texture2D(tD,vec2(wp.x/9.,wp.y/2.9+d1.r*.7)); g+=((d4.ba-.5)*.34+(d5.ba-.5)*.42)*closeK;
   // wind-carved ridges: long, sharp-crested, lying along the wind
   float lee=1.-smoothstep(.12,.42,dot(N.xz,vec2(.8,.6))); cv*=mix(.25,1.,lee); float h1=q1.r+.6*q1.g-.8, h2=d5.r+.6*d5.g-.8, k1=1.-smoothstep(60.,420.,dist), k2=1.-smoothstep(12.,70.,dist);
   g-=cv*(clamp(h1*9.,-1.,1.)*(W*(q1.b-.5)*.8+P*(q1.a-.5)*1.7)*k1+clamp(h2*9.,-1.,1.)*(W*(d5.b-.5)*.5+P*(d5.a-.5)*1.1)*k2); float crest=cv*((1.-smoothstep(0.,.16,abs(h1)))*k1*.6+(1.-smoothstep(0.,.16,abs(h2)))*k2*.4); if(vR.x>.01&&steep<.55){ // the summit ridge as filmed: fine wavy ripples across the wind, patches of them, and a few long cracks
@@ -91,11 +93,11 @@ void main(){
   float ledge=smoothstep(.50,.66,r4.a*.55+r3.a*.30*nearK+r2.a*.35+(N.y-.5)*.45-.02)*midK; rock*=1.-.85*ledge*(1.-veg)*(1.-.8*vR.x); }
   vec3 alb=mix(snow,rc,rock); vec3 Nf=normalize(mix(Ns,Nr,rock));
   float sh=shadowAt(vW,e);
-  if(dist<120.) for(int i=0;i<3;i++){ vec4 a=uCap[i*2],b=uCap[i*2+1]; if(a.w>0.) sh*=cap(vW,a.xyz,b.xyz,a.w); }
+  if(dist<120.&&uCap[0].w>0.){ vec3 cw=uCap[0].xyz-vW; float ct=dot(cw,uSun); if(length(cw-uSun*ct)<3.+.05*abs(ct)) for(int i=0;i<3;i++){ vec4 a=uCap[i*2],b=uCap[i*2+1]; if(a.w>0.) sh*=cap(vW,a.xyz,b.xyz,a.w); } }
   float cs=texture2D(tD,vW.xz/9000.+uTime*.0011).r; sh*=1.-uCloudSh*smoothstep(.45,.7,cs)*.75;
   float ndl=dot(Nf,uSun), geo=smoothstep(-.02,.10,dot(N,uSun)); float dif=mix(sat(ndl*.84+.16),sat(ndl),rock)*geo;
   float hol=vR.z>1.?vR.z-1.:vR.z; sh*=1.-smoothstep(.85,1.05,vR.z); /* above 1: the underside of a cornice, always in its own shade */ float ao=m.g*mix(1.,.35,smoothstep(.05,.8,vC))*(1.-.55*hol)*clamp(1.+1.6*ib.y,.45,1.15); dif*=1.-.50*hol;
-  vec3 zen=skyColor(normalize(vec3(-uSun.x*.4,1.,-uSun.z*.4)),6000.), hz=skyColor(normalize(vec3(uSun.x,.12,uSun.z)),6000.);
+  vec3 zen=uZen, hz=uHz;
   vec3 amb=(mix(hz*.8,zen*1.7+hz*.30,.5+.5*Nf.y))*ao*.95; amb=mix(vec3(dot(amb,vec3(.2126,.7152,.0722))),amb,.78); amb*=1.+.75*dot(Nf.xz-N.xz,normalize(uSun.xz))+.55*max(ice,own)*dot(N.xz,normalize(uSun.xz)); amb+=sunColor()*.045*ao*smoothstep(0.,.4,uSun.y);
   amb*=mix(vec3(1.),vec3(1.18,1.02,.80),rock*(1.-smoothstep(6600.,7800.,vW.y)));
   vec3 col=alb*(sunColor()*dif*sh*.335+amb*mix(.78,.55,smoothstep(.05,.5,uSun.y)));
@@ -104,7 +106,7 @@ void main(){
   sp+=step(.9965,gl)*pow(sat(dot(Ns,hv)),6.)*26.*(1.-smoothstep(6.,26.,dist));
   col+=sunColor()*sp*sh*geo*(1.-rock)*.28*(1.-smoothstep(.1,.5,vC));
   // a faint shimmer of grains running over the snow. It stops where the ground falls away downwind: from there the snow is in the air (WISP_V)
-  if(uDrift.w>0.&&dist<260.&&e>0.){ float wy=wp.y+d1.r*2.6; float s=texture2D(tD,vec2(wp.x/11.-uDrift.x,wy/1.3)).r*.6+texture2D(tD,vec2(wp.x/5.-uDrift.y,wy/.7)).g*.4, gs=smoothstep(.44,.66,texture2D(tD,vec2(wp.x/90.-uDrift.z,wp.y/38.)).r);
+  if(uDrift.w>0.&&dist<260.&&e>0.&&lee>0.){ float wy=wp.y+d1.r*2.6; float s=texture2D(tD,vec2(wp.x/11.-uDrift.x,wy/1.3)).r*.6+texture2D(tD,vec2(wp.x/5.-uDrift.y,wy/.7)).g*.4, gs=smoothstep(.44,.66,texture2D(tD,vec2(wp.x/90.-uDrift.z,wp.y/38.)).r);
     float dr=smoothstep(.52,.80,s)*gs*uDrift.w*(1.-smoothstep(60.,260.,dist))*e*lee*(1.-wall); col=mix(col,sunColor()*sh*.34+amb*1.05,dr*.30); }
   float low=1.-smoothstep(6600.,7800.,vW.y); col*=mix(vec3(1.+.75*low*(1.-sat(dif*sh*2.6))),mix(mix(vec3(.75,.79,.69),vec3(1.05,1.24,.98),low),mix(vec3(.865,.905,.885),vec3(.82,.855,.85),low),sat(dif*sh*mix(1.6,7.,low))),1.-rock); // matched to film: whiter, less glare, shade more grey than blue
   gl_FragColor=vec4(aerial(col,cameraPosition,vW),1.);
@@ -113,7 +115,7 @@ export const SKY_F = COMMON + /* glsl */`
 varying vec3 vD; void main(){ vec3 d=normalize(vD); vec3 c=teal(skyColor(d,cameraPosition.y),cameraPosition.y);
   if(d.y<0.) c=mix(c,skyColor(vec3(d.x,.0,d.z),5000.)*.9,sat(-d.y*6.));
   float mu=dot(d,uSun); c+=sunColor()*smoothstep(.99994,.99998,mu)*14.+sunColor()*.9*exp((mu-1.)*2600.);
-  float night=1.-smoothstep(-.14,.05,uSun.y); vec3 g=floor(d*210.); float s=fract(sin(dot(g,vec3(12.98,78.23,37.71)))*43758.54); c+=step(.9985,s)*night*.7*sat(d.y*3.);
+  float night=1.-smoothstep(-.14,.05,uSun.y); if(night>0.&&d.y>0.){ vec3 g=floor(d*210.); float s=fract(sin(dot(g,vec3(12.98,78.23,37.71)))*43758.54); c+=step(.9985,s)*night*.7*sat(d.y*3.); }
   gl_FragColor=vec4(c,1.); }`;
 export const SKY_V = `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww; }`;
 export const QUAD_V = `varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }`;
@@ -146,41 +148,59 @@ export const WISP_F = /* glsl */`precision highp float; uniform sampler2D tD; un
 void main(){ float y=vQ.y+(texture2D(tD,vec2(vQ.x*.021-uTime*.10,vR)).r-.5)*1.3; float n=texture2D(tD,vec2(vQ.x*.05-uTime*.55,vQ.y*.13+vR*7.)).r*.6+texture2D(tD,vec2(vQ.x*.12-uTime*1.2,vQ.y*.33+vR*3.)).g*.4;
   gl_FragColor=vec4(vL,clamp((1.-smoothstep(.0,.9,abs(y)))*(1.-smoothstep(.75,1.,abs(vQ.y)))*smoothstep(.36,.72,n)*vA,0.,1.)); }`;
 export const CLOUD_F = COMMON + /* glsl */`
-varying vec2 vU; uniform sampler2D tDepth,tHist; uniform sampler3D tN; uniform mat4 uInv,uPrev; uniform vec3 uCam; uniform float uSeaIn,uSeaOut,uBank,uBankY,uDark,uFrame,uNear,uFar,uKeep,uSteps;
+varying vec2 vU; uniform highp sampler2D tDepth,tHist,tDist; uniform sampler3D tN; uniform mat4 uInv,uPrev; uniform vec3 uCam;
+layout(location=0) out vec4 oC; layout(location=1) out vec4 oD; uniform float uSeaIn,uSeaOut,uBank,uBankY,uDark,uFrame,uNear,uFar,uKeep,uSteps; uniform vec3 uAmb;
 vec3 wind(){return vec3(uTime*.0016,0.,uTime*.0007);}
 // the noise is a small block that repeats. Cut through it at an odd angle, and bend it by waves that never fall in step, and no two places look alike
 const mat3 TURN=mat3(.7373,.3419,-.5826,-.2134,.9341,.2782,.6394,-.0838,.7643);
 vec3 bend(vec3 p){ vec2 a=sin(p.zx/vec2(5230.,6710.)+vec2(.7,2.1)), b=sin((p.xz+p.zx*vec2(.62,-.47))/vec2(13900.,11300.)+vec2(4.,1.3)); return p+vec3(a.x*760.+b.x*2300.,(a.x*b.y+b.x)*420.,a.y*690.+b.y*2100.); }
 float seaTop(vec3 p){ float r=length(p.xz-vec2(300.,900.)); return mix(uSeaIn,uSeaOut,smoothstep(3300.,9500.,r))+smoothstep(9000.,20000.,r)*(sin(p.x/8300.+p.z/21100.+1.)*sin(p.z/6900.-p.x/17300.)*230.-60.); }
-float sea(vec3 p){ float T=seaTop(p); vec3 o=bend(p); float n=texture(tN,TURN*(o*vec3(1.,1.5,1.))/6400.+wind()*.6).r; float w=smoothstep(7000.,38000.,length(p.xz-uCam.xz)), h=(T-p.y)/620.+(n-.52)*mix(3.4,1.15,w); if(h<=0.) return 0.;
-  float n2=texture(tN,TURN*o.zxy/1450.+wind()*1.8).r; h-=(1.-n2)*.75*(1.-.75*w); return clamp(h,0.,1.)*smoothstep(T-2300.,T-1300.,p.y); }
-float bank(vec3 p){ float a=1.-abs(p.y-uBankY)/720.; if(a<=0.) return 0.; float n=texture(tN,TURN*p/2300.+wind()*5.).r, n2=texture(tN,TURN*p.zxy/520.+wind()*13.).r; return clamp((n*.72+n2*.28-.5)*3.2+a*.9-1.75+uBank*1.9,0.,1.)*smoothstep(0.,.25,a); }
+float sea(vec3 p){ float T=seaTop(p); if(p.y<=T-2300.) return 0.; vec3 o=bend(p); float n=texture(tN,TURN*(o*vec3(1.,1.5,1.))/6400.+wind()*.6).r; float w=smoothstep(7000.,38000.,length(p.xz-uCam.xz)), h=(T-p.y)/620.+(n-.52)*mix(3.4,1.15,w); if(h<=0.) return 0.;
+  float k=.75*(1.-.75*w); if(h<1.+k) h-=(1.-texture(tN,TURN*o.zxy/1450.+wind()*1.8).r)*k; return clamp(h,0.,1.)*smoothstep(T-2300.,T-1300.,p.y); }
+float bank(vec3 p){ float a=1.-abs(p.y-uBankY)/720.; if(a<=0.) return 0.; float n=texture(tN,TURN*p/2300.+wind()*5.).r, m=(n*.72-.5)*3.2+a*.9-1.75+uBank*1.9; if(m<=-.896) return 0.; if(m<1.) m+=texture(tN,TURN*p.zxy/520.+wind()*13.).r*.896; return clamp(m,0.,1.)*smoothstep(0.,.25,a); }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 void main(){
   float z=texture2D(tDepth,vU).r; vec4 q=uInv*vec4(vU*2.-1.,1.,1.); vec3 far=q.xyz/q.w, rd=normalize(far-uCam);
   vec4 q2=uInv*vec4(vU*2.-1.,z*2.-1.,1.); float tmax=z>=1.?9e4:length(q2.xyz/q2.w-uCam);
   float jit=fract(ign(gl_FragCoord.xy)+uFrame*.61803);
   vec3 acc=vec3(0.); float tr=1.; float mu=dot(rd,uSun); float ph=.55+1.5*pow(sat(mu*.5+.5),6.)+3.*pow(sat(mu),40.);
-  vec3 S=sunColor(), A=skyColor(vec3(0.,1.,0.),4500.)*1.6+skyColor(normalize(vec3(-uSun.x,.1,-uSun.z)),5000.)*.55; float wt=0.,wd=0.;
+  vec3 S=sunColor(), A=uAmb, haze=hazeC(rd,uCam.y); float wt=0.,wd=0.;
   if(uBank>.01){ float t0=0.,t1=min(tmax,5200.); float a=(uBankY-720.-uCam.y)/rd.y,b=(uBankY+720.-uCam.y)/rd.y; t0=max(t0,min(a,b)); t1=min(t1,max(a,b));
     if(t1>t0){ float st=(t1-t0)/uSteps; float pv=t0; for(float i=0.;i<40.;i++){ if(i>=uSteps||tr<.02) break; float f=(i+jit)/uSteps, t=t0+(t1-t0)*f*f; float dt=(t1-t0)*(2.*f)/uSteps; vec3 p=uCam+rd*t; float d=bank(p); if(d>.003){ float l=bank(p+uSun*190.); float lit=exp(-(l*1.6+d*.5)); vec3 c=mix(S*.30*(lit*ph+.10)+A*.62,(S*.06*(lit*ph+.10)+mix(vec3(dot(A,vec3(.3,.59,.11))),A,.5)*vec3(.72,.98,.93)*.17)*(.35+1.5*sat((p.y-uBankY+350.)/900.))*(.55+.9*smoothstep(.35,.7,texture(tN,TURN*p/3100.+.4).r)),uDark); float e=exp(-d*dt*.011); acc+=tr*(1.-e)*c; wt+=tr*(1.-e)*t; wd+=tr*(1.-e); tr*=e; } } } }
   { float lo=uSeaOut-2300.,hi=max(uSeaIn,uSeaOut)+1050.; float a=(lo-uCam.y)/rd.y,b=(hi-uCam.y)/rd.y; float t0=max(0.,min(a,b)),t1=min(tmax,max(a,b)); t1=min(t1,t0+mix(9000.,26000.,sat(t0/20000.)));
-    if(t1>t0&&t0<7.5e4) for(float i=0.;i<48.;i++){ if(i>=uSteps*1.25||tr<.02) break; float f=(i+jit)/(uSteps*1.25); f=f*(.35+.65*f); float t=t0+(t1-t0)*f; vec3 p=uCam+rd*t; float d=sea(p); if(d>.003){ float dt=(t1-t0)/(uSteps*1.25); float l=sea(p+uSun*260.)+sea(p+uSun*700.)*.8; float lit=exp(-l*1.15); float hh=sat((p.y-seaTop(p)+900.)/1500.); vec3 c=S*.27*(lit*ph+.07)*(.55+.45*hh)+A*(.32+.42*hh); c=aerial(c,uCam,p); float e=exp(-d*dt*.0062); acc+=tr*(1.-e)*c; wt+=tr*(1.-e)*t; wd+=tr*(1.-e); tr*=e; } } }
+    if(t1>t0&&t0<7.5e4) for(float i=0.;i<48.;i++){ if(i>=uSteps*1.25||tr<.02) break; float f=(i+jit)/(uSteps*1.25); f=f*(.35+.65*f); float t=t0+(t1-t0)*f; vec3 p=uCam+rd*t; float d=sea(p); if(d>.003){ float dt=(t1-t0)/(uSteps*1.25); float l=sea(p+uSun*260.)+sea(p+uSun*700.)*.8; float lit=exp(-l*1.15); float hh=sat((p.y-seaTop(p)+900.)/1500.); vec3 c=S*.27*(lit*ph+.07)*(.55+.45*hh)+A*(.32+.42*hh); c=air(c,haze,uCam,p); float e=exp(-d*dt*.0062); acc+=tr*(1.-e)*c; wt+=tr*(1.-e)*t; wd+=tr*(1.-e); tr*=e; } } }
   vec4 cur=vec4(acc,1.-tr); float td=wd>.01?wt/wd:min(tmax,2e4);
-  vec4 pp=uPrev*vec4(uCam+rd*td,1.); vec2 pu=pp.xy/pp.w*.5+.5; float k=uKeep; if(pp.w<0.||pu.x<0.||pu.y<0.||pu.x>1.||pu.y>1.) k=0.;
-  gl_FragColor=mix(cur,texture2D(tHist,pu),k); }`;
+  // carry on from the frames before, but only where they looked as far as this one does. Cloud seen past a skier or a snow edge that has just moved away starts afresh,
+  // and evens out quickly: oD keeps how far each spot sees (km) and how many frames it has been building up
+  vec4 pp=uPrev*vec4(uCam+rd*td,1.); vec2 pu=pp.xy/pp.w*.5+.5; float T=min(tmax,3e4)*.001, W=0., n=0.; vec4 old=vec4(0.);
+  if(uKeep>0.&&pp.w>0.){ ivec2 sz=textureSize(tHist,0); vec2 g=pu*vec2(sz)-.5, f=fract(g); ivec2 b=ivec2(floor(g)); float deep=smoothstep(.9,.98,cur.a);
+    for(int i=0;i<4;i++){ ivec2 o=ivec2(i&1,i>>1), c=b+o; if(c.x<0||c.y<0||c.x>=sz.x||c.y>=sz.y) continue; vec2 h=texelFetch(tDist,c,0).rg; float same=1.-smoothstep(.06,.2,abs(h.r-T)/max(min(h.r,T),1e-4)); same=max(same,deep*step(td*.0016,min(h.r,T)));
+      float w=(o.x==1?f.x:1.-f.x)*(o.y==1?f.y:1.-f.y)*same; old+=w*texelFetch(tHist,c,0); n+=w*h.g; W+=w; }
+    if(W>.001){ old/=W; n=n/W*smoothstep(0.,.3,W); } }
+  oC=mix(cur,old,min(uKeep,n/(n+1.))); oD=vec4(T,min(n+1.,20.),0.,1.); }`;
 // bright parts of the frame at quarter size; its mip levels make the glow
 export const GLOW_F = /* glsl */`precision highp float; varying vec2 vU; uniform sampler2D tC,tCl; uniform vec2 uPx; uniform float uExp;
 void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.)*uPx; c+=min(texture2D(tC,vU+o).rgb,vec3(24.)); } vec4 k=texture2D(tCl,vU); c=(c*.25*(1.-k.a)+k.rgb)*uExp;
   float l=max(c.r,max(c.g,c.b)); gl_FragColor=vec4(c*smoothstep(1.05,2.6,l),1.); }`;
-export const FINAL_F = /* glsl */`precision highp float; varying vec2 vU; uniform sampler2D tC,tCl,tG; uniform vec2 uPx,uGPx; uniform vec3 uSunS; uniform float uExp,uFade,uVig,uFrost,uTime,uPop;
-vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
+export const SOFT_F = /* glsl */`precision highp float; varying vec2 vU; uniform sampler2D tG; uniform vec2 uGPx;
 vec3 glow(float l,float w){ vec2 o=uGPx*exp2(l)*.75; return (textureLod(tG,vU+o,l).rgb+textureLod(tG,vU-o,l).rgb+textureLod(tG,vU+vec2(o.x,-o.y),l).rgb+textureLod(tG,vU-vec2(o.x,-o.y),l).rgb)*.25*w; }
-void main(){ vec3 c=texture2D(tC,vU).rgb; vec4 k=texture2D(tCl,vU)*.4+(texture2D(tCl,vU+uPx*vec2(1.,.4))+texture2D(tCl,vU+uPx*vec2(-.4,1.))+texture2D(tCl,vU+uPx*vec2(-1.,-.4))+texture2D(tCl,vU+uPx*vec2(.4,-1.)))*.15;
+void main(){ gl_FragColor=vec4(glow(1.,.20)+glow(2.5,.16)+glow(4.,.13)+glow(5.5,.10),1.); }`;
+export const FINAL_F = /* glsl */`precision highp float; varying vec2 vU; uniform sampler2D tC,tCl,tG; uniform highp sampler2D tDepth,tDist; uniform vec4 uEye; uniform vec2 uPx; uniform vec3 uSunS; uniform float uExp,uFade,uVig,uFrost,uTime,uPop;
+vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
+// the clouds are drawn coarser than the ground: at an edge, take them only from spots that see about as far as this one
+float dist(vec2 u){ vec2 e=(u*2.-1.)*uEye.xy; return min(uEye.z*uEye.w/(uEye.w-texture2D(tDepth,u).r*(uEye.w-uEye.z))*sqrt(1.+dot(e,e)),3e4)*.001; }
+void main(){ vec3 c=texture2D(tC,vU).rgb; float T=dist(vU);
+  vec2 a1=vU+uPx*vec2(1.,.4), a2=vU+uPx*vec2(-.4,1.), a3=vU+uPx*vec2(-1.,-.4), a4=vU+uPx*vec2(.4,-1.); vec4 k, far=abs(vec4(texture2D(tDist,a1).r,texture2D(tDist,a2).r,texture2D(tDist,a3).r,texture2D(tDist,a4).r)-T); float off=max(max(max(far.x,far.y),max(far.z,far.w)),abs(texture2D(tDist,vU).r-T));
+  if(off<T*.1) k=texture2D(tCl,vU)*.4+(texture2D(tCl,a1)+texture2D(tCl,a2)+texture2D(tCl,a3)+texture2D(tCl,a4))*.15;
+  else { // a pixel on an edge is part near thing, part whatever is behind it: find how much of each, and put the cloud only over the part behind
+    vec2 px=1./vec2(textureSize(tDepth,0)), un=vec2(0.), uf=vec2(0.); float Tn=T, Tf=T; for(int i=0;i<4;i++){ vec2 o=vec2(i<2?i*2-1:0,i<2?0:i*2-5)*px; float t=dist(vU+o); if(t<Tn){ Tn=t; un=o; } if(t>Tf){ Tf=t; uf=o; } }
+    ivec2 sz=textureSize(tCl,0)-1; vec2 g=vU/uPx-.5, W=vec2(0.); ivec2 b=ivec2(floor(g+.5)); vec4 kf=vec4(0.); k=vec4(0.); for(int i=0;i<9;i++){ ivec2 q=clamp(b+ivec2(i%3-1,i/3-1),ivec2(0),sz); vec2 o=vec2(q)-g, h=(texelFetch(tDist,q,0).r-vec2(Tn,Tf))/vec2(Tn,Tf), w=exp(-1.1*dot(o,o))/(1e-3+h*h); vec4 z=texelFetch(tCl,q,0); k+=z*w.x; kf+=z*w.y; W+=w; } k/=W.x; kf/=W.y;
+    if(Tf>Tn*1.1){ float near=T-Tn<Tf-T?1.:0.; vec2 on=near>.5&&dist(vU-uf)<Tn*1.1?-uf:un, of=near<.5&&dist(vU-un)>Tf*.9?-un:uf; vec3 cn=texture2D(tC,vU+on).rgb, cf=texture2D(tC,vU+of).rgb, d=cn-cf; float ep=.004*dot(cn+cf,cn+cf)+1e-6, al=clamp((dot(c-cf,d)+near*ep)/(dot(d,d)+ep),0.,1.);
+      vec3 A=cn*(1.-k.a)+k.rgb, B=cf*(1.-kf.a)+kf.rgb; c=max(mix(B,A,al)+(c-mix(cf,cn,al))*(1.-mix(kf.a,k.a,al)),0.); k=vec4(0.); } }
   c=c*(1.-k.a)+k.rgb;
   vec2 q=vU-.5; vec2 asp=vec2(uPx.y/uPx.x,1.);
   if(uSunS.z>0.){ float vis=1.-texture2D(tCl,clamp(uSunS.xy,0.,1.)).a; vec2 s=(vU-uSunS.xy)*asp; float r=length(s); c+=vec3(1.,.82,.6)*uSunS.z*vis*(.10*exp(-r*3.2)+.05*exp(-r*11.)); vec2 gh=(vU-(1.-uSunS.xy)*.8-.1)*asp; c+=vec3(.5,.8,1.)*uSunS.z*vis*.018*smoothstep(.11,.09,length(gh)); }
-  c*=uExp; c+=glow(1.,.20)+glow(2.5,.16)+glow(4.,.13)+glow(5.5,.10);
+  c*=uExp; c+=texture2D(tG,vU).rgb;
   // tone curve partly on brightness alone, so strong colours stay strong as they get bright
   float L=dot(c,vec3(.2126,.7152,.0722)); vec3 byL=c*(aces(vec3(L)).x/max(L,1e-4)); byL=mix(byL,vec3(1.),smoothstep(.85,1.5,max(byL.r,max(byL.g,byL.b)))*.7); c=clamp(mix(aces(c),byL,.45),0.,1.);
   // lift weak colours more than strong ones; sun side a little warm, shadow side a little cool; then contrast

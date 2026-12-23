@@ -6,17 +6,24 @@ const OUT = [[-3, 0], [-2.1, .01], [-1.3, .02], [-.7, .03], [-.2, .03]]; // the 
 // how far out (in overhangs) and how far down (in thicknesses) each point of the curl sits
 const CURL = [[.4, .04], [.7, -.05], [.9, -.2], [1, -.4], [.98, -.58], [.84, -.74], [.62, -.9], [.38, -.98], [.12, -1.15], [-.1, -1.7], [-.45, -2.5]];
 const mesh = (P, w, h, mat, hollow, rock, flip, on) => {
-  const g = new THREE.BufferGeometry(), I = [], n = w * h, rk = new Float32Array(n * 3); for (let i = 0; i < n; i++) { rk[i * 3] = 1; rk[i * 3 + 1] = rock ? rock(i) : 0; rk[i * 3 + 2] = hollow ? hollow(i) : 0; }
-  for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) { const a = j * w + i; if (on && !(on[a] && on[a + 1] && on[a + w] && on[a + w + 1])) continue; if (flip) I.push(a, a + 1, a + w, a + 1, a + w + 1, a + w); else I.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); }
-  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('carve', new THREE.BufferAttribute(new Float32Array(n), 1)); g.setAttribute('rk', new THREE.BufferAttribute(rk, 3)); g.setIndex(I); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; return m;
+  const g = new THREE.BufferGeometry(), n = w * h, rk = new Float32Array(n * 3); for (let i = 0; i < n; i++) { rk[i * 3] = 1; rk[i * 3 + 1] = rock ? rock(i) : 0; rk[i * 3 + 2] = hollow ? hollow(i) : 0; }
+  const quads = (st, i0, i1, j0, j1) => { const I = []; for (let j = j0; j < j1; j += st) for (let i = i0; i < i1; i += st) { const a = j * w + i, u = Math.min(st, w - 1 - i), v = Math.min(st, h - 1 - j) * w; if (on && !(on[a] && on[a + u] && on[a + v] && on[a + u + v])) continue; if (flip) I.push(a, a + u, a + v, a + u, a + u + v, a + v); else I.push(a, a + v, a + u, a + u, a + v, a + u + v); } return I; };
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('carve', new THREE.BufferAttribute(new Float32Array(n), 1)); g.setAttribute('rk', new THREE.BufferAttribute(rk, 3)); g.setIndex(quads(1, 0, w - 1, 0, h - 1)); g.computeVertexNormals();
+  return { g, cut: (cell, tw, th, name, scene, mat) => { for (let j = 0; j < h - 1; j += th) for (let i = 0; i < w - 1; i += tw) piece(g, [1, 2, 4, 8, 16].map(st => [quads(st, i, Math.min(w - 1, i + tw), j, Math.min(h - 1, j + th)), cell * st]), name, scene, mat); } };
 };
+// Each surface is drawn in pieces, so what is out of sight is left out, and every second, fourth... point is enough once the steps between them are finer than the screen can show
+const PIECES = [];
+function piece(g, L, name, scene, mat) {
+  if (!L[0][0].length) return; const p = g.attributes.position, box = new THREE.Box3(), v = new THREE.Vector3(); for (const i of L[0][0]) box.expandByPoint(v.fromBufferAttribute(p, i)); const ball = box.getBoundingSphere(new THREE.Sphere());
+  const lod = L.map(([I, cell]) => { const q = new THREE.BufferGeometry(); q.attributes = g.attributes; q.setIndex(I); q.boundingSphere = ball; return { q, cell, n: I.length }; }), m = new THREE.Mesh(lod[0].q, mat); m.matrixAutoUpdate = false; m.name = name; scene.add(m); PIECES.push({ m, lod, ball });
+}
+function step(eye, px) { let D = 1e9; for (const q of PIECES) D = Math.min(D, q.d = Math.max(0, q.ball.distanceToPoint(eye))); for (const { m, lod, d } of PIECES) { let k = 0; while (k < lod.length - 1 && lod[k + 1].cell * px < d * .5) k++; m.geometry = lod[k].q; m.visible = lod[k].n > 0; m.near = D - 5 + d * 1e-4; } } // all in one go, before the ground beneath them
 const walk = (L, step) => { const o = []; let d = 0, next = 0; for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i], l = Math.hypot(b[0] - a[0], b.at(-1) - a.at(-1)) || 1e-6; while (next <= d + l) { const u = (next - d) / l; o.push(a.map((v, k) => v + (b[k] - v) * u)); next += step; } d += l; } return o; };
 
 export function ridgeInit(scene, terr) {
   const R = T.ridge, mat = new THREE.ShaderMaterial({ vertexShader: terr.vertexShader, fragmentShader: terr.fragmentShader, uniforms: terr.uniforms, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -2 }), h = (x, z) => height(x, z, 1);
   for (const q of T.walls) { // the steep side by the Hillary Step, every .3 m, the face below it, every .6 m, and the east face
-    const m = mesh(q.p, q.w, q.h, mat, i => q.hol[i], i => q.rock[i], q.side > 0, q.on); m.name = q.side < 0 ? 'east' : q.step < .5 ? 'wall' : 'face'; scene.add(m);
+    mesh(q.p, q.w, q.h, mat, i => q.hol[i], i => q.rock[i], q.side > 0, q.on).cut(Math.max(q.step, q.down), 160, 160, q.side < 0 ? 'east' : q.step < .5 ? 'wall' : 'face', scene, mat);
   }
   { // cornices
     const L = walk(R.lip.map(p => [p[0], p[3], p[2]]), .8), n = L.length, w = OUT.length + CURL.length, P = new Float32Array(n * w * 3);
@@ -34,7 +41,7 @@ export function ridgeInit(scene, terr) {
         P[q] = p[0] + nx * a; P[q + 1] = y; P[q + 2] = p[2] + nz * a;
       }
     });
-    const m = mesh(P, w, n, mat, i => { const u = i % w - OUT.length; return u < 3 ? 0 : 1 + Math.min(1, (u - 2) * .14); }); m.name = 'cornice'; scene.add(m);
+    mesh(P, w, n, mat, i => { const u = i % w - OUT.length; return u < 3 ? 0 : 1 + Math.min(1, (u - 2) * .14); }).cut(.8, w, 160, 'cornice', scene, mat);
   }
   { // the trench: boots have broken the snow into a trough with loose lumps along both sides
     const L = walk(R.path, .17), n = L.length, X = [-1.9, -1.45, -1.12, -.88, -.68, -.5, -.33, -.16, 0, .16, .33, .5, .68, .88, 1.12, 1.45, 1.9], w = X.length, P = new Float32Array(n * w * 3);
@@ -49,7 +56,7 @@ export function ridgeInit(scene, terr) {
         P[q] = p[0] + nx * c; P[q + 1] = m > .9 ? g + y * end : Math.max(g + y * end, h(p[0] + nx * c, p[1] + nz * c) + .04); P[q + 2] = p[1] + nz * c;
       });
     });
-    const m = mesh(P, w, n, mat, i => { const x = Math.abs(X[i % w]); return x < .3 ? .16 : x < .45 ? .08 : x < 1.2 ? -.3 : 0; }); m.name = 'trench'; scene.add(m);
+    mesh(P, w, n, mat, i => { const x = Math.abs(X[i % w]); return x < .3 ? .16 : x < .45 ? .08 : x < 1.2 ? -.3 : 0; }).cut(.3, w - 1, 800, 'trench', scene, mat);
     // loose chunks of snow kicked out along both sides
     let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, V = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], F = [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [4, 3, 0], [1, 3, 4], [5, 3, 1], [0, 3, 5]], C = [], K = [], q = new THREE.Vector3(), rot = new THREE.Matrix4(), eu = new THREE.Euler();
     L.forEach((p, i) => {
@@ -62,6 +69,7 @@ export function ridgeInit(scene, terr) {
     });
     const g = new THREE.BufferGeometry(), N = C.length / 3, rk = new Float32Array(N * 3); for (let i = 0; i < N; i++) { rk[i * 3] = 1; rk[i * 3 + 2] = -.35; }
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(C), 3)); g.setAttribute('carve', new THREE.BufferAttribute(new Float32Array(N), 1)); g.setAttribute('rk', new THREE.BufferAttribute(rk, 3)); g.setIndex(K); g.computeVertexNormals(); { const v = g.attributes.normal; for (let i = 0; i < N; i++) { q.set(v.getX(i), v.getY(i) + 1.1, v.getZ(i)).normalize(); v.setXYZ(i, q.x, q.y, q.z); } } // softened: light passes through small lumps of snow
-    const cl = new THREE.Mesh(g, mat); cl.matrixAutoUpdate = false; cl.name = 'chunks'; scene.add(cl);
+    for (let i = 0; i < K.length; i += 24 * 1200) piece(g, [[K.slice(i, i + 24 * 1200), .2], [[], .4]], 'chunks', scene, mat);
   }
+  return step;
 }
