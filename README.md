@@ -34,6 +34,8 @@ On a phone, **Full screen** on the menu or the pause screen hides the browser's 
 
 Each start opens with a short drone shot. Tap or press a key to skip it.
 
+He only stands still with his skis across the hill, or where it is nearly flat. Point them down a slope and he goes.
+
 To climb, turn to face uphill and hold ↑. He walks on gentle ground, side-steps on slopes up to about 40°, and cannot climb anything steeper.
 
 Other climbers are out at the times they would be. In the afternoon a climbing partner follows you down from the summit on foot, two stragglers are heading for Camp 4 and a pair are going down to Camp 3. Nobody is going up that late. The next morning, teams that came up through the icefall in the dark are walking between Camp 1 and Camp 2, and others are on their way down. Give them room.
@@ -47,7 +49,7 @@ Tick **Radio** for directions by voice, **Path on the snow** to have the line ma
 - `ridge.js`: the summit ridge up close: overhanging snow, the footpath, the west face and the fluted east face
 - `skier.js`: skier physics and model
 - `shaders.js`: snow, sky, clouds, shadows
-- `audio.js`, `radio.js`: recorded sounds (see Credits) and synthesised music, crew directions
+- `audio.js`, `radio.js`: recorded sounds (see Credits) and music, crew directions
 - `assets/`: baked terrain, routes and radio clips
 - `tools/`: scripts that make `assets/`
 - `test/`: headless browser checks
@@ -136,6 +138,12 @@ This one takes the sound away in every way a browser is known to, and checks tha
 test/run.sh lost.png "$(cat test/lost.txt)"
 ```
 
+This one checks that he never stands still with his skis pointing down a slope, and that he stays put at every start and after a crash:
+
+```bash
+test/run.sh still.png "$(cat test/still.txt)"
+```
+
 ## What is approximate
 
 Elevation detail is 8 m near the route (images from 2002 to 2016) and 30 m further out. Peaks are nudged to their surveyed heights, and humps below the icefall are eased by up to about 8 m along the line. Crevasses, seracs and small rock detail are invented, and the icefall line is approximate. Do not use this to plan anything real.
@@ -152,6 +160,7 @@ Elevation detail is 8 m near the route (images from 2002 to 2016) and 30 m furth
   - "SKI_WALKING.wav" by [neilraouf](https://freesound.org/s/413198/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
   - "Ice Block - Sliding, Crunching, Scraping.wav" by [Percy Duke](https://freesound.org/s/420634/), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
   - The rest are in the public domain ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). With thanks to Nox_Sound ([554907](https://freesound.org/s/554907/)), Ryding ([94345](https://freesound.org/s/94345/), [94322](https://freesound.org/s/94322/)), Adam_N ([346694](https://freesound.org/s/346694/), [346692](https://freesound.org/s/346692/), [346695](https://freesound.org/s/346695/), [346693](https://freesound.org/s/346693/)), cribbler ([592379](https://freesound.org/s/592379/)), AlanCat ([381645](https://freesound.org/s/381645/), [389303](https://freesound.org/s/389303/)), blaukreuz ([162674](https://freesound.org/s/162674/)), LampEight ([400653](https://freesound.org/s/400653/)), animationIsaac ([160828](https://freesound.org/s/160828/)), qdo ([528732](https://freesound.org/s/528732/)), splodge123 ([249833](https://freesound.org/s/249833/)), XiiiSamples ([382275](https://freesound.org/s/382275/)), adcbicycle ([13842](https://freesound.org/s/13842/)), DBlover ([505999](https://freesound.org/s/505999/)), Kodack ([256862](https://freesound.org/s/256862/)), junkfood2121 ([204347](https://freesound.org/s/204347/)), bastipictures ([243780](https://freesound.org/s/243780/)), JarredGibb ([263905](https://freesound.org/s/263905/)), ecfike ([177214](https://freesound.org/s/177214/)), ZHRØ ([551437](https://freesound.org/s/551437/)), juanj105 ([430716](https://freesound.org/s/430716/)).
+- Music (`assets/music.mp3`): made for this game with a small synthesiser, then recorded note by note. The game picks the notes as it plays.
 - [three.js](https://threejs.org), MIT.
 
 Inspired by Andrzej Bargiel's 2025 ski descent. Not connected with him or Red Bull, and contains no film material.
