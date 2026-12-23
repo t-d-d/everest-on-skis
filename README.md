@@ -100,6 +100,12 @@ This one checks that the picture size settles at the right level on fast and slo
 test/run.sh tune.png "$(cat test/tune.txt)"
 ```
 
+This one checks the same past full size, where a fast phone may go up to one point for each dot of its screen, and must come straight back if frames are late:
+
+```bash
+test/run.sh sharp.png "$(cat test/sharp.txt)"
+```
+
 This one checks climbing on slopes of each steepness:
 
 ```bash
