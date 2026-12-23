@@ -17,7 +17,9 @@ function piece(g, L, name, scene, mat) {
   if (!L[0][0].length) return; const p = g.attributes.position, box = new THREE.Box3(), v = new THREE.Vector3(); for (const i of L[0][0]) box.expandByPoint(v.fromBufferAttribute(p, i)); const ball = box.getBoundingSphere(new THREE.Sphere());
   const lod = L.map(([I, cell]) => { const q = new THREE.BufferGeometry(); q.attributes = g.attributes; q.setIndex(I); q.boundingSphere = ball; return { q, cell, n: I.length }; }), m = new THREE.Mesh(lod[0].q, mat); m.matrixAutoUpdate = false; m.name = name; scene.add(m); PIECES.push({ m, lod, ball });
 }
-function step(eye, px) { let D = 1e9; for (const q of PIECES) D = Math.min(D, q.d = Math.max(0, q.ball.distanceToPoint(eye))); for (const { m, lod, d } of PIECES) { let k = 0; while (k < lod.length - 1 && lod[k + 1].cell * px < d * .5) k++; m.geometry = lod[k].q; m.visible = lod[k].n > 0; m.near = D - 5 + d * 1e-4; } } // all in one go, before the ground beneath them
+function step(eye, px) { let D = 1e9; for (const q of PIECES) D = Math.min(D, q.d = Math.max(0, q.ball.distanceToPoint(eye))); for (const { m, lod, d } of PIECES) { let k = 0; while (k < lod.length - 1 && lod[k + 1].cell * px < d) k++; m.geometry = lod[k].q; m.visible = lod[k].n > 0; m.near = D - 5 + d * 1e-4; } } // all in one go, before the ground beneath them
+// draw every version of every piece once while loading, so none has to be sent to the graphics card in the middle of a run
+step.warm = draw => { for (let k = 0; k < 5; k++) { for (const { m, lod } of PIECES) { m.geometry = lod[Math.min(k, lod.length - 1)].q; m.visible = true; m.frustumCulled = false; } draw(); } for (const { m } of PIECES) m.frustumCulled = true; };
 const walk = (L, step) => { const o = []; let d = 0, next = 0; for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i], l = Math.hypot(b[0] - a[0], b.at(-1) - a.at(-1)) || 1e-6; while (next <= d + l) { const u = (next - d) / l; o.push(a.map((v, k) => v + (b[k] - v) * u)); next += step; } d += l; } return o; };
 
 export function ridgeInit(scene, terr) {

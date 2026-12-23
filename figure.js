@@ -37,8 +37,8 @@ function topSheet() { const t = new THREE.CanvasTexture(canvas(64, 1024, (x, w, 
 
 export function figure(o, scene) {
   const env = skyBall(), bump = cloth(), soft = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .74, bumpMap: bump, bumpScale: 2.2, envMap: env, envMapIntensity: .22 }), hard = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3, envMap: env, envMapIntensity: .55 }), metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .26, metalness: .9, envMap: env, envMapIntensity: 1.1 }), lens = new THREE.MeshStandardMaterial({ color: 0xd9771c, roughness: .06, metalness: .95, envMap: env, envMapIntensity: 1.5 }), sheet = new THREE.MeshStandardMaterial({ map: topSheet(), roughness: .32, envMap: env, envMapIntensity: .4 });
-  o.g = new THREE.Group(); o.fig = new THREE.Group(); o.g.add(o.fig); scene.add(o.g);
-  const add = (geo, m, par = o.fig) => { const q = new THREE.Mesh(geo, m); q.castShadow = q.receiveShadow = true; par.add(q); return q; };
+  o.g = new THREE.Group(); o.fig = new THREE.Group(); o.g.add(o.fig); // the parts themselves are never drawn: see rig()
+  const parts = [], add = (geo, m, par = o.fig) => { const q = new THREE.Mesh(geo, m); par.add(q); parts.push(q); return q; };
 
   // skis, bindings and boots
   const boot = join([[box(.088, .022, .30), BLK, [0, .036, -.02]], [round([[0, .048, GREY], [.03, .056, GREY], [.075, .052, GREY], [.10, .03, GREY], [.112, 0, GREY]], 16), null, [0, .045, -.035], [.86, 1, 2.5]], [round([[0, .062, WHITE], [.08, .067, WHITE], [.17, .069, WHITE], [.17, .074, BLK], [.20, .074, BLK], [.20, .05, BLK]], 18), null, [0, .11, .025], [.95, 1, 1.12], [-.17, 0, 0]], [box(.05, .15, .02), GREY, [0, .20, -.055], [1, 1, 1], [-.20, 0, 0]]]);
@@ -86,4 +86,16 @@ export function figure(o, scene) {
   const half = l => l.slice(0, 2).map(m => halves.get(m.geometry).map(g => { const q = add(g, soft); q.visible = false; return q; })); o.bits = { legs: o.legs.map(half), arms: o.arms.map(half) };
   const pole = join([[rod(.0055, .62, .0075), ORANGE, [0, -.24, 0]], [rod(.0045, .52, .0055), 0xd9dee2, [0, -.79, 0]], [rod(.0085, .03), BLK, [0, -.54, 0]], [rod(.015, .14, .017), BLK, [0, .02, 0]], [rod(.022, .014, .019), BLK, [0, .095, 0]], [ring(.035, .003), GREY, [.012, .05, .02], [.6, 1, 1], [0, .8, 0]], [rod(.042, .008, .034), BLK, [0, -1.0, 0]], ...[0, 1, 2].map(i => [box(.075, .005, .010), GREY, [0, -.995, 0], [1, 1, 1], [0, i * 1.05, 0]]), [new THREE.ConeGeometry(.005, .05, 6), STEEL, [0, -1.07, 0], [1, 1, 1], [Math.PI, 0, 0]]]);
   o.poles = [-1, 1].map(() => { const g = new THREE.Group(); o.fig.add(g); add(pole, hard, g); return g; });
+  rig(o, parts, scene);
+}
+// Thirty-odd parts would be thirty-odd things to draw, and again for his shadow. So the parts only say where everything goes, and what is drawn is one shape for each material, each part of it carried along by its own bone.
+function rig(o, parts, scene) {
+  const bones = parts.map(() => new THREE.Bone()), sk = new THREE.Skeleton(bones, bones.map(() => new M4())), at = o.g.position, ball = new THREE.Sphere(new V3(0, .9, 0), 2.6);
+  const shown = q => { for (; q !== o.g; q = q.parent) if (!q.visible) return false; return true; };
+  sk.update = function () { parts.forEach((q, i) => { const k = i * 16; if (!shown(q)) return this.boneMatrices.fill(0, k, k + 16); /* folded away to nothing */ const e = q.matrixWorld.elements; for (let j = 0; j < 16; j++) this.boneMatrices[k + j] = e[j]; this.boneMatrices[k + 12] -= at.x; this.boneMatrices[k + 13] -= at.y; this.boneMatrices[k + 14] -= at.z; }); if (this.boneTexture) this.boneTexture.needsUpdate = true; }; // places are kept as metres from his feet, as small numbers are the exact ones
+  o.skin = [...new Set(parts.map(q => q.material))].map(mat => {
+    const mine = parts.filter(q => q.material === mat), keys = ['position', 'normal', 'uv', ...mat.vertexColors ? ['color'] : []], A = Object.fromEntries(keys.map(k => [k, []])), I = [], B = []; for (const q of mine) { const g = q.geometry, c = g.attributes.position.count, k0 = B.length / 4, b = parts.indexOf(q); for (const k of keys) for (const v of g.attributes[k].array) A[k].push(v); for (let i = 0; i < c; i++) B.push(b, 0, 0, 0); if (g.index) for (const i of g.index.array) I.push(k0 + i); else for (let i = 0; i < c; i++) I.push(k0 + i); }
+    const g = new THREE.BufferGeometry(); for (const k of keys) g.setAttribute(k, new THREE.Float32BufferAttribute(A[k], k === 'uv' ? 2 : 3)); g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(B, 4)); g.setAttribute('skinWeight', new THREE.Uint8BufferAttribute(B.map((_, i) => i % 4 ? 0 : 255), 4, true)); g.setIndex(I);
+    const m = new THREE.SkinnedMesh(g, mat); m.bindMode = 'detached'; m.bind(sk, new M4()); m.boundingSphere = ball; m.castShadow = m.receiveShadow = true; scene.add(m); return m; });
+  o.show = () => { for (const m of o.skin) { m.visible = o.g.visible; m.position.copy(at); m.frustumCulled = !o.rag; } };
 }
