@@ -150,6 +150,12 @@ This one checks his limbs in a bad fall: they bend at the joints only, and a bro
 test/run.sh legs.png "$(cat test/legs.txt)"
 ```
 
+This one checks his breathing: it comes up as the opening shot closes in, stops in a fall, and comes back afterwards:
+
+```bash
+test/run.sh breath.png "$(cat test/breath.txt)"
+```
+
 ## What is approximate
 
 Elevation detail is 8 m near the route (images from 2002 to 2016) and 30 m further out. Peaks are nudged to their surveyed heights, and humps below the icefall are eased by up to about 8 m along the line. Crevasses, seracs and small rock detail are invented, and the icefall line is approximate. Do not use this to plan anything real.

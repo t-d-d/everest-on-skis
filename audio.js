@@ -24,7 +24,7 @@ export class Sound {
     const an = this.an = c.createAnalyser(); an.fftSize = 2048; this.ad ??= new Float32Array(2048); lim.connect(an); vl.connect(an); this.wc = null; // what really goes out, for watch()
     if (this.nb?.sampleRate !== c.sampleRate) { const len = c.sampleRate * 4, nb = this.nb = c.createBuffer(2, len, c.sampleRate); for (let k = 0; k < 2; k++) { const d = nb.getChannelData(k); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; } }
     this.mus = c.createGain(); this.mus.gain.value = this.music; this.mus.connect(m);
-    this.fx = c.createGain(); this.fx.gain.value = 1; this.fx.connect(m); this.blow = c.createGain(); this.blow.gain.value = 1.3; this.blow.connect(vox); // blows go out beside the radio, so the wind cannot squash them
+    this.fx = c.createGain(); this.fx.gain.value = 1; this.fx.connect(m); this.lungs = c.createGain(); this.lungs.gain.value = this.br = 0; this.brT = c.currentTime; this.lungs.connect(this.fx); this.blow = c.createGain(); this.blow.gain.value = 1.3; this.blow.connect(vox); // blows go out beside the radio, so the wind cannot squash them
     this.nextB = c.currentTime + 1; this.inh = true; this.nextM = c.currentTime + .4; this.ch ??= 0; this.nextP = c.currentTime + 7; this.beds();
   }
   again() { // a new way out to the speaker. The recordings are kept, so it takes a few hundredths of a second
@@ -68,7 +68,7 @@ export class Sound {
     else if (k === 'step') this.play('step', { v: .5 + f * .3, r: rnd(.92, 1.08), to: this.fx });
     else this.play(k, { v: k === 'clack' ? 1.6 : 1.9, r: rnd(.95, 1.05) });
   }
-  update(o) { // {speed, slip, edge, air, rock, alt, exert, cloud, held, reveal, inside, ice, stop}
+  update(o) { // {speed, slip, edge, air, rock, alt, exert, cloud, held, reveal, inside, ice, stop, breath, near}
     if (!this.on || this.c.state !== 'running') return; const c = this.c, t = c.currentTime, set = (p, v, k = .12) => p.setTargetAtTime(v, t, k), gust = o.gust ?? .5 + .5 * Math.sin(t * .23) * Math.sin(t * .37 + 1) + .2 * Math.sin(t * 1.7);
     const hi = sat((o.alt - 6000) / 2600), v = Math.min(1, o.speed / 24), on = o.air || o.held ? 0 : 1, snow = on * (1 - o.rock * .8), sl = on * Math.min(1, Math.abs(o.slip) / 5 + o.edge * .1), B = this.bed;
     if (B) {
@@ -78,9 +78,10 @@ export class Sound {
       if (o.stop && sl > .3 && !this.stopped && o.speed > 3) { this.stopped = true; this.next.dig = t + 1.5; dig('stop', 2.3); } else if (!o.stop) { this.stopped = false; if (sl > .42 && !this.dug && o.speed > 3 && t > (this.next.dig || 0)) { this.next.dig = t + .8; dig('turn', 1.7); } } this.dug = sl > (this.dug ? .25 : .42); // the edges bite
       if (o.speed > 8 && t > (this.next.flap || 0)) { this.next.flap = t + rnd(.10, .34) * (1.5 - gust * .5); this.play('flap', { v: sat((o.speed - 6) / 14) * rnd(.4, 1) * .8, r: rnd(.9, 1.1), to: this.fx }); }
       if (o.ice) { this.next.ice ??= t + rnd(5, 14); if (t > this.next.ice) { this.next.ice = t + rnd(9, 32); this.play('ice', { v: rnd(.9, 2.2), r: rnd(.75, 1.05), pan: rnd(-.8, .8), to: this.fx }); } }
-      // breath: slow up to quick and open-mouthed with height and effort, faint lower down
-      if (t > this.nextB - .1) { const e = Math.min(1, o.exert * .8 + hi * .45), T = Math.max(t + .01, this.nextB), d = lerp(2.9, .95, e ** .8) * rnd(.95, 1.06) * (this.inh ? .47 : .53); this.play(this.inh ? 'bin' : 'bout', { t: T, v: lerp(.18, 1, e) * (o.inside ? 1 : .5) * rnd(.85, 1.1) * 1.2, r: q => Math.max(.88, Math.min(1.16, q / d)) * rnd(.97, 1.04), cut: d * 1.12, to: this.fx }); this.nextB = T + d; this.inh = !this.inh; this.onBreath && !this.inh && this.onBreath(d); }
-      if (hi > .35 && o.exert > .25 && t > (this.next.beat || 0)) { this.next.beat = t + lerp(.82, .60, o.exert); this.play('beat', { v: .9 * o.exert, to: this.fx }); }
+      // breath: slow up to quick and open-mouthed with height and effort, faint lower down. It is held in a fall, and comes back with a breath in
+      const br = o.breath ?? 1; this.br += (br - this.br) * (1 - Math.exp((this.brT - t) / (br < this.br ? .18 : .4))); this.brT = t; set(this.lungs.gain, this.br, .03); if (br < .02) { this.nextB = Math.max(this.nextB, t + .25); this.inh = true; }
+      else if (t > this.nextB - .1) { const e = Math.min(1, o.exert * .8 + hi * .45), T = Math.max(t + .01, this.nextB), d = lerp(2.9, .95, e ** .8) * rnd(.95, 1.06) * (this.inh ? .47 : .53); this.play(this.inh ? 'bin' : 'bout', { t: T, v: lerp(.18, 1, e) * (o.inside ? 1 : .5) * rnd(.85, 1.1) * 1.2, r: q => Math.max(.88, Math.min(1.16, q / d)) * rnd(.97, 1.04), cut: d * 1.12, to: this.lungs }); this.nextB = T + d; this.inh = !this.inh; this.onBreath && !this.inh && this.onBreath(d); }
+      if (hi > .35 && o.exert > .25 && t > (this.next.beat || 0)) { this.next.beat = t + lerp(.82, .60, o.exert); this.play('beat', { v: .9 * o.exert * (o.near ?? 1), to: this.fx }); }
     }
     // score
     if (!this.mi) return;
