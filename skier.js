@@ -103,7 +103,7 @@ export class Skier {
     const x = p.x + f.x * sp * dt, z = p.z + f.z * sp * dt, ax = p.x + f.x * 1.3, az = p.z + f.z * 1.3; height(ax, az, 1); if (out.carve > .3) return no('Crevasse. Find a way round'); if (rockAt(ax, az) > .6 && this.slope > 25) return no('Rock. Find a way round');
     this.stones(dt, sp, n); p.set(x, height(x, z, 1), z); v.copy(f).multiplyScalar(sp); this.speed = sp; this.slip = 0; this.edge = side ? .5 : .2; this.exert = clamp(this.exert + dt * (side ? .045 : .03), 0, 1);
     const a = wrap(down + Math.PI / 2 - this.yaw), b = wrap(down - Math.PI / 2 - this.yaw), t = side ? (Math.abs(this.yo) > .2 ? (this.yo > 0 ? Math.max(a, b) : Math.min(a, b)) : Math.abs(a) < Math.abs(b) ? a : b) : 0; this.yo += (t - this.yo) * Math.min(1, dt * 4); // skis turn across the hill while he still heads up it
-    this.keepSafe(dt); this.poseVars(dt, 0, 0, inp); this.phase += dt * (side ? 2.2 : 3);
+    this.keepSafe(dt); this.poseVars(dt, 0, 0, inp); const foot = q => Math.floor(q * 2 / Math.PI + .5), q0 = this.phase; this.phase += dt * (side ? 2.2 : 3); if (foot(this.phase) !== foot(q0)) this.fx.push(['step', side ? 1 : .6]);
   }
   keepSafe(dt) { this.safeT += dt; if (this.safeT > 3) { this.safeT = 0; const l = this.safe[this.safe.length - 1]; if (this.speed < 14 && this.slope < 46 && this.rock < .4 && !this.air && !this.climb && (!l || Math.hypot(l.x - this.p.x, l.z - this.p.z) > 15)) { this.safe.push({ x: this.p.x, z: this.p.z, yaw: this.yaw, mark: this.mark }); if (this.safe.length > 40) this.safe.splice(1, 1); } } }
   recover() { const k = Math.max(0, this.safe.length - 4), s = this.safe[k]; const keep = this.safe.slice(0, k + 1); this.place(s.x, s.z, s.yaw); this.safe = keep; return s.mark; }

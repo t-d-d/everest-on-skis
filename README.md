@@ -47,7 +47,7 @@ Tick **Radio** for directions by voice, **Path on the snow** to have the line ma
 - `ridge.js`: the summit ridge up close: overhanging snow, the footpath, the west face and the fluted east face
 - `skier.js`: skier physics and model
 - `shaders.js`: snow, sky, clouds, shadows
-- `audio.js`, `radio.js`: synthesised sound and music, crew directions
+- `audio.js`, `radio.js`: recorded sounds (see Credits) and synthesised music, crew directions
 - `assets/`: baked terrain, routes and radio clips
 - `tools/`: scripts that make `assets/`
 - `test/`: headless browser checks
@@ -124,6 +124,18 @@ This one checks what each way of finding the route gives away (`own`, `radio`, `
 test/run.sh own.png "const M='own'; $(cat test/own.txt)"
 ```
 
+This one checks that every sound loads, plays when it should, and at about what loudness:
+
+```bash
+test/run.sh sound.png "$(cat test/sound.txt)"
+```
+
+This one takes the sound away in every way a browser is known to, and checks that it comes back by itself:
+
+```bash
+test/run.sh lost.png "$(cat test/lost.txt)"
+```
+
 ## What is approximate
 
 Elevation detail is 8 m near the route (images from 2002 to 2016) and 30 m further out. Peaks are nudged to their surveyed heights, and humps below the icefall are eased by up to about 8 m along the line. Crevasses, seracs and small rock detail are invented, and the icefall line is approximate. Do not use this to plan anything real.
@@ -135,6 +147,11 @@ Elevation detail is 8 m near the route (images from 2002 to 2016) and 30 m furth
 - Snow and rock: contains modified Copernicus Sentinel data 2025.
 - Climbing route (`assets/routes.json`, `data/route.json`): © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/).
 - Radio voice (`assets/radio.mp3`): made with [Piper](https://github.com/OHF-Voice/piper1-gpl), trained on [OpenSLR 83](https://www.openslr.org/83/), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- Sound effects (`assets/hits.mp3`, `assets/beds.mp3`): recordings from [Freesound](https://freesound.org), cut, layered, filtered and changed in pitch. These need credit:
+  - "Hiihto, sukset, luisteluhiihto / Cross-country skiing, freestyle, fibreglass skis" by [YleArkisto](https://freesound.org/s/251504/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+  - "SKI_WALKING.wav" by [neilraouf](https://freesound.org/s/413198/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+  - "Ice Block - Sliding, Crunching, Scraping.wav" by [Percy Duke](https://freesound.org/s/420634/), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
+  - The rest are in the public domain ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). With thanks to Nox_Sound ([554907](https://freesound.org/s/554907/)), Ryding ([94345](https://freesound.org/s/94345/), [94322](https://freesound.org/s/94322/)), Adam_N ([346694](https://freesound.org/s/346694/), [346692](https://freesound.org/s/346692/), [346695](https://freesound.org/s/346695/), [346693](https://freesound.org/s/346693/)), cribbler ([592379](https://freesound.org/s/592379/)), AlanCat ([381645](https://freesound.org/s/381645/), [389303](https://freesound.org/s/389303/)), blaukreuz ([162674](https://freesound.org/s/162674/)), LampEight ([400653](https://freesound.org/s/400653/)), animationIsaac ([160828](https://freesound.org/s/160828/)), qdo ([528732](https://freesound.org/s/528732/)), splodge123 ([249833](https://freesound.org/s/249833/)), XiiiSamples ([382275](https://freesound.org/s/382275/)), adcbicycle ([13842](https://freesound.org/s/13842/)), DBlover ([505999](https://freesound.org/s/505999/)), Kodack ([256862](https://freesound.org/s/256862/)), junkfood2121 ([204347](https://freesound.org/s/204347/)), bastipictures ([243780](https://freesound.org/s/243780/)), JarredGibb ([263905](https://freesound.org/s/263905/)), ecfike ([177214](https://freesound.org/s/177214/)), ZHRØ ([551437](https://freesound.org/s/551437/)), juanj105 ([430716](https://freesound.org/s/430716/)).
 - [three.js](https://threejs.org), MIT.
 
 Inspired by Andrzej Bargiel's 2025 ski descent. Not connected with him or Red Bull, and contains no film material.
