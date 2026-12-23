@@ -5,9 +5,9 @@ import { T, height, vn, ss } from './core.js';
 const OUT = [[-3, 0], [-2.1, .01], [-1.3, .02], [-.7, .03], [-.2, .03]]; // the part that lies on the snow; the rest hangs in the air
 // how far out (in overhangs) and how far down (in thicknesses) each point of the curl sits
 const CURL = [[.4, .04], [.7, -.05], [.9, -.2], [1, -.4], [.98, -.58], [.84, -.74], [.62, -.9], [.38, -.98], [.12, -1.15], [-.1, -1.7], [-.45, -2.5]];
-const mesh = (P, w, h, mat, hollow) => {
-  const g = new THREE.BufferGeometry(), I = [], n = w * h, rk = new Float32Array(n * 3); for (let i = 0; i < n; i++) { rk[i * 3] = 1; rk[i * 3 + 2] = hollow ? hollow(i) : 0; }
-  for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) { const a = j * w + i; I.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); }
+const mesh = (P, w, h, mat, hollow, rock, flip) => {
+  const g = new THREE.BufferGeometry(), I = [], n = w * h, rk = new Float32Array(n * 3); for (let i = 0; i < n; i++) { rk[i * 3] = 1; rk[i * 3 + 1] = rock ? rock(i) : 0; rk[i * 3 + 2] = hollow ? hollow(i) : 0; }
+  for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) { const a = j * w + i; if (flip) I.push(a, a + 1, a + w, a + 1, a + w + 1, a + w); else I.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); }
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('carve', new THREE.BufferAttribute(new Float32Array(n), 1)); g.setAttribute('rk', new THREE.BufferAttribute(rk, 3)); g.setIndex(I); g.computeVertexNormals();
   const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; return m;
 };
@@ -15,6 +15,9 @@ const walk = (L, step) => { const o = []; let d = 0, next = 0; for (let i = 1; i
 
 export function ridgeInit(scene, terr) {
   const R = T.ridge, mat = new THREE.ShaderMaterial({ vertexShader: terr.vertexShader, fragmentShader: terr.fragmentShader, uniforms: terr.uniforms, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -2 }), h = (x, z) => height(x, z, 1);
+  { // the steep side by the Hillary Step, every .3 m
+    const q = T.wall, m = mesh(q.p, q.w, q.h, mat, i => q.hol[i], i => q.rock[i], 1); m.name = 'wall'; scene.add(m);
+  }
   { // cornices
     const L = walk(R.lip.map(p => [p[0], p[3], p[2]]), .8), n = L.length, w = OUT.length + CURL.length, P = new Float32Array(n * w * 3);
     let Y = [], sl = []; const dir = L.map((p, i) => { const a = L[Math.max(0, i - 3)], b = L[Math.min(n - 1, i + 3)], l = Math.hypot(b[0] - a[0], b[2] - a[2]); return [(b[2] - a[2]) / l, -(b[0] - a[0]) / l]; }); // points east, away from the slope he skis

@@ -1,4 +1,4 @@
-# python tools/ridge.py cloud.npz   (the 3D points measured from drone film; not in this repo, see README)
+# python tools/ridge.py cloud.npz relief.npz   (the 3D points measured from drone film; not in this repo, see README)
 # Detailed summit ridge: a 1 m patch added to the 8 m satellite terrain, plus the line of the cornice edge and of the footpath.
 import json,sys,pathlib,numpy as np
 from PIL import Image
@@ -27,7 +27,7 @@ ss=(1972+8,1151); B=lambda x,z:base(x,z)
 lip=np.array([[1998,B(1998,700),700],[1986,B(1986,725)+1,725],[1973,B(1973,748)+2,748],[1961,B(1961,770)+2,770],[1954,8845.5,787],[1951.5,8848.9,799]]+q+[[2000.5,8747.5,1141],[2001.5,8750,1152],[2004,B(2004,1170)+1.5,1170],[2009,B(2009,1192)+.5,1192],[2013,B(2013,1206),1206]]); path=np.r_[path,[[1997,8748.5,1145],[1998,8748.5,1153],[2000,B(2000,1170),1170],[2005,B(2005,1190),1190]]]
 path=np.r_[[[1949,8848.4,802.5]],path]; lip=rs(lip,2.); lip=rs(sm(lip,1),2.); path=rs(path,1.); path=sm(path,3)
 # swollen heads along the edge, each read off the film: where, how far out, how far up, length towards the north and the south
-HEADS=[(806,.6,.6,5,8),(851,2.8,2.1,4,26),(875,2.,2.6,14,9),(917,2.6,2.3,4,7),(938,1.2,1.,6,6),(966,1.5,1.2,7,7),(995,1.,1.,6,6),(1020,1.1,.7,7,6),(1040,1.8,.9,9,5),(1053,1.,.6,5,4),(1062,1.6,1.1,5,2.5),(1092,.3,.9,2.5,2)]
+HEADS=[(806,.6,.6,5,8),(851,2.8,2.1,4,26),(875,2.,2.6,14,9),(917,2.6,2.3,4,7),(938,1.2,1.,6,6),(966,1.5,1.2,7,7),(995,1.,1.,6,6),(1020,1.1,.7,7,6),(1040,1.8,.55,9,5),(1053,1.,.6,5,4),(1062,1.6,1.1,5,2.5),(1092,.3,.9,2.5,2)]
 z=lip[:,2]; out=np.zeros(len(z)); head=np.zeros(len(z)); near_=sms_(z,1093,1099)*(1-sms_(z,1128,1138)) # near the South Summit the edge runs right beside the path
 for c,o,u,a_,b_ in HEADS: g=np.clip(1-(np.where(z<c,(c-z)/a_,(z-c)/b_))**2,0,1)**.7; out=np.maximum(out,o*g); head=np.maximum(head,u*g)
 wob=(noise1(z/3.7)*.7-.35)*sms_(z,800,815); tg=np.gradient(lip[:,[0,2]],axis=0); tg/=np.linalg.norm(tg,axis=1)[:,None]; lip[:,0]+=tg[:,1]*(out*.6+wob); lip[:,2]-=tg[:,0]*(out*.6+wob)
@@ -69,11 +69,34 @@ pd=np.full(gx.shape,1e9)
 for q in path: pd=np.minimum(pd,np.hypot(gx-q[0],gz-q[2]))
 dl-=.22*np.exp(-(pd/.8)**2)
 r_=np.hypot((gx-1950)*1.1,(gz-800)*.8); dl-=1.7*(1-np.exp(-r_/5))*np.exp(-(r_/19)**2)   # the top is a point, not a dome
-# rock islands seen in the film (map position from the frame), a pinch of rock lower down on the face
-cams=json.load(open(DATA+'cams.json')); c=np.array(cams['s242/014.jpg']); R=c[3:12].reshape(3,3); Q=(D['X']-c[:3])@R.T; uv=np.c_[Q[:,0]/Q[:,2]*c[12]+c[13]/2,Q[:,1]/Q[:,2]*c[12]+c[14]/2]/2; rock=np.zeros(gx.shape); rk=[]
-for (u,v,r) in [(305,378,3.0),(112,372,1.7),(85,362,1.6),(138,488,2.0),(452,402,1.1),(345,450,1.0),(418,448,.9),(362,492,1.5),(60,340,1.0)]:
-    dd=np.hypot(uv[:,0]-u,uv[:,1]-v); m=np.argsort(dd)[:9]; w=np.median(P[m],0); rk.append([*w.round(1),r]); g=np.sqrt((gx-w[0])**2+(bs+dl-w[1])**2*.8+(gz-w[2])**2)/(r*.8)*(.75+.5*noise(gx/1.6,gz/1.6+(bs+dl)/1.6,12)); rock=np.maximum(rock,1-sms(.6,1.5,g)); dl+=.7*r*.35*np.exp(-g**2)
-print('rocks',rk)
+# the west side by the Hillary Step, measured closely (relief.npz): d metres out from a tilted sheet hung from the footpath, every .2 m
+from scipy.ndimage import median_filter as MF,binary_erosion as BE,grey_closing as GC,gaussian_filter1d as G1
+from scipy.interpolate import griddata
+F=np.load(sys.argv[2]); T_=np.radians(50); UP=(np.cos(T_),np.sin(T_)); NO=(-np.sin(T_),np.cos(T_)); st=.2; PAD=60
+z_=F['z'][0]; s_=np.r_[F['s'][0,0]-st*np.arange(PAD,0,-1),F['s'][:,0]]; pad=lambda a,v:np.r_[np.full((PAD,a.shape[1]),v,'f8'),a]
+lum=np.nan_to_num(F['ph'][...,1]); zz,ss_=np.meshgrid(z_,s_); ax,ay=F['ax'],F['ay']; wx=lambda d:ax+ss_*UP[0]+d*NO[0]; wy=lambda d:ay+ss_*UP[1]+d*NO[1]
+HH=lambda x,z:bs_(x,z)+mc(dl,[np.clip(z-Z0,0,H),np.clip(x-X0,0,W)],order=1); bs_=lambda x,z:mc(near,[(z+8192)/8-.5,(x+8192)/8-.5],order=3,prefilter=False)
+ds=np.arange(12,-12.01,-.25); prior=np.full(zz.shape,np.nan)
+for d_ in ds: k=np.isnan(prior)&(wy(d_)<=HH(wx(d_),zz)); prior[k]=d_
+prior=G(np.where(np.isnan(prior),0,prior),4)
+Es=pad(F['D'],0); far_=pad(F['far'],0); L_=pad(lum,0); ok=pad(F['ok'],0)>0
+from scipy.ndimage import distance_transform_edt as edt_
+M_=sms(0,3.5,edt_(ok)*st); base_=G(np.where(ok,Es,far_),30)*0+far_
+# below what the camera saw, the ribs run on and die out
+det=Es-far_; low=np.array([np.argmax(ok[:,i]) if ok[:,i].any() else -1 for i in range(len(z_))]); run=np.zeros(len(z_))
+for i,b in enumerate(low):
+    if b>=0: run[i]=det[b+8:b+26,i].mean()
+run=G1(run,2); below=np.where((low>=0)[None],(np.where(low>=0,low,0)[None]-np.arange(len(s_))[:,None])*st,1e3); ext=run[None]*(1-sms(4,18,below))*(below<900)
+Df=Es*M_+(prior+ext)*(1-M_)
+snow=np.where(ok,L_,235.); g_=G(snow,.8); dark=np.clip((GC(g_,(13,13))-g_-3)/20,0,1)**.8; rockm=np.clip((192-L_)/26,0,1)*ok*(ss_<-2.5); rockm=G(rockm,.5); near_rock=G(rockm,3)>.02
+Df+=-.42*dark*(~near_rock)*M_+rockm*(.30+.011*np.clip(snow-G(snow,3),-35,35))
+side=np.minimum(zz-z_[0],z_[-1]-zz); tuck=1-sms(0,1.6,np.minimum(np.minimum(side,ss_-s_[0]),-.6-ss_)); hol=np.clip((G(Df,5)-Df)*1.6+.55*G(dark*(~near_rock)*M_,.7),-.35,.85)
+# the 1 m ground under his skis follows the same surface
+px,py=wx(Df),wy(Df); k=(ss_<-.8); pts=(px[k][::3],zz[k][::3]); nh=griddata(pts,py[k][::3],(gx,gz)); nr=griddata(pts,rockm[k][::3],(gx,gz)); nw=griddata(pts,(1-tuck)[k][::3],(gx,gz)); k=np.isfinite(nh)&(s<-1.2); dl[k]+=(nh-bs-dl)[k]*np.clip(nw[k],0,1); rock=np.zeros(gx.shape); rock[k]=np.clip(nr[k]*1.3,0,1)
+cut=lambda a:a[::1,::1]; sm3=lambda a:mc(a,np.meshgrid(np.arange(0,(-.4-s_[0])/st,1.5),np.arange(0,len(z_)-1,1.5),indexing='ij'),order=1); o_,r3,h3=sm3(Df-.5*tuck),sm3(rockm),sm3(hol)
+v=np.clip((o_+20)*1500,0,65535).astype(int); im=np.stack([v>>8,v&255,(r3*255).astype(int)],-1); im2=np.stack([((h3+.4)/1.25*255).clip(0,255).astype(int)]*3,-1); Image.fromarray(np.r_[im,im2].astype('u1')).save(GAME+'assets/wall.png',optimize=True)
+json.dump({'w':o_.shape[1],'h':o_.shape[0],'z':float(z_[0]),'s':round(float(s_[0]),2),'step':.3,'x':[round(float(np.interp(i*1.5,np.arange(len(z_)),ax)),2) for i in range(o_.shape[1])],'y':[round(float(np.interp(i*1.5,np.arange(len(z_)),ay)),2) for i in range(o_.shape[1])]},open(GAME+'assets/wall.json','w'),separators=(',',':'))
+print('wall',o_.shape,'measured',ok.mean().round(2),'rock',(rockm>.5).sum()*st*st,'m2; off satellite',np.percentile((Df-prior)[ok],[5,50,95]).round(1))
 own=(1-sms(24,44,np.where(s>0,s,-s)))*ends # where the film decides, not the satellite's rock map
 rock=np.where(own>.5,1+np.round(254*rock),0)
 v=np.clip(np.round((dl+200)*150),0,65535).astype(int); im=np.stack([v>>8,v&255,rock.astype(int)],-1).astype('u1'); Image.fromarray(im).save(GAME+'assets/ridge.png',optimize=True)

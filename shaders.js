@@ -71,7 +71,7 @@ void main(){
   float y=vW.y+(d1.g-.5)*70.; rc=vec3(.165,.15,.14);
   rc=mix(rc,vec3(.30,.27,.24),smoothstep(.55,.75,d1.g)*smoothstep(7900.,7000.,y)*.8);
   rc=mix(rc,vec3(.40,.315,.205),smoothstep(8140.,8230.,y)*(1.-smoothstep(8440.,8530.,y))*.85);
-  rc=mix(rc,vec3(.225,.225,.235),smoothstep(8500.,8600.,y)); if(vR.x>.01) rc=mix(rc,vec3(.225,.212,.195)*(.5+.9*smoothstep(.35,.65,texture2D(tD,vec2(ruv.x/24.+r1.g*.3,vW.y/3.1+r1.r*.8)).g)),vR.x);
+  rc=mix(rc,vec3(.225,.225,.235),smoothstep(8500.,8600.,y)); if(vR.x>.01) rc=mix(rc,vec3(.25,.232,.208)*(.75+.9*smoothstep(.35,.65,texture2D(tD,vec2(ruv.x/24.+r1.g*.3,vW.y/3.1+r1.r*.8)).g)),vR.x);
   rc=mix(rc,vec3(.33,.28,.22),smoothstep(5600.,4600.,y)*.8);
   vec4 r2=mix(texture2D(tD,ruv/vec2(38.,24.)),texture2D(tD,vec2(ruv.x*.83+ruv.y*.55,ruv.y*.83-ruv.x*.55)/vec2(71.,97.)+r1.xy*.12),.55), r3=texture2D(tD,vec2(ruv.x*.77-ruv.y*.64,ruv.y*.77+ruv.x*.64)/6.5+r1.xy*.2); // two turned scales, so the pattern never repeats in rows
   float bed=texture2D(tD,vec2(ruv.x/900.+r1.r*.05,vW.y/95.+r1.r*.35)).g; float crk=mix(.72,smoothstep(.38,.56,r2.g),.35+.65*midK)*mix(1.,.5+.7*smoothstep(.3,.6,r3.g),nearK);

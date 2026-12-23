@@ -15,13 +15,20 @@ const toH = d => { const h = new Float32Array(d.length / 4); for (let i = 0; i <
 
 export async function load(tick) {
   const A = 'assets/';
-  const [nh, fh, nm, fm, nc, rt, rp, rg] = await Promise.all([
+  const [nh, fh, nm, fm, nc, rt, rp, rg, wp, wj] = await Promise.all([
     pixels(A + 'near_h.png', tick), pixels(A + 'far_h.png', tick), pixels(A + 'near_m.webp', tick),
     pixels(A + 'far_m.webp', tick), pixels(A + 'near_c.png', tick), fetch(A + 'routes.json').then(r => r.json()),
-    pixels(A + 'ridge.png', tick), fetch(A + 'ridge.json').then(r => r.json())]);
+    pixels(A + 'ridge.png', tick), fetch(A + 'ridge.json').then(r => r.json()),
+    pixels(A + 'wall.png', tick), fetch(A + 'wall.json').then(r => r.json())]);
   T.near = toH(nh); T.far = toH(fh); T.nm = nm; T.fm = fm; T.nc = nc; T.routes = rt;
   const k = rg.w * rg.h; rg.dl = new Float32Array(k); rg.rk = new Uint8Array(k); for (let i = 0; i < k; i++) { rg.dl[i] = (rp[i * 4] * 256 + rp[i * 4 + 1]) / 150 - 200; rg.rk[i] = rp[i * 4 + 2]; } T.ridge = rg;
   { const w = rg.w, n = rg.h, d = rg.dl; rg.cv = new Float32Array(k); for (let j = 6; j < n - 6; j++) for (let i = 6; i < w - 6; i++) { const q = j * w + i; let s = 0; for (const [a, b] of [[3, 0], [-3, 0], [0, 3], [0, -3], [6, 0], [-6, 0], [0, 6], [0, -6]]) s += d[q + b * w + a]; rg.cv[q] = Math.max(-.4, Math.min(.8, (s / 8 - d[q]) * .8)); } } // hollows, which are shaded
+  wallInit(wp, wj);
+  { // how much the measured rock counts: all of it inside, fading to the satellite's over the last few metres
+    const w = rg.w, n = rg.h, R = 9; let a = Float32Array.from(rg.rk, v => v ? 1 : 0);
+    for (const [st, len, m, os] of [[1, w, n, w], [w, n, w, 1]]) { const b = new Float32Array(a.length); for (let j = 0; j < m; j++) { let s = 0; const g = i => a[j * os + Math.max(0, Math.min(len - 1, i)) * st]; for (let i = -R; i <= R; i++) s += g(i); for (let i = 0; i < len; i++) { b[j * os + i * st] = s / (2 * R + 1); s += g(i + R + 1) - g(i - R); } } a = b; }
+    rg.own = a.map(v => Math.max(0, Math.min(1, v * 2 - 1)));
+  }
   rt.slice(0, 2).forEach((r, ri) => { // along the summit ridge both lines follow the real footpath, he skis just below it
     const P = rg.path, e = P[P.length - 1], at = z => { let i = 1; while (i < P.length - 1 && P[i][1] < z) i++; const a = P[i - 1], b = P[i]; return a[0] + (b[0] - a[0]) * Math.max(0, Math.min(1, (z - a[1]) / (b[1] - a[1] || 1))); }, off = ri ? 0 : -2.6; let last = 0;
     for (const p of r.pts) { if (p[0] < 1900 || p[0] > 2080 || p[1] > 1262) break; if (p[1] <= e[1]) { const x = at(p[1]) + off * (1 + ss(1075, 1095, p[1]) * .9); last = x - p[0]; p[0] = x; } else p[0] += last * (1 - ss(e[1], 1260, p[1])); }
@@ -72,6 +79,18 @@ function bil(d, n, res, ch, x, z) {
 const inR = (x, z) => { const r = T.ridge; return x > r.x && z > r.z && x < r.x + r.w - 1.01 && z < r.z + r.h - 1.01; };
 function ridge(x, z) { const r = T.ridge, fx = x - r.x, fz = z - r.z, i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * r.w + i, l = k + r.w, d = r.dl; return (d[k] * (1 - u) + d[k + 1] * u) * (1 - v) + (d[l] * (1 - u) + d[l + 1] * u) * v; }
 export const ridgeRock = (x, z) => { if (!inR(x, z)) return -1; const r = T.ridge, v = r.rk[Math.round(z - r.z) * r.w + Math.round(x - r.x)]; return v ? (v - 1) / 254 : -1; }; // -1: the satellite's rock map stands
+// the steep side by the Hillary Step has its own finer surface (ridge.js); the ground under it is drawn a little lower so it stays hidden
+function wallInit(px, w) {
+  const n = w.w * w.h, a = 50 * Math.PI / 180, R = T.ridge; w.p = new Float32Array(n * 3); w.rock = new Float32Array(n); w.hol = new Float32Array(n); R.sink = new Float32Array(R.w * R.h);
+  for (let j = 0, k = 0; j < w.h; j++) for (let i = 0; i < w.w; i++, k++) {
+    const d = (px[k * 4] * 256 + px[k * 4 + 1]) / 1500 - 20, s = w.s + j * w.step, x = w.x[i] + s * Math.cos(a) - d * Math.sin(a), y = w.y[i] + s * Math.sin(a) + d * Math.cos(a), z = w.z + i * w.step;
+    w.p[k * 3] = x; w.p[k * 3 + 1] = y; w.p[k * 3 + 2] = z; w.rock[k] = px[k * 4 + 2] / 255; w.hol[k] = px[(k + n) * 4] / 255 * 1.25 - .4;
+    const e = Math.min(i, w.w - 1 - i, j, w.h - 1 - j) * w.step; if (e > 2) { const q = Math.round(z - R.z) * R.w + Math.round(x - R.x); R.sink[q] = Math.max(R.sink[q], Math.min(1, (e - 2) / 5)); }
+  }
+  T.wall = w;
+}
+export const sinkAt = (x, z) => inR(x, z) ? T.ridge.sink[Math.round(z - T.ridge.z) * T.ridge.w + Math.round(x - T.ridge.x)] : 0;
+export const ownAt = (x, z) => T.ridge.own[Math.round(z - T.ridge.z) * T.ridge.w + Math.round(x - T.ridge.x)];
 export const hollowAt = (x, z) => inR(x, z) ? T.ridge.cv[Math.round(z - T.ridge.z) * T.ridge.w + Math.round(x - T.ridge.x)] : 0;
 export const rockAt = (x, z) => { const r = ridgeRock(x, z); return r >= 0 ? r : satRock(x, z); };
 const satRock = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 8100 ? 0 : bil(T.nm, 2048, 8, 0, x, z);

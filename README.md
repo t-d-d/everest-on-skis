@@ -44,7 +44,7 @@ Tick **Radio** for directions by voice, **Path on the snow** to have the line ma
 
 - `main.js`: game loop, cameras, menu, weather
 - `core.js`: terrain height and chunks
-- `ridge.js`: the summit ridge up close: overhanging snow and the footpath
+- `ridge.js`: the summit ridge up close: overhanging snow, the footpath and the west side by the Hillary Step
 - `skier.js`: skier physics and model
 - `shaders.js`: snow, sky, clouds, shadows
 - `audio.js`, `radio.js`: synthesised sound and music, crew directions
@@ -68,7 +68,7 @@ You also need the 8 m elevation tile, which takes a free [NASA Earthdata login](
 
 `data/route.json` is the climbing route already extracted from OpenStreetMap. To extract it again, run `tools/osm.py` then `tools/route.py` before `tools/bake.py`.
 
-The summit ridge (`assets/ridge.png`, `assets/ridge.json`) is a 1 m patch on top of the 8 m satellite terrain, shaped to match drone film of the real ridge. `data/ridge/` has the list of shots used, where the camera was in each frame, and the footpath and edge marked in them. `python tools/ridge.py cloud.npz` rebuilds the patch from those and a cloud of 3D points measured from the film. No film, frames or points are in this repo.
+The summit ridge (`assets/ridge.png`, `assets/ridge.json`) is a 1 m patch on top of the 8 m satellite terrain, shaped to match drone film of the real ridge. `data/ridge/` has the list of shots used, where the camera was in each frame, and the footpath and edge marked in them. `assets/wall.png` and `assets/wall.json` are a closer, 0.3 m surface for the steep west side by the Hillary Step. `python tools/ridge.py cloud.npz relief.npz` rebuilds all of these from those lists, a cloud of 3D points and a close relief of the west side, both measured from the film. No film, frames, points or relief are in this repo.
 
 For the radio, put the Piper voice `northern_english_male` (`.onnx` and `.onnx.json`) in `voice/`, make a `vo/` folder, and run `python tools/say.py`. It needs ffmpeg.
 
