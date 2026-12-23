@@ -1,4 +1,4 @@
-# python tools/ridge.py cloud.npz relief.npz   (the 3D points measured from drone film; not in this repo, see README)
+# python tools/ridge.py cloud.npz relief.npz face.npz   (the 3D points measured from drone film; not in this repo, see README)
 # Detailed summit ridge: a 1 m patch added to the 8 m satellite terrain, plus the line of the cornice edge and of the footpath.
 import json,sys,pathlib,numpy as np
 from PIL import Image
@@ -61,7 +61,7 @@ west=west+np.interp(t/2,np.arange(len(lip)),head)*np.exp(-((s+.6)/2.4)**2)*(s<=0
 fu=t/8.5+noise(t/14,-s/22,6)*1.1+noise(t/5,-s/9,16)*.25; gul=np.abs(np.sin(np.pi*fu)); am=.35+1.1*noise(fu.round(),fu*0+3.5,17) # rounded ribs with sharp gullies between
 fl=((gul**.7-.72)*4.6*am+(np.abs(np.sin(np.pi*(t/3.3+noise(t/6,-s/12,18)*1.3)))-.64)*.7)*sms(3,11,-s)*(1-sms(40,66,-s)); west=west+fl*(.07+1.1*z01)
 # east side: straight down under the cornice, then the grooved face
-e=np.maximum(s,0); W_=np.where(e<4,2.3*e,9.2+1.28*(e-4)); fe=(rid(t/7+noise(t/9,e/30,5),e/70,3)*2.6+rid(t/3.1,e/50,4)*.9-1.7)*sms(3,10,e); east=ly+np.interp(t/2,np.arange(len(lip)),head)*np.exp(-(e/2.1)**2)-W_+fe; k=sms(20,46,e); east=east*(1-k)+np.minimum(bs,east+30)*k
+e=np.maximum(s,0); W_=np.where(e<4,2.3*e,9.2+1.28*(e-4)); fe=.2*(rid(t/7+noise(t/9,e/30,5),e/70,3)*2.6+rid(t/3.1,e/50,4)*.9-1.7)*sms(3,10,e); east=ly+np.interp(t/2,np.arange(len(lip)),head)*np.exp(-(e/2.1)**2)-W_+fe; k=sms(20,46,e); east=east*(1-k)+np.minimum(bs,east+30)*k
 h=np.where(s>0,east,west); dl=h-bs
 edge=np.minimum.reduce([xx,yy,W-xx,H-yy]).astype('f8'); far=1-sms(52,80,abs(s)); ends=sms(692,722,gz)*(1-sms(1172,1200,gz)); dl*=sms(0,10,edge)*far*ends
 # a trough for the footpath
@@ -90,14 +90,42 @@ run=G1(run,2); below=np.where((low>=0)[None],(np.where(low>=0,low,0)[None]-np.ar
 Df=Es*M_+(prior+ext)*(1-M_)
 snow=np.where(ok,L_,235.); g_=G(snow,.8); dark=np.clip((GC(g_,(13,13))-g_-3)/20,0,1)**.8; rockm=np.clip((192-L_)/26,0,1)*ok*(ss_<-2.5); rockm=G(rockm,.5); near_rock=G(rockm,3)>.02
 Df+=-.42*dark*(~near_rock)*M_+rockm*(.30+.011*np.clip(snow-G(snow,3),-35,35))
-side=np.minimum(zz-z_[0],z_[-1]-zz); tuck=1-sms(0,1.6,np.minimum(np.minimum(side,ss_-s_[0]),-.6-ss_)); hol=np.clip((G(Df,5)-Df)*1.6+.55*G(dark*(~near_rock)*M_,.7),-.35,.85)
-# the 1 m ground under his skis follows the same surface
-px,py=wx(Df),wy(Df); k=(ss_<-.8); pts=(px[k][::3],zz[k][::3]); nh=griddata(pts,py[k][::3],(gx,gz)); nr=griddata(pts,rockm[k][::3],(gx,gz)); nw=griddata(pts,(1-tuck)[k][::3],(gx,gz)); k=np.isfinite(nh)&(s<-1.2); dl[k]+=(nh-bs-dl)[k]*np.clip(nw[k],0,1); rock=np.zeros(gx.shape); rock[k]=np.clip(nr[k]*1.3,0,1)
-cut=lambda a:a[::1,::1]; sm3=lambda a:mc(a,np.meshgrid(np.arange(0,(-.4-s_[0])/st,1.5),np.arange(0,len(z_)-1,1.5),indexing='ij'),order=1); o_,r3,h3=sm3(Df-.5*tuck),sm3(rockm),sm3(hol)
-v=np.clip((o_+20)*1500,0,65535).astype(int); im=np.stack([v>>8,v&255,(r3*255).astype(int)],-1); im2=np.stack([((h3+.4)/1.25*255).clip(0,255).astype(int)]*3,-1); Image.fromarray(np.r_[im,im2].astype('u1')).save(GAME+'assets/wall.png',optimize=True)
-json.dump({'w':o_.shape[1],'h':o_.shape[0],'z':float(z_[0]),'s':round(float(s_[0]),2),'step':.3,'x':[round(float(np.interp(i*1.5,np.arange(len(z_)),ax)),2) for i in range(o_.shape[1])],'y':[round(float(np.interp(i*1.5,np.arange(len(z_)),ay)),2) for i in range(o_.shape[1])]},open(GAME+'assets/wall.json','w'),separators=(',',':'))
-print('wall',o_.shape,'measured',ok.mean().round(2),'rock',(rockm>.5).sum()*st*st,'m2; off satellite',np.percentile((Df-prior)[ok],[5,50,95]).round(1))
-own=(1-sms(24,44,np.where(s>0,s,-s)))*ends # where the film decides, not the satellite's rock map
+side=np.minimum(zz-z_[0],z_[-1]-zz); hol=np.clip((G(Df,5)-Df)*1.6+.55*G(dark*(~near_rock)*M_,.7),-.35,.85)
+tuck=1-sms(0,1.6,np.minimum(np.minimum(side,ss_-s_[0]),-.6-ss_))
+# the lower face down past the South Summit (face.npz): the satellite's shape with rocks and ribs off the film. Where both see the same place the close one wins; each dips under the other at the seam.
+K=np.load(sys.argv[3]); fz,fs=K['z'][0],K['s'][:,0]; fst=round(float(fz[1]-fz[0]),3); fok=K['ok']; fin=edt_(np.pad(fok,1))[1:-1,1:-1]*fst
+at=lambda a,z,s,z0,s0,q,o:mc(a.astype('f8'),[(s-s0)/q,(z-z0)/q],order=1,mode='constant',cval=o)
+win=(edt_(ok)-edt_(~ok))*st                              # metres inside (+) or outside (-) what the close shots saw
+w_f=at(win,K['z'],K['s'],z_[0],s_[0],st,-99); f_w=at(fin,zz,ss_,fz[0],fs[0],fst,0)
+give=sms(1.5,3.5,f_w)*sms(.5,2.5,-win); tuck=np.maximum(tuck,give); keepw=~((f_w>4.5)&(win<-3.5))
+fr=G(K['rock'],.45); fl_=np.nan_to_num(K['ph'][...,1]); fade=sms(0,4,fin)*(1-sms(-2.5,.5,w_f)); fd=K['P']+1.7*K['rel']*fade+fade*G(np.clip(fr*1.4,0,1),.8)*(.55+.012*np.clip(fl_-G(fl_,3),-35,35))
+fr=fr*(1-(1-sms(5.5,7.5,-K['s']))*sms(1078,1090,K['z'])); calm=(1-sms(12,20,-K['s']))*sms(1078,1090,K['z']); gd=np.full(K['z'].shape,np.nan) # his line up to the South Summit: the ground stays as it was, only the rocks are drawn on it
+for d_ in np.arange(20,-20.01,-.2): k=np.isnan(gd)&(K['ay']+K['s']*UP[1]+d_*NO[1]<=HH(K['ax']+K['s']*UP[0]+d_*NO[0],K['z'])); gd[k]=d_
+gd=np.where(np.isnan(gd),K['P'],gd); fd=fd+(G(gd,1)+.05-fd)*calm
+ftuck=np.maximum(1-sms(0,2.4,np.minimum(fin,-.6-K['s'])),sms(-.5,2,w_f)); keepf=fok&(w_f<3.5); fh=np.clip((G(fd,4)-fd)*1.3,-.35,.7)
+Df=np.maximum(Df,G(Df,7)-.85); mx=sms(1.5,3.5,f_w)*sms(-3.,.5,-win); Df=Df+(at(fd,zz,ss_,fz[0],fs[0],fst,0)-Df)*mx # the two meet at the same height
+# the 1 m ground under his skis follows the same surfaces
+FX=lambda d:K['ax']+K['s']*UP[0]+d*NO[0]; FY=lambda d:K['ay']+K['s']*UP[1]+d*NO[1]; own2=np.zeros(gx.shape); rock=np.zeros(gx.shape)
+for px,py,pz,ps,r_,tk,ko in ((FX(fd),FY(fd),K['z'],K['s'],fr,ftuck,keepf),(wx(Df),wy(Df),zz,ss_,rockm,tuck,keepw)):
+    k=(ps<-.8)&ko; pts=(px[k][::3],pz[k][::3]); nh,nr,nw=(griddata(pts,a[k][::3],(gx,gz)) for a in (py,r_,1-tk)); far_off=griddata(pts,np.zeros(len(pts[0])),(gx,gz),method='nearest')
+    cnt=np.histogram2d(pz[k]-Z0,px[k]-X0,bins=[np.arange(-.5,H+1.5),np.arange(-.5,W+1.5)])[0]>0; k=np.isfinite(nh)&(s<-1.2)&G(cnt*1.,.8).__gt__(.4); f_=np.clip(nw[k],0,1); dl[k]+=(nh-bs-dl)[k]*f_; rock[k]=rock[k]*(1-f_)+np.clip(nr[k]*1.3,0,1)*f_; own2[k]=np.maximum(own2[k],f_)
+def sheet(name,off,r,ho,keep,z0,s0,q,step,top,ax,ay,down=None,side=1):
+    down=down or step; n=off.shape; I=np.meshgrid(np.arange(0,min(n[0]-1,(top-s0)/q),down/q),np.arange(0,n[1]-1,step/q),indexing='ij'); g=lambda a:mc(a.astype('f8'),I,order=1); o_,r3,h3=g(off),g(r),g(ho); kp=g(keep)>.5; shp=o_.shape
+    v=np.clip((o_+32)*1000,0,65535).astype(int); v[~kp]=int(32000); r3=r3*kp; h3=h3*kp; im=np.stack([v>>8,v&255,(r3*255).clip(0,255).astype(int)],-1); im2=np.stack([((h3+.4)/1.25*255).clip(0,255).astype(int),kp*255,kp*0],-1); Image.fromarray(np.r_[im,im2].astype('u1')).save(GAME+'assets/%s.png'%name,optimize=True)
+    c=lambda a:[round(float(np.interp(i*step/q,np.arange(len(a)),a)),2) for i in range(shp[1])]; json.dump({'w':shp[1],'h':shp[0],'z':float(z0),'s':round(float(s0),2),'step':step,'down':down,'side':side,'x':c(ax),'y':c(ay)},open(GAME+'assets/%s.json'%name,'w'),separators=(',',':')); print(name,shp,'points drawn',kp.sum(),'rock',round(((r3>.5)&kp).sum()*step*down),'m2',os.path.getsize(GAME+'assets/%s.png'%name),'bytes')
+import os
+sheet('wall',Df-.5*tuck,rockm,hol,keepw,z_[0],s_[0],st,.3,-.4,ax,ay); sheet('face',fd-.4*ftuck,fr,fh,keepf,fz[0],fs[0],fst,.6,-.4,K['ax'],K['ay'])
+# the east face: long snow flutes with sharp crests and round gullies, rock coming through between them lower down (character from a 2022 drone film; not measured)
+ez=np.arange(806.,1188.,.5); es=np.arange(-118.,-1.,.5); EZ,ES=np.meshgrid(ez,es); lo_=np.argsort(lip[:,2]); ex_,ey_=(G1(np.interp(ez,lip[lo_,2],lip[lo_,i]),6) for i in (0,1)); EX=lambda d:ex_-ES*UP[0]-d*NO[0]; EY=lambda d:ey_+ES*UP[1]+d*NO[1]
+P_=np.full(EZ.shape,np.nan)
+for d_ in np.arange(40,-60.01,-.5): k=np.isnan(P_)&(EY(d_)<=HH(EX(d_),EZ)); P_[k]=d_
+P_=G(np.nan_to_num(P_),3); dn=-ES; warp=noise(EZ/17,dn/55,41)*2.4+noise(EZ/6,dn/22,42)*.6; fu_=(EZ-.10*dn)/6.2+warp; crest=1-np.abs(np.sin(np.pi*fu_)); amp=.55+1.1*noise(np.round(fu_),dn/45+3.5,43); fine_=1-np.abs(np.sin(np.pi*((EZ-.1*dn)/2.3+warp*2.1)))
+lump=np.clip(noise(EZ/5,dn/7,44)-.66,0,1)*4*sms(8,20,dn)
+es_=sms(0,14,EZ-ez[0])*sms(0,14,ez[-1]-EZ)*sms(1.5,9,dn)*(1-sms(100,116,dn)); FL=(crest**1.15*2.5*amp-.8+.45*fine_*(.4+crest)+lump*crest)*es_; FL=np.where(FL>0,FL*sms(5,16,dn),FL) # nothing may stick up above the edge
+msk=np.array(Image.open(GAME+'assets/near_m.webp').convert('RGB'))[...,0]/255.; sr=mc(msk,[(EZ+8192)/8-.5,(EX(P_)+8192)/8-.5],order=1); er=np.clip((G(sr,3)*1.25+sms(22,60,dn)*.22-.8*crest*amp-.58+(noise(EZ/9,dn/13,45)-.5)*1.7+(noise(EZ/1.6,dn/3,46)-.5)*.75)*2.2,0,1)*sms(12,26,dn); er=er*es_+sr*(1-es_)*sms(12,26,dn); ed=P_+FL-.25*er; eh=np.clip((.42-crest)*.75,-.3,.45)*es_
+px,py=EX(ed),EY(ed); k=np.ones(EZ.shape,bool); pts=(px[k][::2],EZ[k][::2]); nh,nr,nw=(griddata(pts,a_[k][::2],(gx,gz)) for a_ in (py,er,es_)); k=np.isfinite(nh)&(s>1.5)&(edge>8); dl[k]+=(nh-bs-dl)[k]*nw[k]; rock[k]=nr[k]; own2[k]=np.maximum(own2[k],(nw[k]>.5)*1.)
+sheet('east',ed-.5*(1-es_),er,eh,np.ones(EZ.shape),ez[0],es[0],.5,.75,-1.5,ex_,ey_,2.,-1)
+own=np.maximum((1-sms(24,44,np.where(s>0,s,-s)))*ends,own2) # where the film decides, not the satellite's rock map
 rock=np.where(own>.5,1+np.round(254*rock),0)
 v=np.clip(np.round((dl+200)*150),0,65535).astype(int); im=np.stack([v>>8,v&255,rock.astype(int)],-1).astype('u1'); Image.fromarray(im).save(GAME+'assets/ridge.png',optimize=True)
 over=.6+out*1.1+1.*noise(np.arange(len(lip))/4.,np.full(len(lip),3.),8)**1.5+.7*noise(np.arange(len(lip))/11.,np.full(len(lip),7.),9); 
