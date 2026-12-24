@@ -37,7 +37,8 @@ layout(location=0) in vec2 aXZ; layout(location=1) in float aY; layout(location=
 void main(){ vW=vec3(aAt.x+aXZ.x*aAt.z,aY,aAt.y+aXZ.y*aAt.z); vN=vec3(aN.x,sqrt(max(0.,1.-dot(aN,aN))),aN.y); vC=aE.x; vR=aE.yzw; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`;
 export const TERR_F = COMMON + /* glsl */`
 varying vec3 vW; varying vec3 vN; varying float vC; varying vec3 vR; // vR: 1 on the measured summit ridge, how rocky it is there, how hollow
-uniform mediump sampler2D tNM,tFM,tNN,tFN,tNC,tSh,tShF,tD,tP0,tP1,tIce; uniform vec4 uP[2]; uniform vec4 uCap[6]; uniform float uCloudSh; uniform vec3 uZen,uHz; uniform vec4 uLamp; uniform vec3 uLampD; uniform vec4 uDrift; // how far the three layers of blowing snow have moved, and how much there is
+uniform mediump sampler2D tNM,tFM,tNN,tFN,tNC,tSh,tShF,tD,tP0,tP1,tIce; uniform vec4 uP[2]; uniform vec4 uCap[6]; uniform float uCloudSh; uniform vec3 uZen,uHz; uniform vec4 uLamp; uniform vec3 uLampD; uniform vec4 uDrift; // blowing snow: how far it has run (m), how hard the gust blows, -, how much there is
+#define SPOT(i) fract(vec2(.7548777,.5698403)*(i)+vec2(.13,.71))
 float shadowAt(vec3 p,float e){ vec2 a=(p.xz+8192.)/16384., b=(p.xz+49152.)/98304.;
   if(e>=1.) return texture2D(tSh,a).r; float f=texture2D(tShF,b).r; return e>0.?mix(f,texture2D(tSh,a).r,e):f; }
 // soft capsule shadow: segment a-b against the ray from p towards the sun
@@ -116,9 +117,14 @@ void main(){
   vec3 hv=normalize(V+uSun); float sp=pow(sat(dot(Ns,hv)),60.)*mix(.42,.05,smoothstep(0.,.6,sf))*(1.-sl); if(sl>0.){ float h1=pow(sat(dot(Ns,hv)),70.), h2=h1*h1; sp+=sl*(h2*h2*h2*mix(5.,9.,old)+h1*mix(.9,.7,old)); mediump float fr=1.-sat(dot(Ns,V)); fr*=fr; fr*=fr; col=mix(col,mix(hz,zen,sat(reflect(-V,Ns).y*2.2))*mix(.75,1.,sh),sl*(1.-rock)*(.04+.5*fr)); } /* the wind polishes firm snow, soft snow is dull */ vec2 gc=floor(vW.xz*38.); float gl=(1.-sl)*fract(sin(dot(gc,vec2(12.9898,78.233)))*43758.5453);
   sp+=step(.9965,gl)*pow(sat(dot(Ns,hv)),6.)*26.*(1.-smoothstep(6.,26.,dist));
   col+=sunColor()*sp*sh*geo*(1.-rock)*.28*(1.-smoothstep(.1,.5,vC));
-  // a faint shimmer of grains running over the snow. It stops where the ground falls away downwind: from there the snow is in the air (WISP_V)
-  if(uDrift.w>0.&&dist<260.&&e>0.&&lee>0.){ float wy=wp.y+d1.r*2.6; float s=texture2D(tD,vec2(wp.x/11.-uDrift.x,wy/1.3)).r*.6+texture2D(tD,vec2(wp.x/5.-uDrift.y,wy/.7)).g*.4, gs=smoothstep(.44,.66,texture2D(tD,vec2(wp.x/90.-uDrift.z,wp.y/38.)).r);
-    mediump float dr=smoothstep(.52,.80,s)*gs*uDrift.w*(1.-smoothstep(60.,260.,dist))*e*lee*(1.-wall); col=mix(col,sunColor()*sh*.34+amb*1.05,dr*.30); }
+  // wisps of grains running over the snow. They stop where the ground falls away downwind: from there the snow is in the air (WISP_V).
+  // The noise is one small tile, so nothing may show it twice. Gusts are two patterns that never line up, and move at different speeds. Inside a gust the ground
+  // is cut into strips of uneven shape, and each strip reads the tile from a place of its own (SPOT); each fades out where the next one takes over
+  if(uDrift.w>0.&&dist<260.&&e>0.&&lee>0.&&N.y>.5){ float run=uDrift.x; vec4 m1=texture2DLodEXT(tD,vec2((wp.x-run*.83)/149.+wp.y*.0041,wp.y/67.-run*.0009),3.), m2=texture2DLodEXT(tD,vec2((wp.x-run*.61)/97.-wp.y*.0067,wp.y/41.+run*.0013+.37),3.); // read soft, so the streamers bend and don't crinkle
+    mediump float gs=smoothstep(.0,.17,m1.r*.55+m2.r*.45-.578+uDrift.y*.12)*(1.-smoothstep(60.,260.,dist))*e*lee*(1.-wall)*smoothstep(.5,.72,N.y)*(1.-.9*rock);
+    if(gs>.004){ vec2 q=vec2(wp.x-run,wp.y+(m1.g-.5)*1.3+(m2.r-.5)*4.4); float k=q.y/7.3+q.x/83.+m2.g*2.6+m1.r*3., t=fract(k), u=1.-abs(2.*t-1.), w=1.-u; vec2 p=vec2(q.x/97.+q.y*.021,q.y/6.3);
+      float s=((texture2D(tD,p+SPOT(floor(k))).g-.5)*u+(texture2D(tD,p*vec2(1.13,.91)+SPOT(floor(k+.5)+.5)).g-.5)*w)/sqrt(u*u+w*w)+(texture2D(tD,vec2((wp.x-run*1.31)/29.-q.y*.043,q.y/2.9+m1.r*2.)).g-.5)*.5;
+      mediump float dr=smoothstep(.05,.36,s)*gs*uDrift.w; col=mix(col,sunColor()*sh*.34+amb*1.05,dr*.36); } }
   mediump float low=1.-smoothstep(6600.,7800.,vW.y); col*=mix(vec3(1.+.75*low*(1.-sat(dif*sh*2.6))),mix(mix(vec3(.75,.79,.69),vec3(1.05,1.24,.98),low),mix(vec3(.865,.905,.885),vec3(.82,.855,.85),low),sat(dif*sh*mix(1.6,7.,low))),1.-rock); // matched to film: whiter, less glare, shade more grey than blue
   if(uLamp.w>0.){ vec3 l=vW-uLamp.xyz; float d2=dot(l,l); l*=inversesqrt(d2); float c=dot(l,uLampD); col+=alb*vec3(1.,.90,.74)*uLamp.w*(.35+.65*sat(-dot(Nf,l)*1.6))*(smoothstep(.80,.985,c)/(1.+d2*.0035)+.35*smoothstep(.1,.9,c)/(1.+d2*.05)); } // his headlamp, after dark
   gl_FragColor=vec4(aerial(col,cameraPosition,vW),1.);
@@ -141,11 +147,11 @@ void main(){ vec2 p=vU*uSize; float h=H(p)+uRes*.35; vec2 d=normalize(uSun.xz); 
 // Snow torn off the high ridges: soft puffs that start at the crest and stream away downwind.
 export const PLUME_V = COMMON + /* glsl */`
 attribute vec4 aO; attribute vec3 aS; uniform float uBlow; varying vec2 vQ; varying float vA,vR; varying vec3 vL,vE;
-void main(){ const vec3 W=vec3(.8,0.,.6); float age=fract(aO.w+uTime/(9.+9.*fract(aO.w*7.3))), sd=fract(aO.w*41.7);
+void main(){ const vec3 W=vec3(.8,0.,.6); float turn=aO.w+uTime/(9.+9.*fract(aO.w*7.3)), age=fract(turn), go=floor(turn), sd=fract(aO.w*41.7+go*.6180340), big=fract(aO.w*17.3+go*.7548777); // each puff leaves from a new place, with a new shape, every time
   vec3 p=aO.xyz+W*aS.x*(age*.75+age*age*.25)+vec3(0.,aS.y*(.10+.42*age)-aS.x*.20*age*age,0.)+vec3(-.6,0.,.8)*(sd-.5)*aS.y*age*1.1;
   float sz=aS.y*(.28+.72*sqrt(age))*.5; vec4 v=viewMatrix*vec4(p,1.); vec2 w=(viewMatrix*vec4(W,0.)).xy; float l=length(w); vec2 ax=l>.05?w/l:vec2(1.,0.);
-  vQ=position.xy; vR=aO.w; v.xy+=(ax*position.x*(1.+1.5*l)+vec2(-ax.y,ax.x)*position.y)*sz; float d=length(v.xyz);
-  vA=smoothstep(0.,.16,age)*pow(1.-age,1.15)*aS.z*uBlow*smoothstep(150.,1100.,d);
+  vQ=position.xy; vR=fract(aO.w*3.1+go*.5698403); sz*=.75+.5*big; v.xy+=(ax*position.x*(1.+1.5*l)+vec2(-ax.y,ax.x)*position.y)*sz; float d=length(v.xyz);
+  vA=smoothstep(0.,.16,age)*pow(1.-age,1.15)*aS.z*(.6+.8*fract(big*7.7))*uBlow*smoothstep(150.,1100.,d);
   vec3 dir=normalize(p-cameraPosition); float mu=sat(dot(dir,uSun)); vec3 c=sunColor()*(.24+.5*pow(mu,5.)+.6*pow(mu,40.))+skyColor(vec3(0.,1.,0.),6000.)*.9+skyColor(normalize(vec3(-uSun.x,.1,-uSun.z)),6000.)*.35; vL=aerial(c,cameraPosition,p);
   gl_Position=vA<.004?vec4(2.,2.,2.,1.):projectionMatrix*v; }`;
 export const PLUME_F = /* glsl */`precision highp float; uniform sampler2D tD; uniform float uTime; varying vec2 vQ; varying float vA,vR; varying vec3 vL;
@@ -157,7 +163,7 @@ void main(){ vec4 v=viewMatrix*vec4(position,1.); vec3 t=(viewMatrix*vec4(aT,0.)
   vQ=vec2(aA.x,aA.y); vR=aB.y; vA=aB.z*smoothstep(3.,9.,d)*(1.-smoothstep(70.,130.,d)); vec3 dir=normalize(position-cameraPosition); float mu=sat(dot(dir,uSun));
   vL=sunColor()*(.27+.45*pow(mu,6.))*uShade+skyColor(vec3(0.,1.,0.),6000.)*.9+skyColor(normalize(vec3(-uSun.x,.1,-uSun.z)),6000.)*.3; vL=mix(vec3(dot(vL,vec3(.25,.6,.15)))*vec3(1.22,1.2,1.3),vL,.35+.65*uShade); gl_Position=projectionMatrix*v; }`;
 export const WISP_F = /* glsl */`precision highp float; uniform sampler2D tD; uniform float uTime; varying vec2 vQ; varying float vA,vR; varying vec3 vL;
-void main(){ float y=vQ.y+(texture2D(tD,vec2(vQ.x*.021-uTime*.10,vR)).r-.5)*1.3; float n=texture2D(tD,vec2(vQ.x*.05-uTime*.55,vQ.y*.13+vR*7.)).r*.6+texture2D(tD,vec2(vQ.x*.12-uTime*1.2,vQ.y*.33+vR*3.)).g*.4;
+void main(){ float y=vQ.y+(texture2D(tD,vec2(vQ.x*.013-uTime*.07+vR*31.,vR*7.+uTime*.019)).r-.5)*1.3; float n=texture2D(tD,vec2(vQ.x*.021-uTime*.23+vR*17.,vQ.y*.06+vR*7.+uTime*.031)).r*.6+texture2D(tD,vec2(vQ.x*.041-uTime*.49+vR*43.,vQ.y*.12+vR*3.-uTime*.047)).g*.4; // slides sideways through the noise as it runs, so its shape keeps changing
   gl_FragColor=vec4(vL,clamp((1.-smoothstep(.0,.9,abs(y)))*(1.-smoothstep(.75,1.,abs(vQ.y)))*smoothstep(.36,.72,n)*vA,0.,1.)); }`;
 export const CLOUD_F = COMMON + /* glsl */`
 varying vec2 vU; uniform highp sampler2D tDepth,tHist,tDist; uniform sampler3D tN; uniform mat4 uInv,uPrev; uniform vec3 uCam;
