@@ -1,7 +1,7 @@
 // his head points where the player looks: skiing, stopping, sitting down, looking left, right and up while seated, getting up and setting off. In degrees from straight down the hill
 const V=g.skier.p.constructor,s=g.skier,L=[],D=57.3,Wr=a=>Math.atan2(Math.sin(a),Math.cos(a))*D;let bad=0;g.tilt.step=()=>{};
 const dirOf=o=>{const d=new V(0,0,-1).transformDirection(o.matrixWorld);return [Math.atan2(d.x,-d.z),Math.asin(d.y)*D]};
-for(const [at,side,cam,SPIN] of [[1900,1.45,1],[1900,-1.45,0],[3300,1.45,1],[3300,-1.45,3],[1900,1.45,1,1]]){go(at,false,cam,0);g.scale=.1;g.resize();s.yaw=Math.atan2(s.n.x,-s.n.z)+side;s.fresh=false;s.held=true;
+for(const [at,side,cam,SPIN] of [[1900,1.45,1],[1900,-1.45,0],[3300,1.45,1],[3300,-1.45,0],[1900,1.45,1,1]]){go(at,false,cam,0);g.scale=.1;g.resize();s.yaw=Math.atan2(s.n.x,-s.n.z)+side;s.fresh=false;s.held=true;
  let p=null,pb=null,chest=0,rate=0,when=0,off=0,offAt='',neck=0,sat=0,seat=[],row=[];
  for(let i=0;i<15*30;i++){const t=i/30;g.busy=false;for(const q in g.K)g.K[q]=0;if(t<2)g.K.arrowup=1;else if(t<3)g.K[' ']=1;else if(t>10&&t<14){g.K.arrowup=1;const over=Wr(s.yaw-Math.atan2(s.n.x,-s.n.z))*side<-(SPIN?900:60);if(!s.held&&!over)g.K[side>0?'arrowleft':'arrowright']=1;}
   const e=(a,b)=>Math.max(0,Math.min(1,(t-a)/.3,(b-t)/.3));g.tilt.x=e(5.5,6.7)-e(7,8.2);g.tilt.y=-.6*e(8.5,9.5);const want=g.tilt.x;

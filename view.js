@@ -43,3 +43,23 @@ export class Tilt {
     this.x += (one(off(0), HEAD.x) - this.x) * e; this.y += (one(y, y < 0 ? HEAD.up : HEAD.down) - this.y) * e;
   }
 }
+
+// The drone. The player says where it should be (which side of him, how high, how far) and it flies itself: it holds that place on his way down until it is moved.
+// side: round him, 0 is behind. high: 0 is along the snow, 1 straight above. far: metres
+export const DRONE = { side: .45, high: .24, far: 18, near: 5, most: 80 };
+export class Drone {
+  side = DRONE.side; high = DRONE.high; far = DRONE.far; moved = false; #s = DRONE.side; #h = DRONE.high; #f = DRONE.far; #yaw = 0; #spin = 0; #lift = 0; #t = 0; #on = false;
+  turn(x, y) { this.side += x; this.high = clamp(this.high + y, 0, 1); this.moved = true; }
+  zoom(f) { this.far = clamp(this.far * f, DRONE.near, DRONE.most); this.moved = true; }
+  home() { this.side = this.#s + wrap(DRONE.side - this.#s); this.high = DRONE.high; this.far = DRONE.far; } // the short way round
+  // p: him. way: the direction of his way down. pace: 0 when he stands, and it hangs where it is however he turns, 1 when he skis. rise(yaw): how the ground climbs that way (rise over run). ground(x, z): its height. Gives back where the drone should be
+  step(dt, p, way, rise, ground, cut, pace = 1) {
+    this.#t += dt; if (cut) { this.#yaw = way; this.#s = this.side; this.#h = this.high; this.#f = this.far; this.#lift = this.#spin = 0; }
+    this.#spin += (clamp(wrap(way - this.#yaw) / (1.6 + this.#f * .02), -.6, .6) * pace - this.#spin) * ease(dt, .35); this.#yaw = wrap(this.#yaw + this.#spin * dt); const e = ease(dt, .14); this.#s += (this.side - this.#s) * e; this.#h += (this.high - this.#h) * e; this.#f *= Math.exp(Math.log(this.far / this.#f) * e);
+    const t = this.#t, D = this.#f * (1 + .02 * Math.sin(t * .31)), a = this.#yaw + this.#s + .045 * Math.sin(t * .19) + Math.PI, sx = Math.sin(a), sz = -Math.cos(a), top = 1.5, low = Math.atan(rise(a)); // from him towards the drone. It drifts a little, as they do
+    const want = low + (top - low) * clamp(this.#h + .012 * Math.sin(t * .27), .03, 1); let need = -2; const R = D * Math.cos(clamp(want + this.#lift, -1.2, top)), Y = p.y + 1;
+    for (let i = 1; i <= 14; i++) { const r = Math.max(1.5, R * i / 10), h = ground(p.x + sx * r, p.z + sz * r) + .5 + r * .035; need = Math.max(need, Math.atan((h - Y) / r)); } // over any ground between them, so that he stays in sight, and early over what comes next
+    const lift = clamp(need - want, 0, top - Math.min(want, top)); this.#lift = cut ? lift : this.#lift + (lift - this.#lift) * ease(dt, lift > this.#lift ? .25 : 1.6); const k = Math.min(top, want + this.#lift);
+    return { x: p.x + sx * D * Math.cos(k), y: Y + D * Math.sin(k), z: p.z + sz * D * Math.cos(k) };
+  }
+}

@@ -27,7 +27,7 @@ Then go to http://localhost:8000. The page loads three.js and its fonts from the
 | ← → / A D | Steer |
 | ↓ / S | Slow down by skidding while you steer. Once slow, side-slip |
 | Space | Hold for a hockey stop |
-| C, or 1 to 4 | Camera: helmet, follow, close drone, high drone |
+| C, or 1 to 3 | Camera: helmet, follow, drone |
 | R | Radio: say again |
 | F | Scout with the drone (when stopped) |
 | M | Full route map |
@@ -36,6 +36,8 @@ Then go to http://localhost:8000. The page loads three.js and its fonts from the
 | Esc / P | Pause |
 
 Drag to look around and scroll to zoom. On the map, use + and −, scroll, or pinch; two fingers together slide it. On a touch screen, put a thumb anywhere and drag to ski: up to go, sideways to steer, down to slow. Turn or tip the phone to look around, or drag with two fingers. **Move phone to look** in the settings turns that off.
+
+The drone goes where you put it and flies itself from there. Drag sideways to circle him, and down or up to lift or lower it. Scroll or pinch for distance. On a touch screen use two fingers, or one finger of the other hand while a thumb steers. Double-click, or tap twice with two fingers, to send it back to its usual place.
 
 The view follows a rolling average of where he is going, so it faces down the slope while he turns and swings round to look along a traverse.
 
@@ -263,4 +265,10 @@ This one checks that his head points where the player looks, seated and through 
 
 ```
 test/run.sh head.png "$(cat test/head.txt)"
+```
+
+And this one flies the drone in different places down the mountain. He must stay in the picture and in sight, and it must stay off the snow:
+
+```
+test/run.sh drone.png "$(cat test/drone.txt)"
 ```
