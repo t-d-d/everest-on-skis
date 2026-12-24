@@ -165,6 +165,12 @@ This one checks the overhanging snow on the summit ridge: he stands on just the 
 test/run.sh cornice.png "$(cat test/cornice.txt)"
 ```
 
+This one checks how he stands across a slope: body upright, hips in towards the hill, the uphill knee bent more than the downhill one, and no sudden jumps in linked turns:
+
+```
+test/run.sh traverse.png "$(cat test/traverse.txt)"
+```
+
 ## What is approximate
 
 Elevation detail is 8 m near the route (images from 2002 to 2016) and 30 m further out. Peaks are nudged to their surveyed heights, and humps below the icefall are eased by up to about 8 m along the line. Crevasses, seracs and small rock detail are invented, and the icefall line is approximate. Do not use this to plan anything real.
