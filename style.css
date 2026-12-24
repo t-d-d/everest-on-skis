@@ -118,3 +118,8 @@ body[data-guide=own] .key { display: none; }
 @media (min-width: 560px) and (max-width: 660px) { .touch #cap { font-size: 14px; padding: 6px 12px; } }
 #toast { top: 32%; }
 @media (min-width: 760px) { .touch #keys { left: 246px; right: 116px; bottom: 14px; } }
+/* the camera button: a picture of the view he has, and a dot for each of the three */
+#btns #bcam { position: relative; width: 56px; padding: 0 0 10px; justify-content: center; gap: 0; } #bcam svg { width: 27px; height: 27px; } #bcam g { display: none; }
+#bcam[data-v="0"] g:nth-child(1), #bcam[data-v="1"] g:nth-child(2), #bcam[data-v="2"] g:nth-child(3) { display: inline; }
+#bcam i { position: absolute; bottom: 5px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: currentColor; opacity: .38; } #bcam i:nth-of-type(1) { transform: translateX(-10px); } #bcam i:nth-of-type(3) { transform: translateX(10px); }
+#bcam[data-v="0"] i:nth-of-type(1), #bcam[data-v="1"] i:nth-of-type(2), #bcam[data-v="2"] i:nth-of-type(3) { opacity: 1; }
