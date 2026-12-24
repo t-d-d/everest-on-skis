@@ -270,9 +270,9 @@ function readInput() { let s = (K.arrowright || K.d ? 1 : 0) - (K.arrowleft || K
 
 // ---- cameras -------------------------------------------------------------------------
 const cp = new V3(), ct = new V3(); const centre = new Centre(), tilt = G.tilt = new Tilt(), drone = G.drone = new Drone(); let falling = false, headYaw = 0, lookYaw = 0, camInit = true, roll = 0;
-// the drone's planned shot for this part of the way. Views from the front only near the line, where the snow ahead is known to be whole
+// the drone's planned shot for this part of the way
 const SHOTS = G.SHOTS = []; let shotI = 0; const shotList = () => SHOTS.push(...PLACES.flatMap(p => (p.fly ?? []).map(([m, side, high, far]) => ({ d: p.d + m, at: p.k, side: side / 57.29578, high, far }))));
-let near = { d: 0, off: 0 }, course; function shotAt() { const p = near = progress(skier.p.x, skier.p.z); while (shotI < SHOTS.length - 1 && p.d >= SHOTS[shotI + 1].d) shotI++; while (shotI > 0 && p.d < SHOTS[shotI].d - 40) shotI--; const q = SHOTS[shotI]; return !q || p.off > (Math.abs(q.side) > 1.6 ? 45 : 250) ? null : q; }
+let near = { d: 0, off: 0 }, course; function shotAt() { const p = near = progress(skier.p.x, skier.p.z); while (shotI < SHOTS.length - 1 && p.d >= SHOTS[shotI + 1].d) shotI++; while (shotI > 0 && p.d < SHOTS[shotI].d - 40) shotI--; const q = SHOTS[shotI]; return !q || p.off > 250 ? null : q; }
 // the way down here. Only the mountain decides it, not him. Far from the line it is the fall line of the whole face
 function wayDown(p) { course ??= new Course(Array.from({ length: Math.floor(PLACES[PLACES.length - 1].d / 10) }, (_, i) => along(i * 10)), 10); const w = course.at(near.d), k = ss(250, 500, near.off); if (!k) return w; const r = 120, x = base(p.x - r, p.z) - base(p.x + r, p.z), z = base(p.x, p.z - r) - base(p.x, p.z + r); return w + wrap(Math.atan2(x, -z) - w) * k * ss(.1, .25, Math.hypot(x, z) / 2 / r); }
 function setCam(i) { if (G.cam === 2 && i !== 2) { drone.home(); tilt.zero(); } /* leaving the drone sends it back to its planned shots */ G.cam = i; camInit = true; toast(i !== 2 || drone.moved ? CAMS[i] : document.body.classList.contains('touch') ? 'Drone: two fingers move it, pinch for distance' : 'Drone: drag to move it, scroll for distance'); $('bcam').querySelector('span').textContent = CAMS[i]; }

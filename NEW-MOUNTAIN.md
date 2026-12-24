@@ -47,9 +47,9 @@ The drone always follows him. A shot only says which side of him it is on, how h
    | A big open face | Behind him and far off, 40 to 55 m, so that he looks small |
    | A ridge | Up to 60 degrees round, on the side the sun is on, about level with him |
    | A gully | Straight behind him, high enough to see both walls |
-   | Gentle and open | Out to the side, or low in front of him with the mountain behind |
+   | Gentle and open | Out to the side, or low and close behind him with the valley ahead |
 
-   - From the front only where it is gentler than about 20 degrees, with no crevasse within 90 m of the line. The game moves the drone behind him if he strays more than 45 m from the line.
+   - Never from the front. Left is always his own left, so there it looks the wrong way round. If the view behind him is the good one, go 35 degrees or more round to the side and catch the edge of it.
    - On steep ground keep `high` between .1 and .3. It is measured from the slope up, so more than that looks straight down on bare snow. He is kept in the lower part of the picture, which brings in the horizon.
    - Go from near to far and back again, so that no two in a row look alike.
    - At least 150 m each. The drone takes 5 to 14 seconds to get to the next one.

@@ -5,7 +5,7 @@ import { thawLine } from './sun.js';
 // Places: k its name in the code, x and z metres from the middle of the map, minor: passed without a stop; quiet: no name on the map; map: another name there; grade: you can start there, and how hard it is (by slope, ice and crevasses on the way to the next start);
 // shot: the opening shot there: how far round it swings in degrees, how far away it begins in metres, degrees above him, and what it shows first. The last place is the finish, and stop is where he pulls up;
 // fly: where the drone films him from, from there on. Each is: metres on from this place, degrees round him (0 is behind, 90 off his left, -90 off his right, 180 in front, counted from the way the route runs there, not from where he is facing), how high (0 along the snow, 1 straight above) and how many metres away.
-// From the side or in front he is harder to steer and what lies ahead is out of sight, so behind him on hard ground, and in front only where nothing is in his way
+// Never from in front: left is always his own left, so there it would look the wrong way round. From the side he is harder to steer, so behind him on hard ground
 export const DESCENTS = [{
   k: 'bargiel', route: 'South side', line: 'Andrzej Bargiel’s line', short: 'Bargiel, Sept 2025', road: 'couloir', // which line in assets/routes.json
   blurb: 'Summit to Base Camp, 3,500 metres down. Nobody marks the piste. Find the way.', done: 'Base Camp',
@@ -21,7 +21,7 @@ export const DESCENTS = [{
     { k: 'col', n: 'South Col, Camp 4', alt: 7906, x: 2452, z: 2420, fly: [[0, 36, .12, 16], [220, -8, .2, 46], [800, -24, .14, 16], [1250, 15, .24, 55]], say: 'The usual way goes left, over the Geneva Spur and down the Lhotse Face. The film line drops west from the tents, straight down the couloir.',
     grade: 'red', shot: { turn: -140, far: 1400, up: 12, look: [1953, 8600, 810] } },
     { k: 'schrund', n: 'Bergschrund', alt: 6900, x: 790, z: 2560, minor: 1, fly: [[0, 25, .2, 22], [900, 60, .1, 30]], say: 'A long crack runs along the foot of the face. Cross where the snow bridges it.' },
-    { k: 'camp2', n: 'Camp 2', alt: 6400, x: -611, z: 1528, fly: [[40, 164, .05, 9], [700, -72, .1, 34], [1350, 14, .22, 22]], say: 'The Western Cwm. Long, gentle and crossed by crevasses. Keep your speed and read the shadows.',
+    { k: 'camp2', n: 'Camp 2', alt: 6400, x: -611, z: 1528, fly: [[40, 0, .1, 14], [700, -72, .1, 34], [1350, 14, .22, 22]], say: 'The Western Cwm. Long, gentle and crossed by crevasses. Keep your speed and read the shadows.',
     grade: 'green', shot: { turn: 120, far: 1100, up: 22, look: [1953, 8300, 1400] } },
     { k: 'camp1', n: 'Camp 1', alt: 6060, x: -2835, z: 989, fly: [[0, 8, .34, 32]], say: 'Top of the Khumbu Icefall. Start down the right side, under the West Shoulder, then work across left to the rock below Nuptse.',
     grade: 'black', shot: { turn: 160, far: 900, up: 24, look: [-3700, 5600, -200] } },
@@ -57,12 +57,12 @@ export const DESCENTS = [{
     { k: 'nrope', n: 'Hornbein Couloir', alt: 8520, x: 1737, z: 528, minor: 1, fly: [[0, 30, .22, 14]], say: 'Two hundred metres of bare rock.', rope: { to: 'nfoot', text: 'Two hundred metres of bare rock. You take your skis off and go down on the rope.' } },
     { k: 'nfoot', n: 'Below the rock', map: 'Hornbein Couloir', alt: 8250, x: 1571, z: 336, fly: [[0, 0, .26, 28]], say: 'The couloir. Narrow, icy and about 48 degrees. Side-slip where you cannot turn.',
       grade: 'black', shot: { turn: -90, far: 900, up: 55, look: [1953, 8800, 810] } },
-    { k: 'nmouth', n: 'Couloir mouth', quiet: 1, alt: 8000, x: 1440, z: 201, fly: [[0, -20, .24, 48], [420, 34, .12, 16]], say: 'Out of the couloir. Straight down the open face, with the rock band on your right.',
+    { k: 'nmouth', n: 'Couloir mouth', quiet: 1, alt: 8000, x: 1440, z: 201, fly: [[0, -20, .24, 48], [420, 26, .12, 16]], say: 'Out of the couloir. Straight down the open face, with the rock band on your right.',
       grade: 'black', shot: { turn: -130, far: 1300, up: 12, look: [1700, 8300, 480] } },
     { k: 'nface', n: 'The open face', alt: 7370, x: 1292, z: -613, minor: 1, fly: [[0, 5, .26, 38]], say: 'Two cliffs below you. The way goes between them.' },
     { k: 'njap', n: 'Japanese Couloir', alt: 7130, x: 1297, z: -953, say: 'The gully between the two cliffs. It is the only way through to the glacier.',
       grade: 'black', shot: { turn: 140, far: 1200, up: 14, look: [1953, 8500, 700] } },
-    { k: 'nschrund', n: 'Bergschrund', alt: 6530, x: 1098, z: -1573, minor: 1, fly: [[0, 25, .16, 20], [560, 160, .05, 9], [1150, -65, .1, 28]], say: 'The bottom of the face. Straight over, then let them run.' },
+    { k: 'nschrund', n: 'Bergschrund', alt: 6530, x: 1098, z: -1573, minor: 1, fly: [[0, 25, .16, 20], [560, 36, .08, 12], [1150, -65, .1, 28]], say: 'The bottom of the face. Straight over, then let them run.' },
     { k: 'ncamp1', n: 'Camp 1', alt: 6088, x: -447, z: -1882, say: '', stop: [-480, -1890] }],
   // Set off just before 14:00, and at Camp 1 four hours and five minutes later: those two were reported. The times between are shared out by height, with an hour or so for the rope
   times: { summit: 13.92, nfield: 14.15, nrope: 14.35, nfoot: 15.2, nmouth: 15.75, nface: 16.4, njap: 16.65, nschrund: 17.35, ncamp1: 18.08 },
