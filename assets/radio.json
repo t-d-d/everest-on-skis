@@ -49,228 +49,273 @@
 2.713,
 "That's it. You're down. You're actually down."
 ],
-"dn": [
+"p_nsummit": [
 50.354,
+6.513,
+"Radio check. I have you on the summit. North side today. Drop off to your left, and work down to the high snowfield."
+],
+"p_nfield": [
+57.166,
+4.706,
+"That's the high snowfield. The couloir starts at the bottom left corner. Nothing else goes."
+],
+"p_nrope": [
+62.173,
+5.271,
+"Stop there. It's bare rock for two hundred metres. Skis off, and clip in to the rope."
+],
+"p_nfoot": [
+67.743,
+5.201,
+"Skis on. This is the Hornbein. It's narrow, and it's icy. One turn at a time."
+],
+"p_nmouth": [
+73.244,
+4.692,
+"You're out of the couloir. Open face below you. There's rock on your right, so stay left of it."
+],
+"p_nface": [
+78.236,
+2.971,
+"Two cliffs below you. The way goes between them."
+],
+"p_njap": [
+81.507,
+3.325,
+"That's the Japanese Couloir. Stay in the middle, all the way to the glacier."
+],
+"p_nschrund": [
+85.132,
+3.032,
+"Bergschrund below you. Point them straight, and let them run."
+],
+"p_ncamp1": [
+88.464,
+2.486,
+"That's it. You're down. All of it."
+],
+"dn": [
+91.25,
 1.206,
 "Straight down the fall line."
 ],
 "dn2": [
-51.859,
+92.755,
 1.986,
 "Take the fall line. Straight down."
 ],
 "r1": [
-54.145,
+95.042,
 1.334,
 "Angle down, skier's right."
 ],
 "r2": [
-55.78,
+96.676,
 1.186,
 "Traverse skier's right."
 ],
 "r3": [
-57.266,
+98.162,
 2.032,
 "Traverse hard right. Hold your height."
 ],
 "l1": [
-59.598,
+100.494,
 1.211,
 "Angle down, skier's left."
 ],
 "l2": [
-61.109,
+102.005,
 1.082,
 "Traverse skier's left."
 ],
 "l3": [
-62.491,
+103.387,
 2.015,
 "Traverse hard left. Hold your height."
 ],
 "up": [
-64.806,
+105.702,
 2.591,
 "You've dropped below the line. Side-step back up."
 ],
 "c9": [
-67.697,
+108.593,
 1.35,
 "Come round to your nine o'clock."
 ],
 "c10": [
-69.346,
+110.243,
 1.074,
 "Head for your ten o'clock."
 ],
 "c11": [
-70.72,
+111.616,
 1.889,
 "A touch left. Eleven o'clock."
 ],
 "c12": [
-72.91,
+113.806,
 0.78,
 "Straight ahead."
 ],
 "c1": [
-73.989,
+114.885,
 1.87,
 "A touch right. One o'clock."
 ],
 "c2": [
-76.159,
+117.055,
 1.057,
 "Head for your two o'clock."
 ],
 "c3": [
-77.516,
+118.412,
 1.35,
 "Come round to your three o'clock."
 ],
 "c6": [
-79.165,
+120.062,
 1.939,
 "It's behind you. Turn around."
 ],
 "d30": [
-81.404,
+122.301,
 0.863,
 "Thirty metres."
 ],
 "d60": [
-82.567,
+123.463,
 0.962,
 "Sixty metres."
 ],
 "d100": [
-83.829,
+124.725,
 1.121,
 "A hundred metres."
 ],
 "d200": [
-85.249,
+126.145,
 1.215,
 "Two hundred metres."
 ],
 "steep": [
-86.764,
+127.661,
 2.461,
 "It steepens below you. Side-slip it."
 ],
 "roll": [
-89.525,
+130.421,
 3.404,
 "Rollover below. You won't see past it. Take it slow."
 ],
 "crev": [
-93.229,
+134.125,
 3.505,
 "Stop! Stop! Stop! Crevasse, right below you."
 ],
 "bridge": [
-97.034,
+137.93,
 3.076,
 "Snow bridge ahead. Cross it square, and don't stop on it."
 ],
 "rock": [
-100.41,
+141.306,
 2.781,
 "Stop! There's rock below you. It doesn't go."
 ],
 "serac": [
-103.491,
+144.387,
 2.262,
 "You're under seracs. Don't hang about."
 ],
 "corn": [
-106.053,
+146.949,
 2.073,
 "You're close to the cornice. Come right."
 ],
 "good1": [
-108.426,
+149.322,
 1.409,
 "Good. Hold that line."
 ],
 "good2": [
-110.134,
+151.031,
 1.614,
 "Nice. Keep it rolling."
 ],
 "good3": [
-112.048,
+152.944,
 1.714,
 "Perfect. That's the line."
 ],
 "off1": [
-114.062,
+154.958,
 1.957,
 "You're off the line. Stop there."
 ],
 "off2": [
-116.32,
+157.216,
 1.461,
 "From here, there's no way through that way."
 ],
 "fast": [
-118.081,
+158.977,
 2.113,
 "Too fast. Bring the speed down."
 ],
 "fog": [
-120.494,
+161.39,
 2.338,
 "I've lost you in the cloud. Go on my voice."
 ],
 "clear": [
-123.132,
+164.028,
 2.214,
 "Cloud's lifting. I can see you again."
 ],
 "ppl": [
-125.646,
+166.542,
 2.545,
 "Climbers ahead of you. Give them plenty of room."
 ],
 "dawa": [
-128.491,
+169.387,
 3.301,
 "Dawa's coming down behind you, on foot. He'll stick to the ridge."
 ],
 "ice": [
-132.092,
+172.988,
 2.876,
 "Ice below you. Flat skis. Turn after it."
 ],
 "tips": [
-135.269,
+176.165,
 1.883,
 "Tips up! Ease off in the turns."
 ],
 "soft": [
-137.451,
+178.348,
 2.706,
 "Softer snow ahead of you. Keep your speed down."
 ],
 "deep": [
-140.458,
+181.354,
 3.145,
 "It's deep here. Sit back, and start your turns early."
 ],
 "fall": [
-143.902,
+184.799,
 2.045,
 "Are you all right? Talk to me."
 ],
 "rest": [
-146.247,
+187.143,
 2.013,
 "Take a breath. Go when you're ready."
 ],
 "again": [
-148.56,
+189.456,
 1.447,
 "Copy. Say again."
 ]

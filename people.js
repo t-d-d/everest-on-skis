@@ -89,10 +89,10 @@ const SHG = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0), SHM = new THREE.S
 
 export const tents = []; // [x, z, radius]
 export class People {
-  constructor(scene, places) { this.scene = scene; this.P = Object.fromEntries(places.map(p => [p.k, p])); this.L = T.routes[1]; this.list = []; this.claps = []; this.make(); }
+  constructor(scene, places, ends) { this.scene = scene; this.ends = ends; this.P = Object.fromEntries(places.map(p => [p.k, p])); this.L = T.routes[1]; this.list = []; this.claps = []; this.make(); }
   make() {
     const { P, L } = this, at = k => progress(P[k].x, P[k].z, L).d, D = { col: at('col'), c2: at('camp2'), c1: at('camp1'), bal: at('balcony'), bc: at('bc') }; this.D = D;
-    const walk = (suit, am, d, v, o) => this.list.push(new Person(this.scene, suit, { am, d0: d, v, axe: true, off: (Math.random() - .5) * .8, ...o })), stand = (suit, am, k, dx, dz, face, o) => this.list.push(new Person(this.scene, suit, { am, x: P[k].tx + dx - (k === 'col' ? 18 : k === 'camp1' ? 20 : 0), z: P[k].tz + dz - (k === 'col' ? 7 : k === 'camp1' ? 10 : 0), face, v: 0, ...o }));
+    const walk = (suit, am, d, v, o) => this.list.push(new Person(this.scene, suit, { am, d0: d, v, axe: true, off: (Math.random() - .5) * .8, ...o })), stand = (suit, am, k, dx, dz, face, o) => this.list.push(new Person(this.scene, suit, { am, x: (P[k] || k).tx + dx - (k === 'col' ? 18 : k === 'camp1' ? 20 : 0), z: (P[k] || k).tz + dz - (k === 'col' ? 7 : k === 'camp1' ? 10 : 0), face, v: 0, ...o }));
     // afternoon: the summit has emptied. Dawa follows the skier down on foot; two stragglers are on their way to the tents; a pair head for Camp 3
     walk('dawa', false, 0, .55, { dawa: true, end: D.col - 25, off: 0 }); walk('dark', false, D.bal + 330, .42, { end: D.col - 18, off: 0 }); walk('orange', false, D.bal + 372, .42, { end: D.col - 14, off: 0 }); walk('red', false, D.col + 420, .5); walk('blue', false, D.col + 455, .5);
     for (const [s, x, z, f] of [['red', 11, 9, 2.2], ['red', 9, 4, 1.2], ['orange', 16, 12, -.6], ['red', 20, 5, 3], ['dark', 17, 1, 2.4], ['red', 25, 9, -2]]) stand(s, false, 'col', x, z, f, { pack: s === 'orange', job: s === 'dark' ? 'work' : '' });
@@ -101,12 +101,12 @@ export class People {
     for (const [s, x, z, f] of [['orange', 15, -14, 2.6], ['red', 18, -17, -1.2], ['blue', 11, -18, 1.4], ['dark', 22, -9, .4]]) stand(s, null, 'camp2', x, z, f, { pack: false, sit: s === 'red', job: s === 'dark' ? 'work' : '' });
     for (const [s, x, z, f] of [['yellow', 17, 9, 2], ['red', 21, 14, -1]]) stand(s, true, 'camp1', x, z, f, { pack: false, job: s === 'red' ? 'work' : '' });
     // the welcome at Base Camp: people line both sides of the last few metres, and a few wait behind the spot where he stops. [metres past that spot, metres to the right]
-    [['red', -23, -3.6], ['dark', -20, 3.7], ['blue', -16, 3.1], ['yellow', -14, -3.6], ['orange', -10, -2.9], ['red', -9.5, 3.3], ['dark', -6, -3.2], ['blue', -5, 2.8], ['orange', -3.4, 3.7], ['yellow', -1.5, -2.9], ['red', .4, 3.0], ['blue', 3.4, -2.9], ['dark', 4.6, -1.2], ['orange', 4.9, .8], ['red', 3.6, 2.5]].forEach(([s, a, b], i) => { const u = P.bc.ux, w = P.bc.uz, X = u * a - w * b, Z = w * a + u * b, t = a - 9; stand(s, null, 'bc', X, Z, Math.atan2(u * t - X, -(w * t - Z)), { pack: false, crowd: true, sit: i === 3 || i === 8 }); });
+    for (const end of this.ends) [['red', -23, -3.6], ['dark', -20, 3.7], ['blue', -16, 3.1], ['yellow', -14, -3.6], ['orange', -10, -2.9], ['red', -9.5, 3.3], ['dark', -6, -3.2], ['blue', -5, 2.8], ['orange', -3.4, 3.7], ['yellow', -1.5, -2.9], ['red', .4, 3.0], ['blue', 3.4, -2.9], ['dark', 4.6, -1.2], ['orange', 4.9, .8], ['red', 3.6, 2.5]].forEach(([s, a, b], i) => { if (end !== P.bc && i % 2) return; /* only the film crew and the climbers up there */ const u = end.ux, w = end.uz, X = u * a - w * b, Z = w * a + u * b, t = a - 9; stand(s, null, end, X, Z, Math.atan2(u * t - X, -(w * t - Z)), { pack: false, crowd: true, end, north: end !== P.bc, sit: i === 3 || i === 8 }); });
     for (const p of this.list) if (!p.v) p.pal = this.list.filter(q => q !== p && !q.v && q.am === p.am && Math.hypot(q.x - p.x, q.z - p.z) < 7).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
   }
-  reset(am, d) { // d: how far down the climbing route the skier starts
+  reset(am, d, south = this.south ?? true) { this.south = south; // d: how far down the climbing route the skier starts; south: whether anyone is on that side of the mountain that day
     for (const p of this.list) {
-      p.on = p.am === null || p.am === am; p.d = p.d0; if (!p.v) { p.x0 ??= p.x; p.z0 ??= p.z; p.x = p.x0; p.z = p.z0; } p.wait = 0; p.litT = 0; p.met = 0; p.stops = 0; p.go = R(12, 40); p.seen = 0; p.y = null; p.ft = null; p.set('idle', R(1, 6));
+      p.on = (p.am === null || p.am === am) && !p.north === south; p.d = p.d0; if (!p.v) { p.x0 ??= p.x; p.z0 ??= p.z; p.x = p.x0; p.z = p.z0; } p.wait = 0; p.litT = 0; p.met = 0; p.stops = 0; p.go = R(12, 40); p.seen = 0; p.y = null; p.ft = null; p.set('idle', R(1, 6));
       if (p.dawa) { p.d = d < 12 ? 0 : Math.max(0, d - 70 - d * .12); p.wait = d < 12 ? 14 : 0; p.on = p.on && d < this.D.col + 400; } // he is on foot, so the further down you start the further back he is
       else if (p.v && Math.abs(p.d - d) < 25) p.d += p.v > 0 ? 45 : -45;
       if (!p.on) p.g.visible = p.sh.visible = false;

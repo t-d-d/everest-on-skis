@@ -19,7 +19,7 @@ function unpack(d, w, k, o) { const n = d.length / 4, h = new Float32Array(n), a
 
 export async function load(tick) {
   const A = new URL('assets/', import.meta.url).href;
-  const lw = await fetch(A + 'low.json').then(r => r.json()), [ip, nh, fh, nm, fm, nc, ni, rt, rp, rg, wp, wj, fp, fj, ep, ej, ...lp] = await Promise.all([
+  const lw = await fetch(A + 'low.json').then(r => r.json()).then(l => l.filter(p => !p.on || p.on === DAY.k)), [ip, nh, fh, nm, fm, nc, ni, rt, rp, rg, wp, wj, fp, fj, ep, ej, ...lp] = await Promise.all([
     pixels(A + 'ice.webp', tick), pixels(A + 'near_h.webp', tick), pixels(A + 'far_h.webp', tick), pixels(A + 'near_m.webp', tick),
     pixels(A + 'far_m.webp', tick), pixels(A + 'near_c.png', tick), pixels(A + 'near_i.webp', tick), fetch(A + 'routes.json').then(r => r.json()),
     pixels(A + 'ridge.webp', tick), fetch(A + 'ridge.json').then(r => r.json()),
@@ -53,7 +53,7 @@ export async function load(tick) {
     for (let i = 1; i < r.pts.length; i++) r.d.push(r.d[i - 1] + Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]));
     r.len = r.d[r.d.length - 1];
   }
-  T.line = rt[0];
+  T.line = rt.find(r => r.name === DAY.road);
   hashRoutes(); ribs();
 }
 

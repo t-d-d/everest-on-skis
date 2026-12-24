@@ -37,7 +37,7 @@ layout(location=0) in vec2 aXZ; layout(location=1) in float aY; layout(location=
 void main(){ vW=vec3(aAt.x+aXZ.x*aAt.z,aY,aAt.y+aXZ.y*aAt.z); vN=vec3(aN.x,sqrt(max(0.,1.-dot(aN,aN))),aN.y); vC=aE.x; vR=aE.yzw; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`;
 export const TERR_F = COMMON + /* glsl */`
 varying vec3 vW; varying vec3 vN; varying float vC; varying vec3 vR; // vR: 1 on the measured summit ridge, how rocky it is there, how hollow
-uniform mediump sampler2D tNM,tFM,tNN,tFN,tNC,tSh,tShF,tD,tP0,tP1,tIce; uniform vec4 uP[2]; uniform vec4 uCap[6]; uniform float uCloudSh; uniform vec3 uZen,uHz; uniform vec4 uDrift; // how far the three layers of blowing snow have moved, and how much there is
+uniform mediump sampler2D tNM,tFM,tNN,tFN,tNC,tSh,tShF,tD,tP0,tP1,tIce; uniform vec4 uP[2]; uniform vec4 uCap[6]; uniform float uCloudSh; uniform vec3 uZen,uHz; uniform vec4 uLamp; uniform vec3 uLampD; uniform vec4 uDrift; // how far the three layers of blowing snow have moved, and how much there is
 float shadowAt(vec3 p,float e){ vec2 a=(p.xz+8192.)/16384., b=(p.xz+49152.)/98304.;
   if(e>=1.) return texture2D(tSh,a).r; float f=texture2D(tShF,b).r; return e>0.?mix(f,texture2D(tSh,a).r,e):f; }
 // soft capsule shadow: segment a-b against the ray from p towards the sun
@@ -120,6 +120,7 @@ void main(){
   if(uDrift.w>0.&&dist<260.&&e>0.&&lee>0.){ float wy=wp.y+d1.r*2.6; float s=texture2D(tD,vec2(wp.x/11.-uDrift.x,wy/1.3)).r*.6+texture2D(tD,vec2(wp.x/5.-uDrift.y,wy/.7)).g*.4, gs=smoothstep(.44,.66,texture2D(tD,vec2(wp.x/90.-uDrift.z,wp.y/38.)).r);
     mediump float dr=smoothstep(.52,.80,s)*gs*uDrift.w*(1.-smoothstep(60.,260.,dist))*e*lee*(1.-wall); col=mix(col,sunColor()*sh*.34+amb*1.05,dr*.30); }
   mediump float low=1.-smoothstep(6600.,7800.,vW.y); col*=mix(vec3(1.+.75*low*(1.-sat(dif*sh*2.6))),mix(mix(vec3(.75,.79,.69),vec3(1.05,1.24,.98),low),mix(vec3(.865,.905,.885),vec3(.82,.855,.85),low),sat(dif*sh*mix(1.6,7.,low))),1.-rock); // matched to film: whiter, less glare, shade more grey than blue
+  if(uLamp.w>0.){ vec3 l=vW-uLamp.xyz; float d2=dot(l,l); l*=inversesqrt(d2); float c=dot(l,uLampD); col+=alb*vec3(1.,.90,.74)*uLamp.w*(.35+.65*sat(-dot(Nf,l)*1.6))*(smoothstep(.80,.985,c)/(1.+d2*.0035)+.35*smoothstep(.1,.9,c)/(1.+d2*.05)); } // his headlamp, after dark
   gl_FragColor=vec4(aerial(col,cameraPosition,vW),1.);
 }`;
 export const SKY_F = COMMON + /* glsl */`

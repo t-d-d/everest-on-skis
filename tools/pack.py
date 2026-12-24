@@ -4,7 +4,7 @@ big grids are stored as how far each height is from a guess made from its neighb
 import io,os,sys
 import numpy as np
 from PIL import Image
-GRID=['near_h','far_h','ice']; PLAIN=['fall','up','ridge','east','face','wall']
+GRID=['near_h','far_h','ice']; PLAIN=['fall','up','ridge','east','face','wall','horn']
 A=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','')
 
 def pack(h):

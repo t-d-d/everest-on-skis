@@ -94,5 +94,10 @@ body[data-guide=own] .key { display: none; }
 [data-state=map] #cap { display: none; }
 #labels .you b { font-family: system-ui, sans-serif; font-size: 14px; font-style: normal; font-weight: 600; background: var(--red); color: #071a3a; padding: 2px 8px; border-radius: 4px; text-shadow: none; }
 #dayline { margin-top: 6px; font-size: 15px; }
-@media (max-width: 700px), (max-height: 800px) { #dayline { font-size: 14px; margin-top: 4px; } #basis { display: none; } }
-@media (max-height: 500px) and (min-width: 560px) { #menu > p:not(#dayline) { display: none; } #menu #dayline { grid-row: 2; } }
+@media (max-width: 700px), (max-height: 800px) { #dayline { font-size: 14px; margin-top: 4px; } }
+@media (max-height: 800px) { #basis { display: none; } }
+@media (max-height: 680px) and (min-width: 701px) { #menu #blurb { display: none; } }
+@media (max-height: 500px) and (min-width: 560px) { #menu > p { display: none; } #menu #which { grid-column: 1; grid-row: 2; } #menu fieldset { grid-row: 1 / 4; } }
+#which { grid-template-columns: 1fr 1fr; margin: 0 0 8px; } #which:empty { display: none; }
+#which span { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 50px; padding: 6px 12px; } #which span::before { display: none; } #which i { font-style: normal; font-size: 13px; opacity: .9; }
+#blurb { max-width: 40ch; }

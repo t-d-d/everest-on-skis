@@ -25,7 +25,16 @@ Copy the entry in `descents.js` and change it. The numbers come from these place
 
 `basis` says on the start screen which of these it rests on, so say so if there was no film.
 
-Not there yet, because there is only one descent: a card for each on the start screen, a line and starting places for each (`PLACES` in `main.js` and `line` in the route file still hold Bargiel's), and radio directions for a different line. The snow maps in `assets/` (`near_i.webp` and the ground pictures) come from autumn pictures.
+It also needs:
+
+- **A line** in `assets/routes.json`, named in the entry's `road`. `tools/north.py` made the north one: it finds the easiest way over snow through points read off the satellite pictures.
+- **Places** on that line, with a start grade and an opening shot for those you can start from. The last one is the finish. `rope` on a place marks rock that is passed on a rope.
+- **Radio clips** called `p_` and the place's name, in `tools/say.py`.
+- **Finer ground**, if the 8 m heights are too coarse. Add it to `assets/low.json` with `on` set to the descent, so it does not change the others. `tools/hornbein.py` builds the couloir this way. It is not measured. Replace it once there is film to measure from.
+
+The start screen makes a button for every entry. The choice goes in the page address (`#morrison`) and the mountain loads again, because snow, ice and light all depend on the day. `DAY=morrison` in front of a test runs it on that descent (`north`, `home`, `intro` and `radio`). Tents, climbers and the footpath on the south side belong to the first entry.
+
+The snow maps in `assets/` (`near_i.webp` and the ground pictures) come from autumn pictures.
 
 ## The snow map
 

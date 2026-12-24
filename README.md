@@ -1,6 +1,13 @@
 # Everest on skis
 
-A browser game about finding the way down Everest on skis, from the summit to Base Camp. The terrain comes from real elevation and satellite data.
+A browser game about finding the way down Everest on skis. The terrain comes from real elevation and satellite data.
+
+There are two descents, each set on the day it was skied, with that day's date, light and snow:
+
+- **South side**: Andrzej Bargiel's line, 22 September 2025, from the summit to Base Camp. Matched to film of that day.
+- **North face**: Jim Morrison's line, 15 October 2025, down the Hornbein and Japanese Couloirs to the Rongbuk Glacier. Worked out from satellite data and reports. The shape of the Hornbein Couloir up close is a guess from written descriptions.
+
+You can still ski anywhere on the mountain on either day.
 
 **[Play it here](https://t-d-d.github.io/everest-on-skis/)**
 
@@ -44,7 +51,9 @@ The snow on the summit ridge hangs out over the east side. It holds him near the
 
 To climb, turn to face uphill and hold ↑. He walks on gentle ground, side-steps on slopes up to about 40°, and cannot climb anything steeper.
 
-Other climbers are out at the times they would be. In the afternoon a climbing partner follows you down from the summit on foot, two stragglers are heading for Camp 4 and a pair are going down to Camp 3. Nobody is going up that late. The next morning, teams that came up through the icefall in the dark are walking between Camp 1 and Camp 2, and others are on their way down. Give them room.
+On the north face there is a step of bare rock in the Hornbein Couloir. He takes his skis off there and goes down on the rope, as Morrison did. He sets off at about two in the afternoon and gets down after dark, by headlamp.
+
+On the south side, other climbers are out at the times they would be. In the afternoon a climbing partner follows you down from the summit on foot, two stragglers are heading for Camp 4 and a pair are going down to Camp 3. Nobody is going up that late. The next morning, teams that came up through the icefall in the dark are walking between Camp 1 and Camp 2, and others are on their way down. Give them room.
 
 Tick **Radio** for directions by voice, **Path on the snow** to have the line marked, or both. With neither you are on your own: no voice, no markers, no drone and no line on the map. These, the captions and the music volume are on the pause screen too.
 
@@ -83,7 +92,7 @@ You also need the 8 m elevation tile, which takes a free [NASA Earthdata login](
 
 The summit ridge (`assets/ridge.png`, `assets/ridge.json`) is a 1 m patch on top of the 8 m satellite terrain, shaped to match drone film of the real ridge. `data/ridge/` has the list of shots used, where the camera was in each frame, and the footpath and edge marked in them. Three finer surfaces lie on top of it: `assets/wall.*` (0.3 m, the steep west side by the Hillary Step), `assets/face.*` (0.6 m, the west face below it, down past the South Summit) and `assets/east.*` (the snow flutes of the east face, made up to match the look of film, not measured). `python tools/ridge.py cloud.npz relief.npz face.npz` rebuilds all of these from those lists, a cloud of 3D points, a close relief of the west side and a rock map of the west face, all taken from the film. No film, frames, points, relief or rock map are in this repo.
 
-Lower down, `assets/up.png` (0.5 m, the Balcony and the face above the South Col) and `assets/fall.png` (0.6 m, the rock buttress and avalanche slope in the icefall) are ground measured from the same drone film. `assets/low.json` says where they go. `assets/ice.png` is a repeating sheet of broken ice with measured block shapes, spread over the rest of the icefall. The rock on the walls of the Western Cwm, the couloir and the col (part of `assets/near_m.webp`) and the film line through the icefall (in `assets/routes.json`) were also corrected against the film, so running `bake.py` again would undo those corrections. The crevasse ribs on the glacier are sharpened from the satellite heights when the game loads.
+Lower down, `assets/up.png` (0.5 m, the Balcony and the face above the South Col) and `assets/fall.png` (0.6 m, the rock buttress and avalanche slope in the icefall) are ground measured from the same drone film. `assets/low.json` says where they go. `assets/horn.png` (0.6 m, the Hornbein Couloir) is made by `tools/hornbein.py` around the line from `tools/north.py`, from written descriptions, not measured. `assets/ice.png` is a repeating sheet of broken ice with measured block shapes, spread over the rest of the icefall. The rock on the walls of the Western Cwm, the couloir and the col (part of `assets/near_m.webp`) and the film line through the icefall (in `assets/routes.json`) were also corrected against the film, so running `bake.py` again would undo those corrections. The crevasse ribs on the glacier are sharpened from the satellite heights when the game loads.
 
 For the radio, put the Piper voice `northern_english_male` (`.onnx` and `.onnx.json`) in `voice/`, make a `vo/` folder, and run `python tools/say.py`. It needs ffmpeg.
 
@@ -210,7 +219,7 @@ Elevation detail is 8 m near the route (images from 2002 to 2016) and 30 m furth
 - Music (`assets/music.mp3`): made for this game with a small synthesiser, then recorded note by note. The game picks the notes as it plays.
 - [three.js](https://threejs.org), MIT.
 
-Inspired by Andrzej Bargiel's 2025 ski descent. Not connected with him or Red Bull, and contains no film material.
+Inspired by the 2025 ski descents by Andrzej Bargiel and Jim Morrison. Not connected with them, Red Bull or National Geographic, and contains no film material.
 
 This one measures how he skis on bare ice against firm snow, and checks that there is always a way round it on the line:
 
@@ -222,4 +231,14 @@ This one runs the snow rules by themselves, on a made-up mountain:
 
 ```bash
 node test/snow.mjs
+```
+
+These check the north face, and changing between the two descents. `DAY=morrison` in front runs a test on the north face. `home`, `intro` and `radio` work there too; the rest look for places on the south side:
+
+```bash
+DAY=morrison test/run.sh north.png "$(cat test/north.txt)"
+```
+
+```bash
+node test/switch.js
 ```

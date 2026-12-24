@@ -2,12 +2,34 @@
 // Only the numbers here are about that day. Away from the line, or at another hour, the general rules (snow.js, sun.js) work out something reasonable from the same date.
 import { MOUNTAIN } from './everest.js';
 import { thawLine } from './sun.js';
+// Places: k its name in the code, x and z metres from the middle of the map, minor: passed without a stop; quiet: no name on the map; map: another name there; grade: you can start there, and how hard it is (by slope, ice and crevasses on the way to the next start);
+// shot: the opening shot there: how far round it swings in degrees, how far away it begins in metres, degrees above him, and what it shows first. The last place is the finish, and stop is where he pulls up
 export const DESCENTS = [{
-  k: 'bargiel', route: 'South side', line: 'Andrzej Bargiel’s line', date: [2025, 9, 22], zone: 5.75, // Nepal time
+  k: 'bargiel', route: 'South side', line: 'Andrzej Bargiel’s line', short: 'Bargiel, Sept 2025', road: 'couloir', // which line in assets/routes.json
+  blurb: 'Summit to Base Camp, 3,500 metres down. Nobody marks the piste. Find the way.', done: 'Base Camp',
+  view: { from: -2.0, menu: [-300, 6900, 900], map: [-1500, 6300, 1000], far: 9800, hours: 15.9 }, // the start screen and the map: which way round they look from, what at, how far off, and the time of day
+  places: [
+    { k: 'summit', n: 'Summit', alt: 8849, x: 1948.6, z: 800.6, say: 'Stay on the crest, heading south-east. The Kangshung Face drops away on your left, the Southwest Face on your right.',
+    grade: 'black', shot: { turn: -165, far: 1700, up: 1, look: [1953, 8849, 810] } },
+    { k: 'step', n: 'Hillary Step', alt: 8790, x: 1967, z: 965, minor: 1, say: 'Narrow, steep and buried in snow. Side-slip it.' },
+    { k: 'ssummit', n: 'South Summit', quiet: 1, alt: 8749, x: 1996, z: 1151, say: 'The ridge bends left here, down to the Balcony. Straight on is the Southwest Face, which ends in rock.',
+    grade: 'black', shot: { turn: -120, far: 1300, up: 2, look: [1953, 8830, 810] } },
+    { k: 'balcony', n: 'The Balcony', quiet: 1, alt: 8400, x: 2328, z: 1444, say: 'Leave the ridge. Turn right and drop south, down the snow face to the South Col.',
+    grade: 'red', shot: { turn: 150, far: 1100, up: 10, look: [1953, 8800, 810] } },
+    { k: 'col', n: 'South Col, Camp 4', alt: 7906, x: 2452, z: 2420, say: 'The usual way goes left, over the Geneva Spur and down the Lhotse Face. The film line drops west from the tents, straight down the couloir.',
+    grade: 'red', shot: { turn: -140, far: 1400, up: 12, look: [1953, 8600, 810] } },
+    { k: 'schrund', n: 'Bergschrund', alt: 6900, x: 790, z: 2560, minor: 1, say: 'A long crack runs along the foot of the face. Cross where the snow bridges it.' },
+    { k: 'camp2', n: 'Camp 2', alt: 6400, x: -611, z: 1528, say: 'The Western Cwm. Long, gentle and crossed by crevasses. Keep your speed and read the shadows.',
+    grade: 'green', shot: { turn: 120, far: 1100, up: 22, look: [1953, 8300, 1400] } },
+    { k: 'camp1', n: 'Camp 1', alt: 6060, x: -2835, z: 989, say: 'Top of the Khumbu Icefall. Start down the right side, under the West Shoulder, then work across left to the rock below Nuptse.',
+    grade: 'black', shot: { turn: 160, far: 900, up: 24, look: [-3700, 5600, -200] } },
+    { k: 'buttress', n: 'The rock buttress', alt: 5740, x: -3600, z: -100, minor: 1, say: 'Cross the snow shelf at the foot of the rock wall, then drop onto the avalanche slope beyond it.' },
+    { k: 'bc', n: 'Base Camp', alt: 5364, x: -5461, z: -447, say: '', stop: [-5428, -422] }],
+  date: [2025, 9, 22], zone: 5.75, // Nepal time
   basis: 'Matched to film of that day', // or: 'Worked out from satellite data and weather records'
   // clock times on the way down, as reported: on top at 15:17, below Camp 4 by 17:20, dark at Camp 2, off again at 7, Base Camp at 8:45
   times: { summit: 15.3, step: 15.45, ssummit: 15.7, balcony: 16.35, col: 17.33, schrund: 17.75, camp2: 18.05 }, morning: { camp2: 7, camp1: 7.6, buttress: 8.1, bc: 8.75 },
-  weather: { ridge: .9, band: .35, passing: .72, morning: .28, sea: [6350, 5350] }, // cloud, 0 to 1: just below the summit ridge, from the South Col to the bergschrund, drifting through, and the next morning; then the top of the cloud in the valleys, afternoon and morning
+  weather: { ridge: .9, band: .35, between: ['col', 'schrund'], passing: .72, morning: .28, sea: [6350, 5350] }, // cloud, 0 to 1: just below the summit ridge, between two places, drifting through, and the next morning; then the top of the cloud in the valleys, afternoon and morning
   snow: {
     when: [[5250, 8.75], [5740, 8.1], [6060, 7.6], [6400, 7], [6500, 18], [6900, 17.75], [7906, 17.33], [8400, 16.35], [8849, 15.3]], // the time he is at each height, for how much sun the snow has had
     soft: { // deep soft snow. 0 is none, 1 is as deep as it gets. Lists of [height, amount] are joined with straight lines
@@ -21,8 +43,44 @@ export const DESCENTS = [{
       line: { near: 25, keep: .62 }, // within so many metres of the way down there is less, so that there is always a way round
     },
   },
+}, {
+  k: 'morrison', route: 'North face', line: 'Jim Morrison’s line', short: 'Morrison, Oct 2025', road: 'north', date: [2025, 10, 15], zone: 5.75, // the expedition's reported times are Nepal's, as far as anyone says
+  basis: 'Worked out from satellite data and reports. No film matched yet',
+  blurb: 'Summit to the Rongbuk Glacier, 2,760 metres down, by the Hornbein Couloir. Steep all the way.', done: 'Camp 1',
+  view: { from: -2.75, menu: [700, 7300, -500], map: [600, 7100, -700], far: 7600, hours: 16.4 },
+  places: [
+    { k: 'summit', id: 'nsummit', n: 'Summit', alt: 8849, x: 1949, z: 800, say: 'Leave the top on the north side. Follow the snow down to your left, to the high snowfield.',
+      grade: 'black', shot: { turn: 165, far: 1700, up: 1, look: [1953, 8849, 810] } },
+    { k: 'nfield', n: 'The high snowfield', alt: 8600, x: 1806, z: 569, minor: 1, say: 'The couloir starts at the bottom left corner. Everywhere else ends in cliffs.' },
+    { k: 'nrope', n: 'Hornbein Couloir', alt: 8520, x: 1737, z: 528, minor: 1, say: 'Two hundred metres of bare rock.', rope: { to: 'nfoot', text: 'Two hundred metres of bare rock. You take your skis off and go down on the rope.' } },
+    { k: 'nfoot', n: 'Below the rock', map: 'Hornbein Couloir', alt: 8250, x: 1571, z: 336, say: 'The couloir. Narrow, icy and about 48 degrees. Side-slip where you cannot turn.',
+      grade: 'black', shot: { turn: -90, far: 900, up: 55, look: [1953, 8800, 810] } },
+    { k: 'nmouth', n: 'Couloir mouth', quiet: 1, alt: 8000, x: 1440, z: 201, say: 'Out of the couloir. Straight down the open face, with the rock band on your right.',
+      grade: 'black', shot: { turn: -130, far: 1300, up: 12, look: [1700, 8300, 480] } },
+    { k: 'nface', n: 'The open face', alt: 7370, x: 1292, z: -613, minor: 1, say: 'Two cliffs below you. The way goes between them.' },
+    { k: 'njap', n: 'Japanese Couloir', alt: 7130, x: 1297, z: -953, say: 'The gully between the two cliffs. It is the only way through to the glacier.',
+      grade: 'black', shot: { turn: 140, far: 1200, up: 14, look: [1953, 8500, 700] } },
+    { k: 'nschrund', n: 'Bergschrund', alt: 6530, x: 1098, z: -1573, minor: 1, say: 'The bottom of the face. Straight over, then let them run.' },
+    { k: 'ncamp1', n: 'Camp 1', alt: 6088, x: -447, z: -1882, say: '', stop: [-480, -1890] }],
+  // Set off just before 14:00, and at Camp 1 four hours and five minutes later: those two were reported. The times between are shared out by height, with an hour or so for the rope
+  times: { summit: 13.92, nfield: 14.15, nrope: 14.35, nfoot: 15.2, nmouth: 15.75, nface: 16.4, njap: 16.65, nschrund: 17.35, ncamp1: 18.08 },
+  weather: { ridge: 0, band: 0, passing: .3, morning: 0, sea: [5500, 5500] }, // calm and clear, after a week of wind
+  snow: {
+    when: [[6088, 18.08], [6530, 17.35], [7130, 16.65], [7370, 16.4], [8000, 15.75], [8250, 15.2], [8480, 14.35], [8849, 13.92]],
+    soft: { // he called it abominable: scoured by a week of wind, icy, with frozen ruts up high, and better lower down. The amounts are a guess from that
+      heights: [[5900, .12], [6150, .16], [6500, .34], [7100, .38], [7500, .26], [7900, .12], [8100, .04], [8450, .02], [8620, .16], [8850, .08]],
+      stripped: [[8480, .3], [8000, .45], [0, .5]],
+      fine: { deep: .18, thin: [8500, 8560, .1] },
+    },
+    ice: {
+      heights: [[5900, -.5], [6300, .02], [6700, .10], [7300, .14], [7800, .20], [8020, .34], [8450, .36], [8600, .18], [8780, .06], [8850, -.1]],
+      seen: .75, line: { near: 14, keep: .6 },
+    },
+  },
 }];
-export const DAY = DESCENTS[0], WHERE = { ...MOUNTAIN, zone: DAY.zone };
+// Which one: its name is in the page address after a #, or after a ? for the second thread
+const asked = globalThis.location ? location.search + location.hash : '';
+export const DAY = DESCENTS.find(d => asked.includes(d.k)) ?? DESCENTS[0], WHERE = { ...MOUNTAIN, zone: DAY.zone };
 const thaw = DAY.thaw ?? thawLine(MOUNTAIN, DAY.date);
 export const SNOW = { ...MOUNTAIN, glaze: [thaw, thaw + 600], ...DAY.snow }; // below the first height ice is a thin glaze, melted by day and frozen by night; above the second it is old blue glacier ice, blown bare
 export const dateText = d => `${d[2]} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d[1] - 1]} ${d[0]}`;
