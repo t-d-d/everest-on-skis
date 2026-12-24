@@ -15,7 +15,7 @@ export class Skier {
     figure(this, scene);
   }
   // yaw: the way he should go. On a slope he is put across it, on that side, and turns to yaw when he sets off
-  place(x, z, yaw) { this.endFall(); this.calm(); this.hit = this.dive = this.tip = this.late = this.wash = 0; this.soft = softAt(x, z); this.slick = slickAt(x, z); this.sink = this.soft * DEEP * .6; this.p.set(x, floor(x, z), z); this.over = this.landed = 0; this.v.set(0, 0, 0); this.yaw = yaw; this.held = true; this.fresh = true; this.heldT = 0; this.sit = this.brace = 0; this.climb = ''; this.yo = 0; this.air = 0; this.fall = 0; this.rattle = this.wobble = this.run = 0; this.lost = null; this.fallT = 0; this.track = null; this.safe = [{ x, z, yaw, mark: this.mark }]; const n = floorNormal(x, z, 1.3, this.p.y); this.n.set(n.x, n.y, n.z); this.slope = Math.acos(clamp(n.y, -1, 1)) * 57.3; this.stony = ss(.25, .6, rockAt(x, z)); this.speed = 0; this.swing = this.up = false; this.aim = null; const down = Math.atan2(n.x, -n.z); if (!this.holds(down)) { this.yaw = wrap(yaw + this.across(down)); if (Math.abs(wrap(yaw - down)) < 1.5) this.aim = yaw; } }
+  place(x, z, yaw) { this.endFall(); this.neck = null; this.calm(); this.hit = this.dive = this.tip = this.late = this.wash = 0; this.soft = softAt(x, z); this.slick = slickAt(x, z); this.sink = this.soft * DEEP * .6; this.p.set(x, floor(x, z), z); this.over = this.landed = 0; this.v.set(0, 0, 0); this.yaw = yaw; this.held = true; this.fresh = true; this.heldT = 0; this.sit = this.brace = 0; this.climb = ''; this.yo = 0; this.air = 0; this.fall = 0; this.rattle = this.wobble = this.run = 0; this.lost = null; this.fallT = 0; this.track = null; this.safe = [{ x, z, yaw, mark: this.mark }]; const n = floorNormal(x, z, 1.3, this.p.y); this.n.set(n.x, n.y, n.z); this.slope = Math.acos(clamp(n.y, -1, 1)) * 57.3; this.stony = ss(.25, .6, rockAt(x, z)); this.speed = 0; this.swing = this.up = false; this.aim = null; const down = Math.atan2(n.x, -n.z); if (!this.holds(down)) { this.yaw = wrap(yaw + this.across(down)); if (Math.abs(wrap(yaw - down)) < 1.5) this.aim = yaw; } }
   // Standing still: skis that point down the hill, or back down it, run. They only hold across it, or where it is nearly flat; on rock there is more to hold them
   holds(down) { return Math.abs(Math.tan(this.slope / 57.3) * Math.cos(this.yaw + this.yo - down)) < .058 + this.stony * .36 + this.soft * .09; }
   across(down) { const a = wrap(down + Math.PI / 2 - this.yaw), b = wrap(down - Math.PI / 2 - this.yaw); return Math.abs(a) < Math.abs(b) ? a : b; } // the shortest turn that puts him across the hill
@@ -61,7 +61,7 @@ export class Skier {
     const want = this.air || this.fall ? 0 : soft * DEEP * (this.held || this.climb ? .6 : .74 - .54 * up + .22 * load + .3 * Math.min(1, this.dive)); this.sink += (want - this.sink) * (this.air ? Math.min(1, dt * 9) : k);
     this.tip += ((this.air || this.fall || this.held ? 0 : soft * (.02 + .11 * up + Math.min(.4, back) * .12) - Math.min(1, this.dive) * .20) - this.tip) * k;
   }
-  step(dt, inp) { const was = this.soft; if (!this.air) { this.soft = softAt(this.p.x, this.p.z); this.slick += (slickAt(this.p.x, this.p.z, this.p.y) - this.slick) * (1 - Math.exp(-dt * 20)); } this.deepen(dt, inp, was); if (this.dive >= 1 && !this.fall && !this.lost && !this.air) this.crash('Your tips went under'); this.ride(dt, inp); this.absorb(dt); }
+  step(dt, inp) { this.clock = (this.clock || 0) + dt; const was = this.soft; if (!this.air) { this.soft = softAt(this.p.x, this.p.z); this.slick += (slickAt(this.p.x, this.p.z, this.p.y) - this.slick) * (1 - Math.exp(-dt * 20)); } this.deepen(dt, inp, was); if (this.dive >= 1 && !this.fall && !this.lost && !this.air) this.crash('Your tips went under'); this.ride(dt, inp); this.absorb(dt); }
   ride(dt, inp) {
     const p = this.p, v = this.v, nn = floorNormal(p.x, p.z, 1.3, p.y); this.n.lerp(new V3(nn.x, nn.y, nn.z), Math.min(1, dt * 14)).normalize();
     const n = this.n, gnd = floor(p.x, p.z, p.y), carve = out.carve, over = out.over, row = out.row; this.rock = rockAt(p.x, p.z); this.stony = ss(.25, .6, this.rock); if (!this.fall) this.shake *= Math.exp(-dt * 10); if (this.held || this.air) this.judder *= Math.exp(-dt * 10);
@@ -225,7 +225,7 @@ export class Skier {
     this.hip.rotation.set(0, st * Math.PI / 2, Math.PI / 2 - pel, 'YXZ');
     const bend = (.17 + cr * .74 - clamp(uz * .75, -.15, .42) * (1 - this.still * .8) + Math.max(0, -flex) * .45 + fold) * (1 - st) + (.30 + Math.sin(this.phase * .9) * .02) * st, tw = clamp(side * 1.0 + this.lean * -.3, -.7, .7) * (1 - st) + hs * 1.15 * st * (1 - L * .6); // shoulders turn down the hill
     this.torso.position.copy(hip).addScaledVector(chest, .06); this.torso.quaternion.setFromUnitVectors(UP, chest).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-bend, tw, 0, 'XYZ')).slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(-bend, tw, 0, 'YXZ')), st)); // bent forward along the skis, whichever way the shoulders turn
-    this.head.rotation.set((bend - fold) * .72 + fold * .30 - .12, tw * .55, 0); if (this.look && !st) this.head.rotateY(-clamp(this.look[0], -1.2 + tw * .55, 1.2 + tw * .55)).rotateX(-this.look[1] * .7); /* he looks where the player looks, as far as a neck goes */ this.torso.updateMatrix(); const TM = this.torso.matrix;
+    this.head.rotation.set((bend - fold) * .72 + fold * .30 - .12, tw * .55, 0); this.gazeAt(1 - L, fold); this.torso.updateMatrix(); const TM = this.torso.matrix;
     this.arms.forEach((a, i) => { const s = i ? 1 : -1, sh = new V3(s * .215, .45, 0).applyMatrix4(TM), sw = this.skate ? Math.sin(this.phase + (s > 0 ? 0 : 0)) * .22 : Math.sin(this.phase * .7 + i * 2) * .012;
       const hand = new V3(s * (.31 - cr * .04 + this.still * .03), .13 + cr * .10 - this.still * .07 + Math.abs(this.lean) * .05 + lift + fold * .22, -.31 - cr * .07 + sw).add(new V3(s * .30, .20 + s * sway * .25, .12).multiplyScalar(Math.min(1, this.wobble * 1.3 + Math.abs(fold) * .7))).applyMatrix4(TM);
       if (st) hand.lerp(this.legs[i].knee.clone().add(new V3(0, .10, -.02)), st); if (br && s === hs) hand.lerp(new V3(hs * .62, .10 + Math.abs(up.x) * .1, -.25), br); // hands on knees; or uphill hand on the snow
@@ -235,6 +235,14 @@ export class Skier {
     this.fig.rotation.set(0, 0, 0); this.fig.position.set(0, 0, 0);
     this.head.visible = this.torso.visible = this.hip.visible = !first; this.legs.forEach(l => l.forEach(m => m.visible = !first || st > .4)); this.arms.forEach(a => a[0].visible = !first);
     this.g.updateMatrixWorld(true);
+  }
+  // His head points where he looks (gaze: [compass direction, how far up], set with the view), and stays there while his body turns, sits down or gets up under it, as far as a neck goes.
+  // w: how much of it, none when he lies on the snow. A hard landing still nods it
+  gazeAt(w, fold) {
+    if (!this.gaze || w <= 0) { this.neck = null; return; } const inv = this.g.quaternion.clone().multiply(this.torso.quaternion).invert(), pitch = clamp(this.gaze[1], -1.1, 1) - fold * .4, rel = y => new THREE.Euler().setFromQuaternion(inv.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, -y, 0, 'YXZ'))), 'YXZ');
+    let e = rel(this.gaze[0]), y = e.y; const N = this.neck, t = this.clock || 0; if (N && Math.abs(y) > 2.4 && y * N.y < 0) y = N.y; // something right behind him: he does not whip round to the other shoulder
+    y = clamp(y, -1.35, 1.35); let to = this.gaze[0] + wrap(e.y - y); if (N) to = N.to + clamp(wrap(to - N.to), (N.t - t) * 4, (t - N.t) * 4); this.neck = { y, to, t }; // nor turns faster than a head can
+    e = rel(to); e.set(clamp(e.x, -1, .95), clamp(e.y, -1.7, 1.7), clamp(e.z, -.5, .5)); this.head.quaternion.slerp(new THREE.Quaternion().setFromEuler(e), w);
   }
   headPos() {
     const k = this.sit * this.sit * (3 - 2 * this.sit), h = Math.hypot(this.n.x, this.n.z) + 1e-4, back = -.44 * k * this.n.y / h, yw = this.yaw + this.yo, a = (this.n.x * Math.cos(yw) + this.n.z * Math.sin(yw)) * .35 * (1 - k), dip = (this.flex - this.deep) * (1 - k) - (Math.max(0, -this.flex) * .10 + this.fold * .36) * (1 - k), fw = this.fold * .30 * (1 - k); // across the slope he is upright, so his head is over his feet. Seated: lower, and back into the hill

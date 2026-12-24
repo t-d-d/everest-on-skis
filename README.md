@@ -258,3 +258,9 @@ These check the view and the phone controls: where the view points in turns, tra
 node test/view.mjs
 node test/touch.js
 ```
+
+This one checks that his head points where the player looks, seated and through sitting down, getting up and setting off:
+
+```
+test/run.sh head.png "$(cat test/head.txt)"
+```
