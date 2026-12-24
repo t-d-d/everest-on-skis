@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { ridgeInit } from './ridge.js';
-import { T, NEAR, FAR, load, height, floor, base, normal, out, progress, along, hudAlt, sunDir, ss, cwmAt, carveInit, WIND, rockAt, ridgeRock, hollowAt, sinkAt, ownAt } from './core.js';
+import { T, NEAR, FAR, height, floor, base, normal, out, progress, along, hudAlt, sunDir, ss, cwmAt, WIND, rockAt, ridgeRock, hollowAt, sinkAt, ownAt } from './core.js';
 import * as S from './shaders.js';
+import { loadGround } from './helper.js';
 import { Skier, wrap } from './skier.js';
 import { Sound } from './audio.js';
 import { Radio } from './radio.js';
@@ -53,7 +54,7 @@ function lightC() {
 }
 const G = window.__g = { state: 'load', cam: 1, scale: 1, steps: 20, hours: 15, night: false, bank: 0, bankT: 0, stats: {}, manual: false, wands: true, opt: { lean: false, half: true, samples: 0 } };
 
-let glow, glowM, soft, softM, mist, mistM, rt, cl = [], shN, shF, clouds, final, terr, terrT, sky, skier, snd = new Sound(), sunL, hemi, hN, hF, N3;
+let glow, glowM, soft, softM, mist, mistM, rt, cl = [], shN, shF, clouds, final, terr, terrT, sky, skier, snd = new Sound(), sunL, hemi, hN, hF;
 // phones draw in small tiles and copy each to and from main memory: tell them which pictures need not be fetched or kept
 const GL = R.getContext(), forget = (t, ...a) => GL.invalidateFramebuffer(t, a);
 function forgetMSAA() { const b = R.properties.get(rt).__webglMultisampledFramebuffer; if (!b) return; R.state.bindFramebuffer(GL.READ_FRAMEBUFFER, b); forget(GL.READ_FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.DEPTH_ATTACHMENT); R.state.bindFramebuffer(GL.READ_FRAMEBUFFER, null); }
@@ -69,36 +70,9 @@ function resize() {
 
 // ---- GPU data ----------------------------------------------------------------
 const tex = (d, w, h, f = THREE.RGBAFormat, t = THREE.UnsignedByteType, mip = true, rep = false) => { const x = new THREE.DataTexture(d, w, h, f, t); x.magFilter = THREE.LinearFilter; x.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; x.generateMipmaps = mip; x.anisotropy = mip ? 8 : 1; if (rep) x.wrapS = x.wrapT = THREE.RepeatWrapping; x.needsUpdate = true; return x; };
-function normTex(h, n, res) { const d = new Uint8Array(n * n * 2); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = h[j * n + Math.max(0, i - 1)] - h[j * n + Math.min(n - 1, i + 1)], b = h[Math.max(0, j - 1) * n + i] - h[Math.min(n - 1, j + 1) * n + i], l = Math.sqrt(a * a + b * b + 4 * res * res), k = (j * n + i) * 2; d[k] = 127.5 + 127.5 * a / l; d[k + 1] = 127.5 + 127.5 * b / l; } return tex(d, n, n, THREE.RGFormat); }
-function detailTex() { // tileable: r = soft fbm, g = finer fbm, ba = slope of r+g
-  const n = 512, a = new Float32Array(n * n), b = new Float32Array(n * n); let s = 77; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const oct = (o, p, amp) => { const g = new Float32Array(p * p).map(rnd); for (let j = 0; j < n; j++) { const y = j * p / n, y0 = y | 0; let v = y - y0; v = v * v * (3 - 2 * v); for (let i = 0; i < n; i++) { const x = i * p / n, x0 = x | 0; let u = x - x0; u = u * u * (3 - 2 * u); const x1 = (x0 + 1) % p, y1 = (y0 + 1) % p; o[j * n + i] += amp * (lerp(lerp(g[y0 * p + x0], g[y0 * p + x1], u), lerp(g[y1 * p + x0], g[y1 * p + x1], u), v) - .5); } } };
-  [[4, .5], [8, .28], [16, .16], [32, .09], [64, .05], [128, .03]].forEach(q => oct(a, ...q)); [[16, .4], [32, .3], [64, .22], [128, .14], [256, .08]].forEach(q => oct(b, ...q));
-  const d = new Uint8Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i, c = (x, y) => { const q = ((y + n) % n) * n + (x + n) % n; return a[q] + b[q] * .6; }; d[k * 4] = clamp(127 + a[k] * 300, 0, 255); d[k * 4 + 1] = clamp(127 + b[k] * 300, 0, 255); d[k * 4 + 2] = clamp(127 + (c(i - 1, j) - c(i + 1, j)) * 1100, 0, 255); d[k * 4 + 3] = clamp(127 + (c(i, j - 1) - c(i, j + 1)) * 1100, 0, 255); } return tex(d, n, n, undefined, undefined, true, true);
-}
-function noise3() { // tileable billowy noise for clouds
-  const n = 48, d = new Uint8Array(n * n * n); let s = 991; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, f = new Float32Array(n * n * n);
-  for (const [p, amp] of [[3, .42], [6, .29], [12, .18], [24, .08]]) { const pt = new Float64Array(p * p * p * 3).map(rnd), near = new Float64Array(81), w = n / p; // a point in every cell; how far to the nearest one?
-    for (let c = 0; c < p; c++) for (let b = 0; b < p; b++) for (let a = 0; a < p; a++) { let q = 0; for (let k = -1; k < 2; k++) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const g = (((c + k + p) % p) * p * p + ((b + j + p) % p) * p + (a + i + p) % p) * 3; near[q++] = a + i + pt[g]; near[q++] = b + j + pt[g + 1]; near[q++] = c + k + pt[g + 2]; }
-      for (let z = c * w; z < (c + 1) * w; z++) for (let y = b * w; y < (b + 1) * w; y++) for (let x = a * w; x < (a + 1) * w; x++) { const X = x * p / n, Y = y * p / n, Z = z * p / n; let m = 9; for (let q = 0; q < 81; q += 3) { const u = near[q] - X, v = near[q + 1] - Y, t = near[q + 2] - Z, e = u * u + v * v + t * t; if (e < m) m = e; } f[(z * n + y) * n + x] += amp * (1 - Math.min(1, Math.sqrt(m))); } } }
-  let lo = 9, hi = 0; for (const v of f) { lo = Math.min(lo, v); hi = Math.max(hi, v); } for (let i = 0; i < f.length; i++) d[i] = 255 * (f[i] - lo) / (hi - lo);
-  const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t;
-}
 
 // ---- terrain chunks: a quadtree of 32x32 tiles, 1 m quads by the skier --------------
 const N = 32, M = N + 3, chunks = new Map(), queue = []; let frameNo = 0, live = []; // holds only the tiles in use
-function iceTex() { // the measured icefall sheet: which way each block faces, and whether it stands up or lies in a hole
-  const n = 1024, h = T.ice, d = new Uint8Array(n * n * 4), w = (a, b) => h[(b & 1023) * n + (a & 1023)]; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = w(i - 1, j) - w(i + 1, j), b = w(i, j - 1) - w(i, j + 1), l = Math.sqrt(a * a + b * b + 2.25), k = (j * n + i) * 4; d[k] = 127.5 + 127.5 * a / l; d[k + 1] = 127.5 + 127.5 * b / l; d[k + 2] = 127.5 + Math.max(-127, Math.min(127, (h[j * n + i] - (w(i + 12, j) + w(i - 12, j) + w(i, j + 12) + w(i, j - 12)) / 4) * 16)); d[k + 3] = 255; }
-  return tex(d, n, n, undefined, undefined, true, true); }
-function lowTex(l) { // rock, trust and the way the ground faces, so the measured shape still shows from far off
-  const { w, h, step: s } = l, d = new Uint8Array(w * h * 4), H = new Float32Array(w * h); for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k++) H[k] = base(l.x + Math.min(i, w - 1.02) * s, l.z + Math.min(j, h - 1.02) * s);
-  for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k++) { const a = i ? k - 1 : k, b = i < w - 1 ? k + 1 : k, c = j ? k - w : k, e = j < h - 1 ? k + w : k, u = (H[a] - H[b]) / ((b - a) * s), v = (H[c] - H[e]) / (((e - c) / w) * s), q = Math.hypot(u, v, 1); d[k * 4] = l.rk[k]; d[k * 4 + 1] = l.own[k]; d[k * 4 + 2] = (u / q * .5 + .5) * 255; d[k * 4 + 3] = (v / q * .5 + .5) * 255; }
-  return tex(d, w, h);
-}
-function shadeGround() { // the ground that casts shadows, with the measured patches worked in
-  const a = T.near.slice(); for (const l of T.low) for (let j = Math.ceil((l.z + 8192) / 8); j < (l.Z + 8192) / 8 - 1; j++) for (let i = Math.ceil((l.x + 8192) / 8); i < (l.X + 8192) / 8 - 1; i++) { let s = 0; for (let v = 1; v < 8; v += 2) for (let u = 1; u < 8; u += 2) s += l.dl[Math.round((j * 8 - 8192 + v - l.z) / l.step) * l.w + Math.round((i * 8 - 8192 + u - l.x) / l.step)] || 0; a[j * 2048 + i] += s / 16; }
-  return a;
-}
 // Every tile has the same flat grid. Only its heights and the way it faces are its own: 8 bytes a point (a few tiles by the ridge and the crevasses carry 16 more).
 // The tiles are drawn here in one tight loop, not as 200 separate things for three.js to look after, which cost more time than all the rest of a frame.
 const tb = {};
@@ -408,21 +382,23 @@ Object.assign(G, { tune, pace: Q, clock, weather, lights, tiles: () => live, win
 
 // ---- boot --------------------------------------------------------------------------------
 (async () => {
-  let got = 0; const total = 7.35e6; const rl = Promise.all([radio.load(), snd.load()]); await load(n => { got += n; $('bar').style.width = Math.min(100, got / total * 100) + '%'; $('msg').textContent = `Loading the mountain, ${(got / 1e6).toFixed(1)} MB`; }); await rl; if (radio.failed) { const e = document.createElement('p'); e.className = 'small'; e.textContent = 'The radio voices could not load in this browser. Captions still work.'; $('gsay').after(e); } T.top = height(1950, 800, 1); $('msg').textContent = 'Raising the terrain'; await new Promise(r => setTimeout(r, 30));
-  for (const p of PLACES) p.d = progress(p.x, p.z).d; carveInit(); makeIndex();
-  const shd = n => new THREE.WebGLRenderTarget(n, n, { depthBuffer: false, type: THREE.UnsignedByteType, format: THREE.RedFormat }); shN = shd(2048); shF = shd(1024); hN = tex(shadeGround(), 2048, 2048, THREE.RedFormat, THREE.FloatType, false); hF = tex(T.far, 1536, 1536, THREE.RedFormat, THREE.FloatType, false); hN.minFilter = hN.magFilter = hF.minFilter = hF.magFilter = THREE.NearestFilter; N3 = noise3();
+  let got = 0; const total = 7.35e6; const rl = Promise.all([radio.load(), snd.load()]); const maps = await loadGround(n => { got += n; $('bar').style.width = Math.min(100, got / total * 100) + '%'; $('msg').textContent = `Loading the mountain, ${(got / 1e6).toFixed(1)} MB`; }); await rl; if (radio.failed) { const e = document.createElement('p'); e.className = 'small'; e.textContent = 'The radio voices could not load in this browser. Captions still work.'; $('gsay').after(e); } T.top = height(1950, 800, 1); $('msg').textContent = 'Raising the terrain'; await new Promise(r => setTimeout(r, 30));
+  for (const p of PLACES) p.d = progress(p.x, p.z).d; makeIndex();
+  const shd = n => new THREE.WebGLRenderTarget(n, n, { depthBuffer: false, type: THREE.UnsignedByteType, format: THREE.RedFormat }); shN = shd(2048); shF = shd(1024); hF = tex(T.far, 1536, 1536, THREE.RedFormat, THREE.FloatType, false); hF.minFilter = hF.magFilter = THREE.NearestFilter;
   const mk = (v, f, u, o = {}) => new THREE.ShaderMaterial({ vertexShader: v, fragmentShader: f, uniforms: u, ...o }), val = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
-  shMat = mk(S.QUAD_V, S.SHADOW_F, val({ tH: hN, uSun: new V3(), uN: 0, uSize: 0, uRes: 0, uReach: 0 }), { depthTest: false, depthWrite: false });
-  terr = mk(S.TERR_V, S.TERR_F, { ...U, uZen: UL.uZen, uHz: UL.uHz, ...val({ tNM: tex(T.nm, 2048, 2048), tFM: tex(T.fm, 1536, 1536), tNC: tex(T.nc, 512, 512), tNN: normTex(T.near, 2048, 8), tFN: normTex(T.far, 1536, 64), tSh: shN.texture, tShF: shF.texture, tD: detailTex(), tIce: iceTex(), tP0: lowTex(T.low[0]), tP1: lowTex(T.low[1] || T.low[0]), uP: [0, 1].map(i => { const l = T.low[i]; return l ? new THREE.Vector4(l.x - l.step / 2, l.z - l.step / 2, l.w * l.step, l.h * l.step) : new THREE.Vector4(1e6, 1e6, 1, 1); }), uCap: Array.from({ length: 6 }, () => new THREE.Vector4()), uCloudSh: .4, uDrift: new THREE.Vector4() }) });
+  shMat = mk(S.QUAD_V, S.SHADOW_F, val({ tH: null, uSun: new V3(), uN: 0, uSize: 0, uRes: 0, uReach: 0 }), { depthTest: false, depthWrite: false });
+  terr = mk(S.TERR_V, S.TERR_F, { ...U, uZen: UL.uZen, uHz: UL.uHz, ...val({ tNM: tex(T.nm, 2048, 2048), tFM: tex(T.fm, 1536, 1536), tNC: tex(T.nc, 512, 512), tNN: null, tFN: null, tSh: shN.texture, tShF: shF.texture, tD: null, tIce: null, tP0: null, tP1: null, uP: [0, 1].map(i => { const l = T.low[i]; return l ? new THREE.Vector4(l.x - l.step / 2, l.z - l.step / 2, l.w * l.step, l.h * l.step) : new THREE.Vector4(1e6, 1e6, 1, 1); }), uCap: Array.from({ length: 6 }, () => new THREE.Vector4()), uCloudSh: .4, uDrift: new THREE.Vector4() }) });
   terrT = mk(S.TILE_V, S.TERR_F, terr.uniforms); groundInit(); ridgeStep = ridgeInit(scene, terr); plumes(mk); wispInit(mk);
   sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), mk(S.SKY_V, S.SKY_F, U, { side: THREE.BackSide, depthWrite: false, depthFunc: THREE.LessEqualDepth })); sky.frustumCulled = false; sky.renderOrder = 1; scene.add(sky);
-  clouds = mk(S.QUAD_V, S.CLOUD_F, { ...U, uAmb: UL.uAmb, ...val({ tDepth: null, tHist: null, tDist: null, tN: N3, uInv: new THREE.Matrix4(), uPrev: new THREE.Matrix4(), uCam: new V3(), uSeaIn: 4500, uSeaOut: 6350, uBank: 0, uBankY: 7000, uDark: 0, uFrame: 0, uKeep: 0, uHalf: 0, uSteps: 20 }) }, { glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false });
+  clouds = mk(S.QUAD_V, S.CLOUD_F, { ...U, uAmb: UL.uAmb, ...val({ tDepth: null, tHist: null, tDist: null, tN: null, uInv: new THREE.Matrix4(), uPrev: new THREE.Matrix4(), uCam: new V3(), uSeaIn: 4500, uSeaOut: 6350, uBank: 0, uBankY: 7000, uDark: 0, uFrame: 0, uKeep: 0, uHalf: 0, uSteps: 20 }) }, { glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false });
   glowM = mk(S.QUAD_V, S.GLOW_F, val({ tC: null, tCl: null, uPx: new THREE.Vector2(), uExp: 1 }), { depthTest: false, depthWrite: false, toneMapped: false });
   softM = mk(S.QUAD_V, S.SOFT_F, val({ tG: null, uGPx: new THREE.Vector2() }), { depthTest: false, depthWrite: false, toneMapped: false });
   mistM = mk(S.QUAD_V, S.MIST_F, val({ tCl: null, tDepth: null, tDist: null, uEye: new THREE.Vector4(), uPx: new THREE.Vector2(), uCell: 2.5 }), { glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, toneMapped: false });
   final = mk(S.FINAL_V, S.FINAL_F, val({ tMist: null, tEdge: null, tG: null, tDepth: null, tDist: null, uEye: new THREE.Vector4(), uPop: 1, tC: null, tCl: null, uPx: new THREE.Vector2(), uSunS: new V3(), uExp: .8, uFade: 1, uVig: .4, uFrost: 0, uTime: 0 }), { depthTest: false, depthWrite: false, toneMapped: false });
   sunL = new THREE.DirectionalLight(0xffffff, 3); hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1); scene.add(sunL, sunL.target, hemi); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; sunL.castShadow = true; { const n = matchMedia('(pointer:coarse)').matches ? 512 : 1024; sunL.shadow.mapSize.set(n, n); } Object.assign(sunL.shadow.camera, { left: -1.5, right: 1.5, top: 1.7, bottom: -1.3, near: 50, far: 70 }); sunL.shadow.bias = -.004; sunL.shadow.normalBias = .012; sunL.shadow.radius = 2.5; // the skier's shadow on himself
-  skier = G.skier = new Skier(scene); rocks = skier.rocks = new Boulders(scene); skier.place(1948.4, 800.8, 2.9); particles(); trackInit(); ribbonInit(); props(); resize(); addEventListener('resize', resize); snd.onBreath = () => { G.fog = 1; };
+  skier = G.skier = new Skier(scene); rocks = skier.rocks = new Boulders(scene); skier.place(1948.4, 800.8, 2.9); particles(); trackInit(); ribbonInit(); props(); { const m = await maps.made, u = terr.uniforms, l1 = T.low[1] || T.low[0]; hN = tex(m.shade, 2048, 2048, THREE.RedFormat, THREE.FloatType, false); hN.minFilter = hN.magFilter = THREE.NearestFilter; shMat.uniforms.tH.value = hN; u.tNN.value = tex(m.nn, 2048, 2048, THREE.RGFormat); u.tFN.value = tex(m.fn, 1536, 1536, THREE.RGFormat); u.tD.value = tex(m.detail, 512, 512, undefined, undefined, true, true); u.tIce.value = tex(m.ice, 1024, 1024, undefined, undefined, true, true); u.tP0.value = tex(m.p0, T.low[0].w, T.low[0].h); u.tP1.value = m.p1 ? tex(m.p1, l1.w, l1.h) : u.tP0.value;
+    const t = new THREE.Data3DTexture(m.noise, 48, 48, 48); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; clouds.uniforms.tN.value = t; }
+  resize(); addEventListener('resize', resize); snd.onBreath = () => { G.fog = 1; };
   $('picks').innerHTML = PLACES.filter(p => START[p.k]).map((p, i) => `<button type="button" id="go-${p.k}" data-k="${p.k}"${i ? '' : ' class="main"'}><b>${i ? p.n.split(',')[0] : 'Ski from the summit'}</b><i>${p.alt.toLocaleString('en-GB')} m<span class="grade ${GRADE[p.k]}">${GRADES[GRADE[p.k]]}</span></i></button>`).join(''); $('picks').onclick = e => { const b = e.target.closest('button'); if (b && !G.busy) { b.blur(); begin(b.dataset.k); } };
   const click = (i, f) => $(i).onclick = e => { e.currentTarget.blur(); f(); }; click('bcam', () => setCam((G.cam + 1) % 4)); click('bmap', () => map(G.state !== 'map')); click('bscout', scout); click('bpause', () => pause(true)); click('resume', () => { pause(false); guard(); }); click('tomenu', menu); click('again', menu); click('mapback', () => map(false)); click('zin', () => zoomTo -= .55); click('zout', () => zoomTo += .55); click('unstick', () => { pause(false); recover(); }); const sb = $('bstop'); sb.onpointerdown = () => G.stopBtn = true; sb.onpointerup = sb.onpointerleave = sb.onpointercancel = () => G.stopBtn = false;
   // full screen, where the browser allows it (not on iPhones, nor inside a page that blocks it); opened from the home screen it already fills the screen

@@ -48,6 +48,8 @@ Tick **Radio** for directions by voice, **Path on the snow** to have the line ma
 
 - `main.js`: game loop, cameras, menu, weather
 - `core.js`: terrain height and chunks
+- `maps.js`: the maps the shaders read, worked out from the heights
+- `helper.js`, `worker.js`: load the mountain and make those maps on a second thread, or on the main one where the browser will not start another
 - `ridge.js`: the summit ridge up close: overhanging snow, the footpath, the west face and the fluted east face
 - `cornice.js`: the overhanging snow as something to stand on, and how it cracks, breaks off and falls
 - `skier.js`: skier physics and model

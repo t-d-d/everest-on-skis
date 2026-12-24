@@ -1,0 +1,33 @@
+// The maps the shaders read, worked out from the heights: which way the ground faces, fine detail, cloud noise. Slow sums, so a second thread does them while loading (helper.js).
+import { T, base } from './core.js';
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
+
+export function normals(h, n, res) { const d = new Uint8Array(n * n * 2); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = h[j * n + Math.max(0, i - 1)] - h[j * n + Math.min(n - 1, i + 1)], b = h[Math.max(0, j - 1) * n + i] - h[Math.min(n - 1, j + 1) * n + i], l = Math.sqrt(a * a + b * b + 4 * res * res), k = (j * n + i) * 2; d[k] = 127.5 + 127.5 * a / l; d[k + 1] = 127.5 + 127.5 * b / l; } return d; }
+export function detail() { // tileable: r = soft fbm, g = finer fbm, ba = slope of r+g
+  const n = 512, a = new Float32Array(n * n), b = new Float32Array(n * n); let s = 77; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const oct = (o, p, amp) => { const g = new Float32Array(p * p).map(rnd); for (let j = 0; j < n; j++) { const y = j * p / n, y0 = y | 0; let v = y - y0; v = v * v * (3 - 2 * v); for (let i = 0; i < n; i++) { const x = i * p / n, x0 = x | 0; let u = x - x0; u = u * u * (3 - 2 * u); const x1 = (x0 + 1) % p, y1 = (y0 + 1) % p; o[j * n + i] += amp * (lerp(lerp(g[y0 * p + x0], g[y0 * p + x1], u), lerp(g[y1 * p + x0], g[y1 * p + x1], u), v) - .5); } } };
+  [[4, .5], [8, .28], [16, .16], [32, .09], [64, .05], [128, .03]].forEach(q => oct(a, ...q)); [[16, .4], [32, .3], [64, .22], [128, .14], [256, .08]].forEach(q => oct(b, ...q));
+  const d = new Uint8Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i, c = (x, y) => { const q = ((y + n) % n) * n + (x + n) % n; return a[q] + b[q] * .6; }; d[k * 4] = clamp(127 + a[k] * 300, 0, 255); d[k * 4 + 1] = clamp(127 + b[k] * 300, 0, 255); d[k * 4 + 2] = clamp(127 + (c(i - 1, j) - c(i + 1, j)) * 1100, 0, 255); d[k * 4 + 3] = clamp(127 + (c(i, j - 1) - c(i, j + 1)) * 1100, 0, 255); } return d;
+}
+export function noise3() { // tileable billowy noise for clouds
+  const n = 48, d = new Uint8Array(n * n * n); let s = 991; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, f = new Float32Array(n * n * n);
+  for (const [p, amp] of [[3, .42], [6, .29], [12, .18], [24, .08]]) { const pt = new Float64Array(p * p * p * 3).map(rnd), near = new Float64Array(81), w = n / p; // a point in every cell; how far to the nearest one?
+    for (let c = 0; c < p; c++) for (let b = 0; b < p; b++) for (let a = 0; a < p; a++) { let q = 0; for (let k = -1; k < 2; k++) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const g = (((c + k + p) % p) * p * p + ((b + j + p) % p) * p + (a + i + p) % p) * 3; near[q++] = a + i + pt[g]; near[q++] = b + j + pt[g + 1]; near[q++] = c + k + pt[g + 2]; }
+      for (let z = c * w; z < (c + 1) * w; z++) for (let y = b * w; y < (b + 1) * w; y++) for (let x = a * w; x < (a + 1) * w; x++) { const X = x * p / n, Y = y * p / n, Z = z * p / n; let m = 9; for (let q = 0; q < 81; q += 3) { const u = near[q] - X, v = near[q + 1] - Y, t = near[q + 2] - Z, e = u * u + v * v + t * t; if (e < m) m = e; } f[(z * n + y) * n + x] += amp * (1 - Math.min(1, Math.sqrt(m))); } } }
+  let lo = 9, hi = 0; for (const v of f) { lo = Math.min(lo, v); hi = Math.max(hi, v); } for (let i = 0; i < f.length; i++) d[i] = 255 * (f[i] - lo) / (hi - lo);
+  return d;
+}
+export function ice() { // the measured icefall sheet: which way each block faces, and whether it stands up or lies in a hole
+  const n = 1024, h = T.ice, d = new Uint8Array(n * n * 4), w = (a, b) => h[(b & 1023) * n + (a & 1023)]; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = w(i - 1, j) - w(i + 1, j), b = w(i, j - 1) - w(i, j + 1), l = Math.sqrt(a * a + b * b + 2.25), k = (j * n + i) * 4; d[k] = 127.5 + 127.5 * a / l; d[k + 1] = 127.5 + 127.5 * b / l; d[k + 2] = 127.5 + Math.max(-127, Math.min(127, (h[j * n + i] - (w(i + 12, j) + w(i - 12, j) + w(i, j + 12) + w(i, j - 12)) / 4) * 16)); d[k + 3] = 255; }
+  return d; }
+export function low(l) { // rock, trust and the way the ground faces, so the measured shape still shows from far off
+  const { w, h, step: s } = l, d = new Uint8Array(w * h * 4), H = new Float32Array(w * h); for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k++) H[k] = base(l.x + Math.min(i, w - 1.02) * s, l.z + Math.min(j, h - 1.02) * s);
+  for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k++) { const a = i ? k - 1 : k, b = i < w - 1 ? k + 1 : k, c = j ? k - w : k, e = j < h - 1 ? k + w : k, u = (H[a] - H[b]) / ((b - a) * s), v = (H[c] - H[e]) / (((e - c) / w) * s), q = Math.hypot(u, v, 1); d[k * 4] = l.rk[k]; d[k * 4 + 1] = l.own[k]; d[k * 4 + 2] = (u / q * .5 + .5) * 255; d[k * 4 + 3] = (v / q * .5 + .5) * 255; }
+  return d;
+}
+export function shade() { // the ground that casts shadows, with the measured patches worked in
+  const a = T.near.slice(); for (const l of T.low) for (let j = Math.ceil((l.z + 8192) / 8); j < (l.Z + 8192) / 8 - 1; j++) for (let i = Math.ceil((l.x + 8192) / 8); i < (l.X + 8192) / 8 - 1; i++) { let s = 0; for (let v = 1; v < 8; v += 2) for (let u = 1; u < 8; u += 2) s += l.dl[Math.round((j * 8 - 8192 + v - l.z) / l.step) * l.w + Math.round((i * 8 - 8192 + u - l.x) / l.step)] || 0; a[j * 2048 + i] += s / 16; }
+  return a;
+}
+export const all = () => { const l = T.low; return { shade: shade(), p0: low(l[0]), p1: l[1] && low(l[1]), nn: normals(T.near, 2048, 8), fn: normals(T.far, 1536, 64), ice: ice() }; };
+export const plain = () => ({ noise: noise3(), detail: detail() }); // these need no heights

@@ -7,7 +7,7 @@ async function pixels(url, tick) {
   const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
   const b = await r.blob(); tick(b.size);
   const im = await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+  const c = typeof document === 'undefined' ? new OffscreenCanvas(im.width, im.height) : Object.assign(document.createElement('canvas'), { width: im.width, height: im.height });
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
   return g.getImageData(0, 0, c.width, c.height).data;
 }
@@ -15,7 +15,7 @@ async function pixels(url, tick) {
 function unpack(d, w, k, o) { const n = d.length / 4, h = new Float32Array(n), a = new Uint16Array(w); let l = 0, c = 0; for (let i = 0; i < n; i++) { const x = i % w, z = d[i * 4] * 256 + d[i * 4 + 1]; if (!x) l = c = 0; const u = a[x]; a[x] = l + u - c + (z & 1 ? -(z + 1) >> 1 : z >> 1); l = a[x]; c = u; h[i] = l / k + o; } return h; }
 
 export async function load(tick) {
-  const A = 'assets/';
+  const A = new URL('assets/', import.meta.url).href;
   const lw = await fetch(A + 'low.json').then(r => r.json()), [ip, nh, fh, nm, fm, nc, rt, rp, rg, wp, wj, fp, fj, ep, ej, ...lp] = await Promise.all([
     pixels(A + 'ice.webp', tick), pixels(A + 'near_h.webp', tick), pixels(A + 'far_h.webp', tick), pixels(A + 'near_m.webp', tick),
     pixels(A + 'far_m.webp', tick), pixels(A + 'near_c.png', tick), fetch(A + 'routes.json').then(r => r.json()),
@@ -141,6 +141,9 @@ function ground(x, z, l) {
   if (l) f += lowBil(l, l.dl, x, z);
   return f;
 }
+
+// take over what another thread has loaded
+export function adopt(d) { Object.assign(T, d); hashRoutes(); }
 
 // ---- route proximity ---------------------------------------------------
 const H = new Map();
