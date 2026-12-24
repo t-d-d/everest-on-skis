@@ -38,6 +38,8 @@ He only stands still with his skis across the hill, or where it is nearly flat. 
 
 The snow is not the same everywhere. It lies deep on the high ridge, around the Balcony and in sheltered hollows, and firm where the wind reaches. In deep snow he sinks in when slow and rises when fast, gains speed slowly and turns late. Go together with a hard turn at speed puts his tips under and throws him over: let go of Go in the turn, or pull back a little. Skiing fast out of firm snow into deep can do the same. Stop is always safe.
 
+Here and there the wind has stripped the snow down to bare ice, most of all on the Lhotse Face and by the South Col, and lower down there is thin glaze from yesterday's melting. Edges do not hold on it. Run straight over with flat skis and turn once you are back on snow. A hard turn slides his skis out from under him. Stop will not make him fall, but on steep ice he keeps sliding until he reaches snow. Old ice is grey-blue. Glaze only shows by its shine, and is hardest to spot in shade.
+
 The snow on the summit ridge hangs out over the east side. It holds him near the ridge, but further out it cracks, and then breaks off and takes him with it. Some stretches are weaker than others.
 
 To climb, turn to face uphill and hold ↑. He walks on gentle ground, side-steps on slopes up to about 40°, and cannot climb anything steeper.
@@ -57,6 +59,7 @@ Tick **Radio** for directions by voice, **Path on the snow** to have the line ma
 - `skier.js`: skier physics and model
 - `shaders.js`: snow, sky, clouds, shadows
 - `audio.js`, `radio.js`: recorded sounds (see Credits) and music, crew directions
+- `snow.js`, `everest.js`: where the deep snow and the bare ice lie: the general rules, and this mountain's own numbers. [NEW-MOUNTAIN.md](NEW-MOUNTAIN.md) says how to make the maps for a different mountain
 - `assets/`: baked terrain, routes and radio clips
 - `tools/`: scripts that make `assets/`
 - `test/`: headless browser checks
@@ -70,7 +73,7 @@ pip install -r tools/requirements.txt
 ```
 
 ```bash
-tools/fetch.sh && python tools/dem.py && python tools/s2.py && python tools/fars2.py && python tools/bake.py
+tools/fetch.sh && python tools/dem.py && python tools/s2.py && python tools/fars2.py && python tools/bake.py && python tools/ice.py
 ```
 
 You also need the 8 m elevation tile, which takes a free [NASA Earthdata login](https://urs.earthdata.nasa.gov/users/new). Download [tile 677](https://data.nsidc.earthdatacloud.nasa.gov/nsidc-cumulus-prod-protected/HMA/HMA_DEM8m_MOS/1/2002/01/28/HMA_DEM8m_MOS_20170716_tile-677.tif) and save it as `data/hma.tif` before running `bake.py`.
@@ -207,3 +210,15 @@ Elevation detail is 8 m near the route (images from 2002 to 2016) and 30 m furth
 - [three.js](https://threejs.org), MIT.
 
 Inspired by Andrzej Bargiel's 2025 ski descent. Not connected with him or Red Bull, and contains no film material.
+
+This one measures how he skis on bare ice against firm snow, and checks that there is always a way round it on the line:
+
+```bash
+test/run.sh ice.png "$(cat test/ice.txt)"
+```
+
+This one runs the snow rules by themselves, on a made-up mountain:
+
+```bash
+node test/snow.mjs
+```

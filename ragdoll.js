@@ -1,6 +1,6 @@
 // A bad fall: a jointed body thrown down the real terrain, bones that snap, and skis and poles that come off.
 import * as THREE from 'three';
-import { height, normal, floor, floorNormal, rockAt, softAt, routeDist, out } from './core.js';
+import { height, normal, floor, floorNormal, rockAt, softAt, slickAt, routeDist, out } from './core.js';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, UP = new V3(0, 1, 0), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), rnd = (a, b) => a + Math.random() * (b - a), G = 9.81;
 
 // ---- boulders: solid rocks wherever the mountain is rocky, kept off the known lines ----------------
@@ -52,7 +52,7 @@ export class Ragdoll {
       S.subVectors(an.p, kn.p); l = S.length() || 1e-6; S.divideScalar(l); const u = this.kneeOk(S, T, f, i); if (u) { const d = u.sub(S).multiplyScalar(l * .8); an.p.addScaledVector(d, .3); so.p.addScaledVector(d, .54); kn.p.addScaledVector(d, -.5); hp.p.addScaledVector(d, -.136); } }
   }
   step(h) {
-    const { P, C, s } = this, n = s.n; this.t += h; this.hitT -= h; this.popT -= h; const cm = new V3(), cv = new V3(); let W = 0; for (const a of P) { const m = 1 / a.w; cm.addScaledVector(a.p, m); cv.addScaledVector(a.v, m); W += m; } cm.divideScalar(W); cv.divideScalar(W); const sp = cv.length(), near = this.rocks.near(cm, 2.2), soft = this.soft = softAt(cm.x, cm.z), bury = soft * .20;
+    const { P, C, s } = this, n = s.n; this.t += h; this.hitT -= h; this.popT -= h; const cm = new V3(), cv = new V3(); let W = 0; for (const a of P) { const m = 1 / a.w; cm.addScaledVector(a.p, m); cv.addScaledVector(a.v, m); W += m; } cm.divideScalar(W); cv.divideScalar(W); const sp = cv.length(), near = this.rocks.near(cm, 2.2), soft = this.soft = softAt(cm.x, cm.z), slick = slickAt(cm.x, cm.z, cm.y), bury = soft * .20;
     // outcrops draw him in: a small sideways push towards the next rock below
     if (sp > 6 && !near.length) { let bk = 0, bd = 26; const ux = cv.x / sp, uz = cv.z / sp; for (const b of this.rocks.list) { const x = b.x - cm.x, z = b.z - cm.z, f = x * ux + z * uz, sd = x * -uz + z * ux; if (f > 1 && f < bd && Math.abs(sd) < f * .75 + 1) { bd = f; bk = sd; } } if (bd < 26) { const T = bd / sp, sv = cv.x * -uz + cv.z * ux, k = clamp((bk / T - sv) * 4, -16, 16) * h; for (const a of P) { a.v.x += -uz * k; a.v.z += ux * k; } } }
     for (const a of P) { a.v.y -= G * h; const l = a.v.length(); a.v.multiplyScalar(l > 55 ? 55 / l : 1 - .0022 * l * h); a.u.copy(a.v); a.q.copy(a.p); a.p.addScaledVector(a.v, h); a.c = null; }
@@ -66,7 +66,7 @@ export class Ragdoll {
       }
     }
     let load = 0, best = 0, who = -1; P.forEach((a, i) => { if (a.c) { load += 1 / a.w; const k = -a.u.dot(a.c); if (k > best) { best = k; who = i; } } }); const share = load ? Math.min(6, W / load) : 0, stony = who >= 0 && (P[who].rock || s.rock > .5);
-    for (const a of P) { a.v.subVectors(a.p, a.q).divideScalar(h); if (a.c) { const imp = Math.max(0, -a.u.dot(a.c)), vn = a.v.dot(a.c), hard = a.rock || s.rock > .5, e = (imp > 1.5 ? hard ? .42 : .24 : 0) * (1 - soft * .7); a.v.addScaledVector(a.c, clamp(vn, imp * e, 5) - vn); const t = a.v.clone().addScaledVector(a.c, -a.v.dot(a.c)), l = t.length(), f = ((hard ? .72 : .66) + soft * .5) * (G * n.y * h * share + imp * .16); a.v.addScaledVector(t, -Math.min(1, f / (l + 1e-6))); } }
+    for (const a of P) { a.v.subVectors(a.p, a.q).divideScalar(h); if (a.c) { const imp = Math.max(0, -a.u.dot(a.c)), vn = a.v.dot(a.c), hard = a.rock || s.rock > .5, e = (imp > 1.5 ? hard ? .42 : .24 : 0) * (1 - soft * .7); a.v.addScaledVector(a.c, clamp(vn, imp * e, 5) - vn); const t = a.v.clone().addScaledVector(a.c, -a.v.dot(a.c)), l = t.length(), f = ((hard ? .72 : .66) * (1 - slick * .6) + soft * .5) * (G * n.y * h * share + imp * .16); a.v.addScaledVector(t, -Math.min(1, f / (l + 1e-6))); } }
     // snow and rock catch a limb and throw the rest of him over it
     if (load && sp > 5) { const ax = new V3().crossVectors(n, cv).normalize().multiplyScalar(Math.min(10, sp * .75)).addScaledVector(n, Math.sin(this.t * 2.3) * 2.5), k = 1 - Math.exp(-h * 3); for (const a of P) a.v.lerp(d.crossVectors(ax, F.subVectors(a.p, cm)).add(cv), k); if (this.popT < 0 && sp > 7) { this.popT = rnd(.45, 1.0) * (stony ? .6 : 1); const up = Math.min(5.5, 1.2 + sp * rnd(.06, .16)) * (1 - soft * .5); for (const a of P) a.v.addScaledVector(n, up * rnd(.7, 1.3)); } }
     if (best > 2.4 && this.hitT < 0) { this.hitT = .13; this.fx.push([stony ? 'rock' : 'thud', clamp(best / 13, .15, 1)]); const p = clamp((best - 4) / 7, 0, 1) * (stony ? 1.5 : 1) * (1 - soft * .6) / (1 + this.snapped * .35); // what breaks is what hit

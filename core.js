@@ -1,4 +1,6 @@
 // Terrain data + the one height() function that both physics and rendering use.
+import { snowMap, softOf, iceOf } from './snow.js';
+import { SNOW } from './everest.js';
 // World units are metres. x = east, z = south, y = altitude. Origin = UTM45N 490692E 3096692N.
 export const NEAR = { n: 2048, size: 16384, res: 8 }, FAR = { n: 1536, size: 98304, res: 64 };
 export const T = {};
@@ -16,15 +18,15 @@ function unpack(d, w, k, o) { const n = d.length / 4, h = new Float32Array(n), a
 
 export async function load(tick) {
   const A = new URL('assets/', import.meta.url).href;
-  const lw = await fetch(A + 'low.json').then(r => r.json()), [ip, nh, fh, nm, fm, nc, rt, rp, rg, wp, wj, fp, fj, ep, ej, ...lp] = await Promise.all([
+  const lw = await fetch(A + 'low.json').then(r => r.json()), [ip, nh, fh, nm, fm, nc, ni, rt, rp, rg, wp, wj, fp, fj, ep, ej, ...lp] = await Promise.all([
     pixels(A + 'ice.webp', tick), pixels(A + 'near_h.webp', tick), pixels(A + 'far_h.webp', tick), pixels(A + 'near_m.webp', tick),
-    pixels(A + 'far_m.webp', tick), pixels(A + 'near_c.png', tick), fetch(A + 'routes.json').then(r => r.json()),
+    pixels(A + 'far_m.webp', tick), pixels(A + 'near_c.png', tick), pixels(A + 'near_i.webp', tick), fetch(A + 'routes.json').then(r => r.json()),
     pixels(A + 'ridge.webp', tick), fetch(A + 'ridge.json').then(r => r.json()),
     pixels(A + 'wall.webp', tick), fetch(A + 'wall.json').then(r => r.json()),
     pixels(A + 'face.webp', tick), fetch(A + 'face.json').then(r => r.json()),
     pixels(A + 'east.webp', tick), fetch(A + 'east.json').then(r => r.json()), ...lw.map(l => pixels(A + l.f.replace('.png', '.webp'), tick))]);
   T.ice = unpack(ip, 1024, 100, -16); // real icefall shapes, measured from film and joined into a sheet that repeats every 768 m
-  T.near = unpack(nh, NEAR.n, 7, 0); T.far = unpack(fh, FAR.n, 7, 0); T.nm = nm; T.fm = fm; T.nc = nc; T.routes = rt;
+  T.near = unpack(nh, NEAR.n, 7, 0); T.far = unpack(fh, FAR.n, 7, 0); T.nm = nm; T.fm = fm; T.nc = nc; T.ni = ni; T.routes = rt;
   const k = rg.w * rg.h; rg.dl = new Float32Array(k); rg.rk = new Uint8Array(k); for (let i = 0; i < k; i++) { rg.dl[i] = (rp[i * 4] * 256 + rp[i * 4 + 1]) / 150 - 200; rg.rk[i] = rp[i * 4 + 2]; } T.ridge = rg; rg.path.unshift([1950.4, 799.2], [1949.9, 801.2], [1949.5, 803]); // the film's marks for the footpath begin just below the top
   { const w = rg.w, n = rg.h, d = rg.dl; rg.cv = new Float32Array(k); for (let j = 6; j < n - 6; j++) for (let i = 6; i < w - 6; i++) { const q = j * w + i; let s = 0; for (const [a, b] of [[3, 0], [-3, 0], [0, 3], [0, -3], [6, 0], [-6, 0], [0, 6], [0, -6]]) s += d[q + b * w + a]; rg.cv[q] = Math.max(-.4, Math.min(.8, (s / 8 - d[q]) * .8)); } } // hollows, which are shaded
   T.low = lw.map((l, i) => { // further down: patches measured from film. Top half of each picture is height and rock, bottom half how far to trust it
@@ -126,33 +128,25 @@ export const cwmAt = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 8100 ? 0 : b
 
 // how rough the surface skis: 1 is ordinary wind-packed snow, 0 would be a groomed run, 2 is a rattling mess.
 // Speed limits, grip, hops, sound and camera shake all follow from this one number, so new snow types only need to change it here.
-export const bumpAt = (x, z) => 1 + rockAt(x, z) * .8 + iceAt(x, z) * .3 + (carvedAt(x, z) - .4) * .5 - softAt(x, z) * .55;
+export const bumpAt = (x, z) => 1 + rockAt(x, z) * .8 + iceAt(x, z) * .3 + (carvedAt(x, z) - .4) * .5 - softAt(x, z) * .55 - slickAt(x, z) * .35;
 // where the wind has carved the snow into ridges (1) or packed it smooth (0). It is drawn and skied from the same map, so what looks rough is rough.
-export const WIND = [.8, .6]; // the way the wind blows, x and z
+export const WIND = SNOW.wind;
 export const carvedAt = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 8100 ? 0 : bil(T.nc, 512, 32, 2, x, z);
-export function carveInit() { softInit(); const n = 512; for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k += 4) { const x = (i + .5) * 32 - 8192, z = (j + .5) * 32 - 8192, a = x * WIND[0] + z * WIND[1], b = z * WIND[0] - x * WIND[1]; T.nc[k + 2] = 255 * (1 - .85 * softAt(x, z)) * ss(.40, .62, vn(a / 260 + 9, b / 130) * .65 + vn(a / 95, b / 60 + 4) * .35) * (1 - .8 * T.nc[k] / 255) * (1 - .55 * T.nc[k + 1] / 255); } }
-// How deep the soft snow lies on top of the firm: 0 none, 1 knee deep. The wind strips ridges and bulges, and fills hollows and the sheltered side; the steepest ground sheds it.
-// It is kept beside the rock in the ground picture, so it is drawn and skied from the same map, and it changes only as fast as the shape of the ground does: there are no edges.
-export const DEEP = .52; // metres, at 1
-export const softAt = (x, z) => { if (Math.max(Math.abs(x), Math.abs(z)) > 8100) return 0; const r = ridgeRock(x, z); return bil(T.nm, 2048, 8, 3, x, z) * (r > 0 ? 1 - ss(.15, .5, r) : 1); };
-export function softInit() {
-  const n = 2048, h = T.near, m = T.nm, box = (a, r) => { // average over a square, 2r+1 wide
-    const b = new Float32Array(n * n), c = new Float32Array(n * n), w = 1 / (2 * r + 1), at = i => i < 0 ? 0 : i > n - 1 ? n - 1 : i;
-    for (let j = 0; j < n; j++) { const o = j * n; let s = 0; for (let i = -r; i <= r; i++) s += a[o + at(i)]; for (let i = 0; i < n; i++) { b[o + i] = s * w; s += a[o + at(i + r + 1)] - a[o + at(i - r)]; } }
-    const s = new Float64Array(n); for (let j = -r; j <= r; j++) { const o = at(j) * n; for (let i = 0; i < n; i++) s[i] += b[o + i]; }
-    for (let j = 0; j < n; j++) { const o = j * n, u = at(j + r + 1) * n, v = at(j - r) * n; for (let i = 0; i < n; i++) { c[o + i] = s[i] * w; s[i] += b[u + i] - b[v + i]; } } return c; };
-  const near = box(h, 3), wide = box(h, 11), d = new Float32Array(n * n), P = [[4900, -.6], [5380, -.6], [5480, .12], [5900, .22], [6350, .42], [6800, .42], [7300, .40], [7820, .28], [7950, .02], [8080, .24], [8250, .50], [8420, .66], [8600, .84], [8760, .80], [8850, .72]]; // how much lies at each height, as filmed: most on the summit ridge and around the Balcony, blown off at the South Col
-  const by = y => { let i = 1; while (i < P.length - 1 && P[i][0] < y) i++; const [a, u] = P[i - 1], [b, v] = P[i]; return u + (v - u) * Math.max(0, Math.min(1, (y - a) / (b - a))); };
-  for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) {
-    const k = j * n + i, y = h[k]; if (y < 4800) continue; const x = i * 8 - 8188, z = j * 8 - 8188, gx = (near[k + 1] - near[k - 1]) / 16, gz = (near[k + n] - near[k - n]) / 16, st = Math.hypot(gx, gz), lee = -(gx * WIND[0] + gz * WIND[1]) / Math.sqrt(1 + st * st), a = x * WIND[0] + z * WIND[1], b = z * WIND[0] - x * WIND[1];
-    let v = by(y) + Math.max(y > 8480 ? -.06 : y > 8150 ? -.25 : -.5, Math.min(.5, (near[k] - y) * .16)) + Math.max(-.4, Math.min(.4, (wide[k] - y) * .022)) + lee * .38 + (vn(a / 210 + 31, b / 90) - .5) * .75 + (vn(a / 64, b / 34 + 8) - .5) * .38;
-    d[k] = Math.max(0, Math.min(1, v * 1.25 - .12)) * (1 - ss(1.15, 1.75, st)) * (1 - ss(75, 140, m[k * 4])) * (1 - .8 * iceAt(x, z)) * (1 - .35 * cwmAt(x, z));
-  }
-  { const R = T.ridge, C = (x, z) => base(x, z); for (let j = Math.ceil((R.z + 8188) / 8) + 1; j < (R.z + R.h + 8188) / 8 - 2; j++) for (let i = Math.ceil((R.x + 8188) / 8) + 1; i < (R.x + R.w + 8188) / 8 - 2; i++) { // the summit ridge has its own measured shape: a deep soft crest all along, less where it stands steep
-    const x = i * 8 - 8188, z = j * 8 - 8188, w = ownAt(x, z); if (!(w > 0)) continue; const y = C(x, z), st = Math.hypot(C(x + 5, z) - C(x - 5, z), C(x, z + 5) - C(x, z - 5)) / 10, a = x * WIND[0] + z * WIND[1], b = z * WIND[0] - x * WIND[1];
-    const v = .66 + Math.max(-.2, Math.min(.25, hollowAt(x, z) * .5)) + (vn(a / 70 + 31, b / 40) - .5) * .7, k = j * n + i; d[k] = d[k] * (1 - w) + w * Math.max(0, Math.min(1, v)) * (1 - .8 * ss(.95, 1.7, st)) * (1 - ss(8560, 8500, y) * .2); } }
-  const e = box(d, 1); for (let k = 0; k < n * n; k++) m[k * 4 + 3] = 255 * Math.min(1, e[k]);
+export function carveInit() { snowInit(); const n = 512; for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k += 4) { const x = (i + .5) * 32 - 8192, z = (j + .5) * 32 - 8192, a = x * WIND[0] + z * WIND[1], b = z * WIND[0] - x * WIND[1]; T.nc[k + 2] = 255 * (1 - .85 * softAt(x, z)) * ss(.40, .62, vn(a / 260 + 9, b / 130) * .65 + vn(a / 95, b / 60 + 4) * .35) * (1 - .8 * T.nc[k] / 255) * (1 - .55 * T.nc[k + 1] / 255); } }
+// The snow map (snow.js) is kept beside the rock in the ground picture, so it is drawn and skied from the same numbers
+const kindAt = (x, z) => bil(T.nm, 2048, 8, 3, x, z);
+export const DEEP = .52; // how deep the softest snow is, in metres
+export const softAt = (x, z) => { if (Math.max(Math.abs(x), Math.abs(z)) > 8100) return 0; const r = ridgeRock(x, z); return softOf(kindAt(x, z)) * (r > 0 ? 1 - ss(.15, .5, r) : 1); };
+export function snowInit() { // the rules are in snow.js, and this mountain's own numbers in everest.js
+  const far = new Uint8Array(2048 * 2048).fill(99); // metres from the line he skis, up to 40
+  for (let q = 0; q < T.line.len; q += 4) { const [x, z] = along(q), i = Math.round((x + 8188) / 8), j = Math.round((z + 8188) / 8); for (let b = -5; b < 6; b++) for (let a = -5; a < 6; a++) { const k = (j + b) * 2048 + i + a, d = Math.hypot((i + a) * 8 - 8188 - x, (j + b) * 8 - 8188 - z); if (d < far[k]) far[k] = d; } }
+  const m = T.nm, R = T.ridge, ni = T.ni, d = snowMap({ n: 2048, res: 8, x0: -8192, h: T.near, vn, rock: k => m[k * 4] / 255, broken: iceAt, flat: cwmAt, seen: (x, z) => bil(ni, 1024, 16, 0, x, z), line: k => far[k], fine: { x: R.x, z: R.z, w: R.w, h: R.h, weight: ownAt, height: base, hollow: hollowAt } }, SNOW);
+  for (let k = 0; k < 2048 * 2048; k++) m[k * 4 + 3] = d[k];
+  T.ni = null; // no longer needed
 }
+// Bare ice underfoot, 0 to 1. Its edge is roughened with the same noise, in the same way, as in the drawing (TERR_F in shaders.js), so what looks like ice is ice
+const noise = (u, v, c) => { const d = T.detail, x = u * 512 - .5, y = v * 512 - .5, i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, q = (p, r) => d[((r & 511) * 512 + (p & 511)) * 4 + c]; return ((q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b) / 255; };
+export const slickAt = (x, z, y = base(x, z)) => { if (Math.max(Math.abs(x), Math.abs(z)) > 7480) return 0; const i = iceOf(kindAt(x, z)); if (i < .02 || !T.detail) return 0; return ss(.32, .58, i + ((noise(x / 90, z / 90, 0) - .5) * .5 + (noise((x + z * .7) / 31, (y * 1.7 + z * .6) / 31, 0) - .5) * .7) * ss(.02, .2, i)) * (1 - ss(0, .5, ridgeRock(x, z))); };
 export const base = (x, z) => ground(x, z, lowAt(x, z));
 function ground(x, z, l) {
   const e = 8192 - Math.max(Math.abs(x), Math.abs(z));
