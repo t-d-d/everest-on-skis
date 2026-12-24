@@ -1,0 +1,56 @@
+# One website from two branches: main at the top, next under next/. A push to either builds both again.
+name: Website
+on:
+  push:
+    branches: [main, next]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  # only main may publish to GitHub Pages, so a push to next asks main to do it
+  ask:
+    if: github.ref_name != 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run site.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+  site:
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: ready
+        run: |
+          type=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type || true)
+          echo "type=$type" >> "$GITHUB_OUTPUT"
+          [ "$type" = workflow ] || echo "::notice::Nothing published. In Settings, Pages, set Source to GitHub Actions, then run this again."
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: steps.ready.outputs.type == 'workflow'
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          path: main
+      - if: steps.ready.outputs.type == 'workflow'
+        run: |
+          git clone -q --depth 1 --branch next "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" next || echo "no next branch"
+          sh main/tools/site.sh main "$([ -d next ] && echo next || echo -)" site
+      - if: steps.ready.outputs.type == 'workflow'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - if: steps.ready.outputs.type == 'workflow'
+        id: deploy
+        uses: actions/deploy-pages@v4

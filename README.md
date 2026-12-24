@@ -74,6 +74,12 @@ Tick **Radio** for directions by voice, **Path on the snow** to have the line ma
 - `tools/`: scripts that make `assets/`
 - `test/`: headless browser checks
 
+## Trying out new versions
+
+The website is built from two branches. `main` is the live game. `next` is the version being tried out, and it is at [/next/](https://t-d-d.github.io/everest-on-skis/next/) with a "Test version" label. A push to either branch builds both again (`.github/workflows/site.yml`, `tools/site.sh`). To make a new version live, merge `next` into `main`.
+
+This needs Source set to GitHub Actions in the repository's settings, under Pages.
+
 ## Rebuild the assets
 
 Only needed to change the terrain, route or radio lines. Run from the top folder:
