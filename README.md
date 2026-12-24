@@ -35,7 +35,9 @@ Then go to http://localhost:8000. The page loads three.js and its fonts from the
 | H | Hide the display |
 | Esc / P | Pause |
 
-Drag to look around and scroll to zoom. On the map, use + and −, scroll, or pinch; two fingers together slide it. On a touch screen, drag the left side to ski and the right side to look.
+Drag to look around and scroll to zoom. On the map, use + and −, scroll, or pinch; two fingers together slide it. On a touch screen, put a thumb anywhere and drag to ski: up to go, sideways to steer, down to slow. Turn or tip the phone to look around, or drag with two fingers. **Move phone to look** in the settings turns that off.
+
+The view follows a rolling average of where he is going, so it faces down the slope while he turns and swings round to look along a traverse.
 
 On a phone, **Full screen** on the menu or the pause screen hides the browser's bars. iPhones don't allow it. You can also add the game to your home screen from the browser's menu, and it opens without the bars.
 
@@ -65,6 +67,7 @@ Tick **Radio** for directions by voice, **Path on the snow** to have the line ma
 - `helper.js`, `worker.js`: load the mountain and make those maps on a second thread, or on the main one where the browser will not start another
 - `ridge.js`: the summit ridge up close: overhanging snow, the footpath, the west face and the fluted east face
 - `cornice.js`: the overhanging snow as something to stand on, and how it cracks, breaks off and falls
+- `view.js`: where the view points, and looking around by moving the phone
 - `skier.js`: skier physics and model
 - `shaders.js`: snow, sky, clouds, shadows
 - `audio.js`, `radio.js`: recorded sounds (see Credits) and music, crew directions
@@ -241,4 +244,11 @@ DAY=morrison test/run.sh north.png "$(cat test/north.txt)"
 
 ```bash
 node test/switch.js
+```
+
+These check the view and the phone controls: where the view points in turns, traverses and climbs, then skiing and looking around with real touches and phone movement, on an Android phone and on an iPhone that does and does not give permission:
+
+```
+node test/view.mjs
+node test/touch.js
 ```
