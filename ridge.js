@@ -34,9 +34,9 @@ export function ridgeInit(scene, terr) {
     let Y = [], sl = []; const dir = L.map((p, i) => { const a = L[Math.max(0, i - 3)], b = L[Math.min(n - 1, i + 3)], l = Math.hypot(b[0] - a[0], b[2] - a[2]); return [(b[2] - a[2]) / l, -(b[0] - a[0]) / l]; }); // points east, away from the slope he skis
     L.forEach((p, i) => { const [nx, nz] = dir[i], a = h(p[0] - nx * 1.6, p[2] - nz * 1.6), b = h(p[0] - nx * 3.6, p[2] - nz * 3.6), s = Math.max(-.1, Math.min(.7, (a - b) / 2)); Y.push(Math.max(a + s * 1.6, h(p[0] - nx * .9, p[2] - nz * .9) + s * .9, h(p[0] - nx * .3, p[2] - nz * .3)) + .05); sl.push(s); }); const Y0 = Y;
     for (let k = 0; k < 3; k++) { Y = Y.map((v, i) => (Y[Math.max(0, i - 1)] + 2 * v + Y[Math.min(n - 1, i + 1)]) / 4); sl = sl.map((v, i) => (sl[Math.max(0, i - 1)] + 2 * v + sl[Math.min(n - 1, i + 1)]) / 4); } Y = Y.map((v, i) => Math.max(v, Y0[i]));
-    { const M = Y.map((v, i) => Math.max(...Y.slice(Math.max(0, i - 2), i + 3))), A = M.map((v, i) => { const q = M.slice(Math.max(0, i - 2), i + 3); return q.reduce((s, u) => s + u, 0) / q.length; }); Y = Y.map((v, i) => { const k = 1 - ss(792, 806, L[i][2]); return v + (Math.max(v, A[i] + .15) - v) * k; }); } // north of the top the edge runs slantwise over the 1 m grid: cover the steps
+    { const M = Y.map((v, i) => Math.max(...Y.slice(Math.max(0, i - 2), i + 3))), A = M.map((v, i) => { const q = M.slice(Math.max(0, i - 2), i + 3); return q.reduce((s, u) => s + u, 0) / q.length; }); Y = Y.map((v, i) => { const k = 1 - ss(786, 797, L[i][2]); return v + (Math.max(v, A[i] + .15) - v) * k; }); } // north of the top the edge runs slantwise over the 1 m grid: cover the steps
     L.forEach((p, i) => {
-      let dp = 9; for (const q of R.path) dp = Math.min(dp, Math.hypot(q[0] - p[0], q[1] - p[2])); const inn = Math.max(.12, Math.min(1, (dp - .75) / 3)); // it must not lie over the footpath
+      let dp = 9; for (const q of R.path.slice(3)) dp = Math.min(dp, Math.hypot(q[0] - p[0], q[1] - p[2])); const inn = Math.max(.12, Math.min(1, (dp - .75) / 3)); // it must not lie over the footpath
       const [nx, nz] = dir[i], d = i * .8, o = p[1] * (.55 + .75 * vn(d / 5.5, 3.3) + .25 * vn(d / 1.9, 8.1)), th = (.9 + .62 * o) * (.75 + .5 * vn(d / 7, 21)), on = ss(.15, .9, p[1]);
       for (let k = 0; k < w; k++) {
         let a, y; const q = (i * w + k) * 3;

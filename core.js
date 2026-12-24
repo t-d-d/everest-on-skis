@@ -25,14 +25,14 @@ export async function load(tick) {
     pixels(A + 'east.webp', tick), fetch(A + 'east.json').then(r => r.json()), ...lw.map(l => pixels(A + l.f.replace('.png', '.webp'), tick))]);
   T.ice = unpack(ip, 1024, 100, -16); // real icefall shapes, measured from film and joined into a sheet that repeats every 768 m
   T.near = unpack(nh, NEAR.n, 7, 0); T.far = unpack(fh, FAR.n, 7, 0); T.nm = nm; T.fm = fm; T.nc = nc; T.routes = rt;
-  const k = rg.w * rg.h; rg.dl = new Float32Array(k); rg.rk = new Uint8Array(k); for (let i = 0; i < k; i++) { rg.dl[i] = (rp[i * 4] * 256 + rp[i * 4 + 1]) / 150 - 200; rg.rk[i] = rp[i * 4 + 2]; } T.ridge = rg;
+  const k = rg.w * rg.h; rg.dl = new Float32Array(k); rg.rk = new Uint8Array(k); for (let i = 0; i < k; i++) { rg.dl[i] = (rp[i * 4] * 256 + rp[i * 4 + 1]) / 150 - 200; rg.rk[i] = rp[i * 4 + 2]; } T.ridge = rg; rg.path.unshift([1950.4, 799.2], [1949.9, 801.2], [1949.5, 803]); // the film's marks for the footpath begin just below the top
   { const w = rg.w, n = rg.h, d = rg.dl; rg.cv = new Float32Array(k); for (let j = 6; j < n - 6; j++) for (let i = 6; i < w - 6; i++) { const q = j * w + i; let s = 0; for (const [a, b] of [[3, 0], [-3, 0], [0, 3], [0, -3], [6, 0], [-6, 0], [0, 6], [0, -6]]) s += d[q + b * w + a]; rg.cv[q] = Math.max(-.4, Math.min(.8, (s / 8 - d[q]) * .8)); } } // hollows, which are shaded
   T.low = lw.map((l, i) => { // further down: patches measured from film. Top half of each picture is height and rock, bottom half how far to trust it
     const d = lp[i], k = l.w * l.h; l.dl = new Float32Array(k); l.rk = new Uint8Array(k); l.own = new Uint8Array(k); for (let q = 0; q < k; q++) { l.dl[q] = (d[q * 4] * 256 + d[q * 4 + 1]) / 200 - 160; l.rk[q] = d[q * 4 + 2]; l.own[q] = d[(q + k) * 4]; } l.X = l.x + (l.w - 1.01) * l.step; l.Z = l.z + (l.h - 1.01) * l.step; return l;
   });
   wallInit(wp, wj); wallInit(fp, fj); wallInit(ep, ej);
   for (const p of rg.lip) { // and under the overhanging snow, as far in as it reaches
-    let dp = 9; for (const q of rg.path) dp = Math.min(dp, Math.hypot(q[0] - p[0], q[1] - p[2])); const r = Math.min(2.2, dp - 1.6), R = 2.2;
+    let dp = 9; for (const q of rg.path.slice(3)) dp = Math.min(dp, Math.hypot(q[0] - p[0], q[1] - p[2])); const r = Math.min(2.2, dp - 1.6), R = 2.2;
     for (let z = Math.ceil(p[2] - R); z <= p[2] + R; z++) for (let x = Math.ceil(p[0] - R); x <= p[0] + R; x++) { const i = x - rg.x, j = z - rg.z; if (i < 0 || j < 0 || i >= rg.w || j >= rg.h) continue; const v = x > p[0] ? .6 : .28 * Math.min(1, (r - Math.hypot(x - p[0], z - p[2])) / .8), k = j * rg.w + i; if (v > rg.sink[k]) rg.sink[k] = v; }
   }
   { // how much the measured rock counts: all of it inside, fading to the satellite's over the last few metres
@@ -41,8 +41,9 @@ export async function load(tick) {
     rg.own = a.map(v => Math.max(0, Math.min(1, v * 2 - 1)));
   }
   rt.slice(0, 2).forEach((r, ri) => { // along the summit ridge both lines follow the real footpath, he skis just below it
+    r.pts.unshift([0, 799.6 + (ri ? 0 : 1)], [0, 805.5], [0, 811.5]); for (let i = 0; i < 3; i++) r.pts[i][0] = 1950; // both begin at the very top
     const P = rg.path, e = P[P.length - 1], at = z => { let i = 1; while (i < P.length - 1 && P[i][1] < z) i++; const a = P[i - 1], b = P[i]; return a[0] + (b[0] - a[0]) * Math.max(0, Math.min(1, (z - a[1]) / (b[1] - a[1] || 1))); }, off = ri ? 0 : -2.6; let last = 0;
-    for (const p of r.pts) { if (p[0] < 1900 || p[0] > 2080 || p[1] > 1262) break; if (p[1] <= e[1]) { const x = at(p[1]) + off * (1 + ss(1075, 1095, p[1]) * .9); last = x - p[0]; p[0] = x; } else p[0] += last * (1 - ss(e[1], 1260, p[1])); }
+    for (const p of r.pts) { if (p[0] < 1900 || p[0] > 2080 || p[1] > 1262) break; if (p[1] <= e[1]) { const x = at(p[1]) + off * (.62 + .38 * ss(800, 815, p[1]) + ss(1075, 1095, p[1]) * .9); last = x - p[0]; p[0] = x; } else p[0] += last * (1 - ss(e[1], 1260, p[1])); }
   });
   for (const r of rt) {
     r.d = [0];
