@@ -1,4 +1,4 @@
-import { SNOW } from './everest.js';
+import { SNOW } from './descents.js';
 export const COMMON = /* glsl */`
 precision highp float; precision mediump sampler3D;
 uniform vec3 uSun,uSunC; uniform float uTime; // uSunC: the sun's colour. Like everything else that is the same all over the picture it is worked out once a frame, in lightC() in main.js
@@ -79,7 +79,7 @@ void main(){
     mediump float flat_=1.-smoothstep(.22,.50,steep), rf=(1.-smoothstep(25.,170.,dist))*flat_; mediump vec4 w1=texture2D(tD,vec2(wp.x/5.5,wp.y/12.)+(d1.rg-.5)*.7), w2=texture2D(tD,vec2(wp.x/2.6,wp.y/5.5)+d3.xy*.16); mediump float patchy=smoothstep(.40,.60,d1.r*.6+d2.r*.4);
     g+=vR.x*W*((w1.b-.5)*1.25*(.2+.8*patchy)*rf+(w2.b-.5)*.9*(1.-smoothstep(10.,60.,dist))*patchy*flat_)+vR.x*(d2.ba-.5)*.5*(1.-smoothstep(120.,500.,dist)); }
   mediump float old=0.; if(sl>0.){ // old glacier ice up high, thin refrozen glaze lower down. Blown snow lies across both in streaks, thickest at the edge
-    old=smoothstep(${SNOW.ice.glaze.map(q => q.toFixed(1))},vW.y+(d1.g-.5)*300.); mediump float st=q1.r*.55+d5.r*.45*closeK+d2.g*.45*(1.-closeK); sl*=1.-smoothstep(.10,-.10,sl-.62-(st-.5)*2.6)*.92; g*=1.-.82*sl; g+=((d3.ba-.5)*.10*nearK+(d2.ba-.5)*.12*midK)*sl; }
+    old=smoothstep(${SNOW.glaze.map(q => q.toFixed(1))},vW.y+(d1.g-.5)*300.); mediump float st=q1.r*.55+d5.r*.45*closeK+d2.g*.45*(1.-closeK); sl*=1.-smoothstep(.10,-.10,sl-.62-(st-.5)*2.6)*.92; g*=1.-.82*sl; g+=((d3.ba-.5)*.10*nearK+(d2.ba-.5)*.12*midK)*sl; }
   if(lowW>.01&&steep>.18) Ns+=normalize(vec3(-N.z,0.,N.x)+1e-4)*sign(abs(N.x)>abs(N.z)?N.x:-N.z)*((f2.b-.5)*1.5+(f1.b-.5)*.9)*lowW*smoothstep(.2,.36,steep);
   Ns=normalize(Ns+vec3(g.x+ib.x,0.,g.y+ib.z)); mediump float isl=length(ib.xz);
   mediump vec3 snow=vec3(.90,.925,.955)*(.80+.40*mix(.5,m.b,.8))*(1.-.10*cv*k1+.13*crest)*mix(.97,1.03,ks);

@@ -1,6 +1,7 @@
 // Terrain data + the one height() function that both physics and rendering use.
 import { snowMap, softOf, iceOf } from './snow.js';
-import { SNOW } from './everest.js';
+import { SNOW, DAY, WHERE } from './descents.js';
+import { sunAt } from './sun.js';
 // World units are metres. x = east, z = south, y = altitude. Origin = UTM45N 490692E 3096692N.
 export const NEAR = { n: 2048, size: 16384, res: 8 }, FAR = { n: 1536, size: 98304, res: 64 };
 export const T = {};
@@ -137,10 +138,10 @@ export function carveInit() { snowInit(); const n = 512; for (let j = 0, k = 0; 
 const kindAt = (x, z) => bil(T.nm, 2048, 8, 3, x, z);
 export const DEEP = .52; // how deep the softest snow is, in metres
 export const softAt = (x, z) => { if (Math.max(Math.abs(x), Math.abs(z)) > 8100) return 0; const r = ridgeRock(x, z); return softOf(kindAt(x, z)) * (r > 0 ? 1 - ss(.15, .5, r) : 1); };
-export function snowInit() { // the rules are in snow.js, and this mountain's own numbers in everest.js
+export function snowInit() { // the rules are in snow.js, and the numbers for this mountain and this day in everest.js and descents.js
   const far = new Uint8Array(2048 * 2048).fill(99); // metres from the line he skis, up to 40
   for (let q = 0; q < T.line.len; q += 4) { const [x, z] = along(q), i = Math.round((x + 8188) / 8), j = Math.round((z + 8188) / 8); for (let b = -5; b < 6; b++) for (let a = -5; a < 6; a++) { const k = (j + b) * 2048 + i + a, d = Math.hypot((i + a) * 8 - 8188 - x, (j + b) * 8 - 8188 - z); if (d < far[k]) far[k] = d; } }
-  const m = T.nm, R = T.ridge, ni = T.ni, d = snowMap({ n: 2048, res: 8, x0: -8192, h: T.near, vn, rock: k => m[k * 4] / 255, broken: iceAt, flat: cwmAt, seen: (x, z) => bil(ni, 1024, 16, 0, x, z), line: k => far[k], fine: { x: R.x, z: R.z, w: R.w, h: R.h, weight: ownAt, height: base, hollow: hollowAt } }, SNOW);
+  const m = T.nm, R = T.ridge, ni = T.ni, d = snowMap({ n: 2048, res: 8, x0: -8192, h: T.near, vn, rock: k => m[k * 4] / 255, broken: iceAt, flat: cwmAt, seen: (x, z) => bil(ni, 1024, 16, 0, x, z), line: k => far[k], sun: sunDir, fine: { x: R.x, z: R.z, w: R.w, h: R.h, weight: ownAt, height: base, hollow: hollowAt } }, SNOW);
   for (let k = 0; k < 2048 * 2048; k++) m[k * 4 + 3] = d[k];
   T.ni = null; // no longer needed
 }
@@ -231,9 +232,5 @@ export function normal(x, z, e = 1.2, o = {}) {
 // HUD altitude: the satellite model sits below surveyed heights low on the mountain, so tie it to the known camps.
 export function hudAlt(y) { const K = [[5200, 5305], [5259, 5364], [6052, 6060], [6393, 6400], [7894, 7906], [T.top || 8849, 8849], [19999, 19999]]; let i = 1; while (i < K.length - 1 && y > K[i][0]) i++; const a = K[i - 1], b = K[i]; return a[1] + (y - a[0]) / (b[0] - a[0]) * (b[1] - a[1]); }
 
-// ---- sun position for Everest, 22 Sept, Nepal time -------------------------
-export function sunDir(hours) {
-  const lat = 27.988 * Math.PI / 180, dec = 0.1 * Math.PI / 180, ha = (hours - 5.75 + 86.92 / 15 + .12 - 12) * 15 * Math.PI / 180;
-  const y = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha), e = -Math.cos(dec) * Math.sin(ha), n = Math.cos(lat) * Math.sin(dec) - Math.sin(lat) * Math.cos(dec) * Math.cos(ha);
-  return [e, y, -n];
-}
+// ---- the sun on the day of the descent, by the local clock -----
+export const sunDir = hours => sunAt(WHERE, DAY.date, hours);

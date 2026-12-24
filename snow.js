@@ -1,4 +1,4 @@
-// What the snow is like at each place on a mountain. These are the general rules: they know about wind, height, steepness and shelter, and nothing about any one mountain, whose own numbers come in as M (everest.js).
+// What the snow is like at each place on a mountain. These are the general rules: they know about wind, height, steepness and shelter, and nothing about any one mountain, or any one day, whose own numbers come in as M (everest.js and descents.js).
 // The answer is one map, a number from 0 to 255 for each square of ground: 0 bare ice, FIRM firm wind-packed snow, 255 deep soft snow. It is one scale so that ice and soft snow can never lie on the same spot, and there is always some firm between them.
 // It is both drawn and skied from this map. Nothing here touches the page or the game, so it also runs by itself (test/snow.mjs).
 export const FIRM = 128;
@@ -8,9 +8,10 @@ export const along = (P, y) => { let i = 1; while (i < P.length - 1 && P[i][0] <
 
 // G is the ground: n squares a side, each res metres, the first corner at (x0, x0); h heights; vn(x, y) smooth noise 0 to 1; and, for a square k at (x, z), 0 to 1: rock(k), broken(x, z) shattered glacier, flat(x, z) smooth glacier.
 // seen(x, z): how sure the satellite is that ice shows there; line(k): metres from the way down.
+// sun(hours): which way the sun is at that time, [x, y, z].
 // fine, if there is one: a measured patch { x, z, w, h } with weight(x, z), height(x, z), hollow(x, z)
 export function snowMap(G, M) {
-  const { n, h } = G, near = box(h, n, 3), soft = softSnow(G, M, near), ice = iceOn(G, M, near, soft), edge = box(most(ice, n), n, 1), out = new Uint8Array(n * n);
+  const { n, h } = G, near = box(h, n, 3), soft = softSnow(G, M, near), ice = iceOn(G, M, near, soft, M.ice && G.sun ? sunned(G, M, near) : null), edge = box(most(ice, n), n, 1), out = new Uint8Array(n * n);
   for (let k = 0; k < n * n; k++) out[k] = ice[k] > .02 ? FIRM * (1 - ice[k]) : FIRM + .5 + (255 - FIRM) * soft[k] * (1 - ss(0, .33, edge[k])); return out; // soft snow thins out towards the ice
 }
 function most(a, n) { // the highest of each square and the eight round it
@@ -37,14 +38,27 @@ function softSnow({ n, res, x0, h, vn, rock, broken, flat, fine }, { wind: W, fr
     const v = F.deep + lim(fine.hollow(x, z) * .5, -.2, .25) + (vn(a / 70 + 31, b / 40) - .5) * .7, k = j * n + i; d[k] = d[k] * (1 - w) + w * lim(v, 0, 1) * (1 - .8 * ss(.95, 1.7, st)) * (1 - (1 - ss(F.thin[0], F.thin[1], y)) * F.thin[2]); } }
   return box(d, n, 1);
 }
+// How likely the snow is to be glazed, 0 to 1: melted by the sun the day before, frozen overnight, and not yet softened again when he gets there. For every hour of the day it asks whether each place is in the sun, and how squarely.
+// Worked out for squares 32 m wide, then read smoothly in between
+function sunned({ n, res, x0, h, sun }, { from, glaze, when }, near) {
+  const q = Math.max(1, Math.round(32 / res)), N = Math.floor(n / q), r = q * res, H = new Float32Array(N * N), a = new Float32Array(N * N), b = new Float32Array(N * N), top = glaze[1] + 50; let hi = 0;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const v = H[j * N + i] = near[(j * q + (q >> 1)) * n + i * q + (q >> 1)]; if (v > hi) hi = v; }
+  for (let t = 5; t < 20; t++) { const [sx, sy, sz] = sun(t + .5); if (sy < .03) continue; const l = Math.hypot(sx, sz) || 1e-6, dx = sx / l, dz = sz / l, up = sy / l;
+    for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const k = j * N + i, y = H[k]; if (y < from || y > top) continue;
+      const gx = (H[k + 1] - H[k - 1]) / (2 * r), gz = (H[k + N] - H[k - N]) / (2 * r), w = (sy - gx * sx - gz * sz) / Math.sqrt(1 + gx * gx + gz * gz); if (w <= 0) continue;
+      let lit = 1; for (let s = 1.5; s < N; s = s * 1.22 + .5) { const u = Math.round(i + dx * s), v = Math.round(j + dz * s), ray = y + s * r * up; if (u < 0 || v < 0 || u >= N || v >= N || ray > hi) break; if (H[v * N + u] > ray + 8) { lit = 0; break; } }
+      if (lit) { a[k] += w; b[k] += w * lim(along(when, y) - t, 0, 1); } } }
+  for (let k = 0; k < N * N; k++) a[k] = ss(1.2, 4.2, a[k]) * (1 - ss(.35, 1.6, b[k])); // sun the day before, and sun that morning
+  return (i, j) => { const x = lim((i + .5) / q - .5, 0, N - 1.01), z = lim((j + .5) / q - .5, 0, N - 1.01), u = x | 0, v = z | 0, k = v * N + u, p = x - u, w = z - v; return (a[k] * (1 - p) + a[k + 1] * p) * (1 - w) + (a[k + N] * (1 - p) + a[k + N + 1] * p) * w; };
+}
 // Where bare ice shows, 0 to 1. Wind bares it on bulges and on the side it blows at; steep glacier holds little snow; lower down the sun melts the surface and the night freezes it. How likely it is comes first, and noise then breaks that up into patches, drawn out along the wind
-function iceOn({ n, res, x0, h, vn, rock, broken, seen, line, fine }, { wind: W, from, ice: S }, near, soft) {
+function iceOn({ n, res, x0, h, vn, rock, broken, seen, line, fine }, { wind: W, from, glaze, ice: S }, near, soft, sun) {
   const d = new Float32Array(n * n), mid = x0 + res / 2; if (!S) return d;
   const box4 = fine && [fine.x, fine.z, fine.x + fine.w, fine.z + fine.h];
   for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { // the cheap sums come first, and most squares go no further
     const k = j * n + i, y = h[k]; if (y < from) continue; const rk = rock(k); if (rk > .45) continue; const x = i * res + mid, z = j * res + mid; if (box4 && x > box4[0] && z > box4[1] && x < box4[2] && z < box4[3] && fine.weight(x, z) > .5) continue;
-    const gx = (near[k + 1] - near[k - 1]) / (2 * res), gz = (near[k + n] - near[k - n]) / (2 * res), s2 = gx * gx + gz * gz, st = Math.sqrt(s2), q = Math.sqrt(1 + s2), old = ss(S.glaze[0], S.glaze[1], y), sn = seen(x, z);
-    let v = along(S.heights, y) + S.seen * sn - .55 * soft[k] * (1 - sn); if (old > 0) v += old * (lim((y - near[k]) * .10, -.3, .3) + (gx * W[0] + gz * W[1]) / q * .25 + .22 * ss(.45, .9, st)); if (old < 1) v -= (1 - old) * (gx * S.melts.faces[0] + gz * S.melts.faces[1]) / q * S.melts.by * 2;
+    const gx = (near[k + 1] - near[k - 1]) / (2 * res), gz = (near[k + n] - near[k - n]) / (2 * res), s2 = gx * gx + gz * gz, st = Math.sqrt(s2), q = Math.sqrt(1 + s2), old = ss(glaze[0], glaze[1], y), sn = seen(x, z);
+    let v = along(S.heights, y) + S.seen * sn - .55 * soft[k] * (1 - sn); if (old > 0) v += old * (lim((y - near[k]) * .10, -.3, .3) + (gx * W[0] + gz * W[1]) / q * .25 + .22 * ss(.45, .9, st)); if (old < 1 && sun) v += (1 - old) * (sun(i, j) * (line ? .85 + .15 * ss(S.line.near * .5, S.line.near * 2, line(k)) : 1) - .88) * .7; // less right by the way down
     if (v <= 0) continue; v *= (1 - ss(1.4, 2, st)) * (1 - ss(.2, .45, rk)) * (1 - .6 * broken(x, z)); if (line) v *= S.line.keep + (1 - S.line.keep) * ss(S.line.near * .5, S.line.near * 1.5, line(k));
     const hang = ss(.4, .85, st), t = .86 - .56 * Math.min(1, v), low = t - .07 - .06 * hang, a = x * W[0] + z * W[1], b = z * W[0] - x * W[1], drift = (vn(a / 330 + 3, b / 240 + 40) - .5) * .30; let p = 0; if (1 + drift < low) continue;
     if (hang < 1) { const g = vn(a / 74 + 5, b / 36 + 60) * .62; if (hang > 0 || g + .38 + drift > low) p = (1 - hang) * (g + vn(a / 24 + 17, b / 15) * .38); }

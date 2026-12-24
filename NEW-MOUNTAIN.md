@@ -1,16 +1,31 @@
-# Making the maps for another mountain
+# Another descent, or another mountain
 
-The snow is split in three, so that it can move to another mountain:
+The game is split into general rules, a mountain, and a day on it. Choosing a descent on the start screen should give the day it was skied, as close to the footage as we can get. Skiing off somewhere else on that day gives something reasonable, worked out from the same rules.
 
 | Part | File | Knows about Everest? |
 | --- | --- | --- |
 | Rules: where wind, height, steepness and shelter put deep snow and bare ice | `snow.js` | No |
-| This mountain's numbers: wind direction, how much lies at each height | `everest.js` | Only this |
+| Where the sun is, for any place, date and time | `sun.js` | No |
+| What is true of the mountain on any day: where it is, the usual wind, how high it thaws. The measured ground, such as the summit ridge, belongs here too | `everest.js`, `assets/` | Only this |
+| One day on it: date, clock times on the way down, cloud, how much soft snow and ice at each height | `descents.js` | One entry for each descent |
 | What it is like to ski, look at and hear | `skier.js`, `shaders.js`, `audio.js`, `radio.js` | They read the finished map. They never ask what height it is or where |
 
 The one exception is that `shaders.js` also reads the `glaze` heights, to choose between blue ice and thin glaze.
 
 `node test/snow.mjs` runs the rules on a plain made-up cone with no game attached. It is the quickest place to try new numbers.
+
+## Adding a descent
+
+Copy the entry in `descents.js` and change it. The numbers come from these places, best first:
+
+1. **Film or photographs of that descent.** They settle the light (match the shadows to find the clock time), the cloud, and how deep the skis sink. Then compare the same views in the game and adjust the entry until they agree.
+2. **What was reported**: date, time on top, time at each camp.
+3. **Records**: [ERA5](https://cds.climate.copernicus.eu/) for wind and temperature on that day, and the nearest clear Sentinel-2 picture for where the snow and bare ice were.
+4. **The rules.** Leave `thaw` out and it is worked out from the date.
+
+`basis` says on the start screen which of these it rests on, so say so if there was no film.
+
+Not there yet, because there is only one descent: a card for each on the start screen, a line and starting places for each (`PLACES` in `main.js` and `line` in the route file still hold Bargiel's), and radio directions for a different line. The snow maps in `assets/` (`near_i.webp` and the ground pictures) come from autumn pictures.
 
 ## The snow map
 
@@ -38,13 +53,13 @@ A new kind of snow that sits between two others (a breakable crust, say) would b
    - where the sun was in the picture
    - the line to ski, or the points it has to pass through
 4. **Ice the satellite can see**: `tools/ice.py`. Nothing to set but the sun position. It is only a hint: it cannot judge shade, and leaves it blank.
-5. **Settings file**: copy `everest.js`, and point `core.js` and `shaders.js` at the copy.
+5. **Settings files**: copy `everest.js` for the mountain, point `descents.js` at the copy, and add an entry there for the day.
    - `wind`: the main winter wind, as x and z. [ERA5](https://cds.climate.copernicus.eu/) or a nearby weather station has it. In pictures, look which way the cornices hang: they grow downwind.
    - `soft.heights`: how much soft snow at each height. Read it off film: how deep do skis and boots sink? With no film, start with 0.4 all the way, 0 on passes that the wind blows through, and less where people tread it down.
    - `soft.stripped`: how hard the wind scours bulges.
    - `ice.heights`: guide books and trip reports say where it is icy. On a lower, warmer mountain most of it will be glaze rather than old ice.
-   - `ice.glaze`: below the first height ice comes from melting and freezing, above the second it is old glacier ice. This is roughly where it stops thawing by day in the season you ski.
-   - `ice.melts.faces`: which way the slopes face that melt and refreeze. North of the equator that is south to west in the afternoon. **South of the equator, turn it round.**
+   - `thaw`: how high it thaws on a fine afternoon in the warmest and coldest week. Below that ice comes from melting and freezing, and from 600 m above it, it is old glacier ice.
+   - `snow.when`: what time he is at each height. Slopes that had sun the day before and none yet that morning are the icy ones. This works itself out on both sides of the equator.
    - `ice.line`: how far to spare the way down.
 6. **Look at it**: ski it, and run `test/ice.txt` and `test/soft.txt`. They check that ice and deep snow still ski as they should, and that there is always a way round the ice.
 
@@ -54,12 +69,12 @@ A new kind of snow that sits between two others (a breakable crust, say) would b
 
 The snow is ready to move. These are not, and would need the same treatment first:
 
-- **Places and times**: `PLACES` and `START` in `main.js`; the sun's path (`sunDir`) and the height readout (`hudAlt`) in `core.js`
+- **Places and times**: `PLACES` in `main.js`; the height readout (`hudAlt`) in `core.js`
 - **Measured patches**: the summit ridge, its overhang and wall, the west and east faces, the Balcony, the icefall buttress. They come from drone film of Everest. The loader expects them, so another mountain needs either its own or a way to go without
 - **Crevasses and the icefall**: the shapes and `RY`, `RX`, `RZ` in `core.js`
 - **Rock colours by height**, such as the Yellow Band: `shaders.js`
 - **People, tents, the crowd at Base Camp, radio lines that name places**
 
-## Later: hours of sun
+## The sun and the ice
 
-Every descent starts at a set time, so the snow is worked out once. Ice and glaze really change through the day. To add that, work out for each square how many hours of sun it has had by the starting time (march the height grid towards the sun every half hour, as the shadow pass does), and how warm it gets at that height. Then use it in `iceOn` in `snow.js` in place of `ice.melts.faces`, which stands in for it now. Nothing else would change, because everything else only reads the finished map.
+Below the thaw line, `sunned` in `snow.js` asks for every hour of the day whether each place is in the sun, with the mountains' shadows, and how squarely. Sun the day before makes glaze; sun that morning softens it again. It runs once while loading, for the time he is expected at each height, so the snow does not change while you ski. Doing that would mean making the map again as the clock moves.

@@ -93,3 +93,6 @@ body[data-guide=own] .key { display: none; }
 #zoom button { width: 48px; height: 48px; padding: 0; font-size: 26px; line-height: 1; touch-action: manipulation; }
 [data-state=map] #cap { display: none; }
 #labels .you b { font-family: system-ui, sans-serif; font-size: 14px; font-style: normal; font-weight: 600; background: var(--red); color: #071a3a; padding: 2px 8px; border-radius: 4px; text-shadow: none; }
+#dayline { margin-top: 6px; font-size: 15px; }
+@media (max-width: 700px), (max-height: 800px) { #dayline { font-size: 14px; margin-top: 4px; } #basis { display: none; } }
+@media (max-height: 500px) and (min-width: 560px) { #menu > p:not(#dayline) { display: none; } #menu #dayline { grid-row: 2; } }

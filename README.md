@@ -59,7 +59,8 @@ Tick **Radio** for directions by voice, **Path on the snow** to have the line ma
 - `skier.js`: skier physics and model
 - `shaders.js`: snow, sky, clouds, shadows
 - `audio.js`, `radio.js`: recorded sounds (see Credits) and music, crew directions
-- `snow.js`, `everest.js`: where the deep snow and the bare ice lie: the general rules, and this mountain's own numbers. [NEW-MOUNTAIN.md](NEW-MOUNTAIN.md) says how to make the maps for a different mountain
+- `snow.js`, `sun.js`: general rules for where deep snow and bare ice lie, and where the sun is on any date
+- `everest.js`, `descents.js`: the numbers for this mountain, and for one real day on it. [NEW-MOUNTAIN.md](NEW-MOUNTAIN.md) says how to add another descent or another mountain
 - `assets/`: baked terrain, routes and radio clips
 - `tools/`: scripts that make `assets/`
 - `test/`: headless browser checks
