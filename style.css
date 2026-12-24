@@ -117,9 +117,17 @@ body[data-guide=own] .key { display: none; }
 @media (max-width: 380px) { .touch #cap { font-size: 15px; } #note h2 { font-size: 26px; } }
 @media (min-width: 560px) and (max-width: 660px) { .touch #cap { font-size: 14px; padding: 6px 12px; } }
 #toast { top: 32%; }
-@media (min-width: 760px) { .touch #keys { left: 246px; right: 116px; bottom: 14px; } }
 /* the camera button: a picture of the view he has, and a dot for each of the three */
 #btns #bcam { position: relative; width: 56px; padding: 0 0 10px; justify-content: center; gap: 0; } #bcam svg { width: 27px; height: 27px; } #bcam g { display: none; }
 #bcam[data-v="0"] g:nth-child(1), #bcam[data-v="1"] g:nth-child(2), #bcam[data-v="2"] g:nth-child(3) { display: inline; }
 #bcam i { position: absolute; bottom: 5px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: currentColor; opacity: .38; } #bcam i:nth-of-type(1) { transform: translateX(-10px); } #bcam i:nth-of-type(3) { transform: translateX(10px); }
 #bcam[data-v="0"] i:nth-of-type(1), #bcam[data-v="1"] i:nth-of-type(2), #bcam[data-v="2"] i:nth-of-type(3) { opacity: 1; }
+/* on a phone the buttons are in the middle: his thumbs steer and stop at the two sides */
+.touch:is([data-state=play], [data-state=scout]) #btns { left: 50%; transform: translateX(-50%); } .touch #btns #bscout { left: 50%; transform: translateX(-50%); }
+@media (max-width: 380px) { .touch[data-state=play] #bstop { width: 74px; height: 74px; right: 8px; } }
+@media (max-width: 340px) { .touch #btns button { height: 44px; } .touch :is(#bmap, #bradio) { width: 44px; } .touch #btns #bcam { width: 50px; } .touch:is([data-state=play], [data-state=scout]) #btns { gap: 3px; } }
+/* sideways there is room just inside each thumb, which leaves the snow in front of him clear */
+@media (orientation: landscape) and (min-width: 560px) {
+  .touch:is([data-state=play], [data-state=scout]) #btns { left: clamp(100px, 16vw, 170px); right: clamp(112px, 14.5vw, 150px); transform: none; pointer-events: none; } .touch #btns button { pointer-events: auto; } .touch #bmap { margin-left: auto; }
+  .touch #btns #bscout { left: 62px; bottom: 0; transform: none; } .touch #keys { left: 16px; right: auto; top: 112px; bottom: auto; width: min(330px, 46vw); text-align: left; } /* in the corner, like the notes */
+}
