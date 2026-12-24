@@ -48,7 +48,7 @@ export function ridgeInit(scene, terr) {
     const M = mesh(P, w, n, mat, i => { const u = i % w - OUT.length; return u < 3 ? 0 : 1 + Math.min(1, (u - 2) * .14); }); M.cut(.8, w, 160, 'cornice', scene, mat); T.corn = new Cornice(L, dir, P, w, OUT.length, M.g, scene, mat);
   }
   { // the trench: boots have broken the snow into a trough with loose lumps along both sides
-    const L = walk(R.path, .17), n = L.length, X = [-1.9, -1.45, -1.12, -.88, -.68, -.5, -.33, -.16, 0, .16, .33, .5, .68, .88, 1.12, 1.45, 1.9], w = X.length, P = new Float32Array(n * w * 3);
+    const L = walk(R.path, .17), n = L.length, X = [-1.9, -1.45, -1.12, -.88, -.68, -.5, -.33, -.16, 0, .16, .33, .5, .68, .88, 1.12, 1.45, 1.9], w = X.length, P = new Float32Array(n * w * 3); R.tread = []; // the bottom of it, for the people who walk there
     L.forEach((p, i) => {
       const a = L[Math.max(0, i - 3)], b = L[Math.min(n - 1, i + 3)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l, d = i * .17, end = ss(0, 4, Math.min(d, (n - 1 - i) * .17));
       const e0 = h(p[0] - nx * 1.9, p[1] - nz * 1.9), e1 = h(p[0] + nx * 1.9, p[1] + nz * 1.9), step = Math.floor(d / .42), side = step % 2 ? 1 : -1, f = d / .42 - step, wob = (vn(d / 2.1, 5) - .5) * .5;
@@ -58,7 +58,7 @@ export function ridgeInit(scene, terr) {
         let y = m > 1.7 ? -.05 : m > 1.3 ? .01 + .10 * bl * ss(.5, .7, vn(d / 1.7, k + 5)) : m > .8 ? .03 + .24 * bl + .05 * fine : m > .4 ? .05 + .30 * bl + .07 * fine : -.12 + .20 * bl * ss(.35, .6, vn(d / 1.3, 91)) + .11 * fine;
         if (m < .4 && x * side > .1) y -= .13 * Math.sin(Math.PI * f); // boot holes, left and right in turn
         P[q] = p[0] + nx * c; P[q + 1] = m > .9 ? g + y * end : Math.max(g + y * end, h(p[0] + nx * c, p[1] + nz * c) + .04); P[q + 2] = p[1] + nz * c;
-      });
+      }); const q = (i * w + 8) * 3; R.tread.push([P[q], P[q + 1], P[q + 2]]);
     });
     mesh(P, w, n, mat, i => { const x = Math.abs(X[i % w]); return x < .3 ? .16 : x < .45 ? .08 : x < 1.2 ? -.3 : 0; }).cut(.3, w - 1, 800, 'trench', scene, mat);
     // loose chunks of snow kicked out along both sides
