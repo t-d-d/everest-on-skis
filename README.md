@@ -36,6 +36,8 @@ Each start opens with a short drone shot. Tap or press a key to skip it.
 
 He only stands still with his skis across the hill, or where it is nearly flat. Point them down a slope and he goes.
 
+The snow is not the same everywhere. It lies deep on the high ridge, around the Balcony and in sheltered hollows, and firm where the wind reaches. In deep snow he sinks in when slow and rises when fast, gains speed slowly and turns late. Go together with a hard turn at speed puts his tips under and throws him over: let go of Go in the turn, or pull back a little. Skiing fast out of firm snow into deep can do the same. Stop is always safe.
+
 The snow on the summit ridge hangs out over the east side. It holds him near the ridge, but further out it cracks, and then breaks off and takes him with it. Some stretches are weaker than others.
 
 To climb, turn to face uphill and hold ↑. He walks on gentle ground, side-steps on slopes up to about 40°, and cannot climb anything steeper.
@@ -177,6 +179,12 @@ This one checks that the people walking down the ridge keep to the trodden path,
 
 ```
 test/run.sh footpath.png "$(cat test/footpath.txt)"
+```
+
+This one measures how he skis in deep snow against firm: speed, stopping, how far he sinks, and when his tips go under:
+
+```
+test/run.sh soft.png "$(cat test/soft.txt)"
 ```
 
 ## What is approximate

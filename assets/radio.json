@@ -239,18 +239,33 @@
 3.301,
 "Dawa's coming down behind you, on foot. He'll stick to the ridge."
 ],
-"fall": [
+"tips": [
 132.092,
+1.883,
+"Tips up! Ease off in the turns."
+],
+"soft": [
+134.275,
+2.706,
+"Softer snow ahead of you. Keep your speed down."
+],
+"deep": [
+137.281,
+3.145,
+"It's deep here. Sit back, and start your turns early."
+],
+"fall": [
+140.726,
 2.045,
 "Are you all right? Talk to me."
 ],
 "rest": [
-134.437,
+143.071,
 2.013,
 "Take a breath. Go when you're ready."
 ],
 "again": [
-136.75,
+145.384,
 1.447,
 "Copy. Say again."
 ]

@@ -18,12 +18,12 @@ export class Cornice {
   key(x, z) { return Math.floor(x / CELL) * 65536 + Math.floor(z / CELL); }
   // the nearest stretch of edge: i its row, t how far to the next, a how far out over the drop (below 0: still on the ridge)
   near(x, z) {
-    const c = this.cells.get(this.key(x, z)); if (!c) return null; let best = REACH * REACH, i = -1, t = 0; for (const k of c) { if (k > this.n - 2) continue; const p = this.L[k], q = this.L[k + 1], dx = q[0] - p[0], dz = q[2] - p[2], u = clamp(((x - p[0]) * dx + (z - p[2]) * dz) / (dx * dx + dz * dz), 0, 1), e = x - p[0] - u * dx, f = z - p[2] - u * dz, d = e * e + f * f; if (d < best) { best = d; i = k; t = u; } }
-    if (i < 0) return null; const p = this.L[i], q = this.L[i + 1], nx = this.dir[i][0] * (1 - t) + this.dir[i + 1][0] * t, nz = this.dir[i][1] * (1 - t) + this.dir[i + 1][1] * t; return { i, t, a: (x - p[0] - t * (q[0] - p[0])) * nx + (z - p[2] - t * (q[2] - p[2])) * nz, reach: this.reach[i] * (1 - t) + this.reach[i + 1] * t };
+    const c = this.cells.get(this.key(x, z)); if (!c) return null; let best = REACH * REACH, i = -1, t = 0, past = 0; for (const k of c) { if (k > this.n - 2) continue; const p = this.L[k], q = this.L[k + 1], dx = q[0] - p[0], dz = q[2] - p[2], r = ((x - p[0]) * dx + (z - p[2]) * dz) / (dx * dx + dz * dz), u = clamp(r, 0, 1), e = x - p[0] - u * dx, f = z - p[2] - u * dz, d = e * e + f * f; if (d < best) { best = d; i = k; t = u; past = k === 0 && r < 0 || k === this.n - 2 && r > 1; } }
+    if (i < 0) return null; const p = this.L[i], q = this.L[i + 1], nx = this.dir[i][0] * (1 - t) + this.dir[i + 1][0] * t, nz = this.dir[i][1] * (1 - t) + this.dir[i + 1][1] * t; return { i, t, past, a: (x - p[0] - t * (q[0] - p[0])) * nx + (z - p[2] - t * (q[2] - p[2])) * nz, reach: this.reach[i] * (1 - t) + this.reach[i + 1] * t };
   }
   // the top and the underside of the drawn snow at a place, or null where there is none
   at(x, z) {
-    const h = this.near(x, z); if (!h || h.a > h.reach || h.a < -3 || h.a > .1 && (this.off[h.i] || this.off[h.i + 1])) return null; const { A, P, w } = this, a = h.i * w, b = a + w, t = h.t; let top = -1e9, under = 1e9, a0 = 0, y0 = 0;
+    const h = this.near(x, z); if (!h || h.past /* beyond its end there is no snow to stand on */ || h.a > h.reach || h.a < -3 || h.a > .1 && (this.off[h.i] || this.off[h.i + 1])) return null; const { A, P, w } = this, a = h.i * w, b = a + w, t = h.t; let top = -1e9, under = 1e9, a0 = 0, y0 = 0;
     for (let k = 0; k < w; k++) { const a1 = A[a + k] * (1 - t) + A[b + k] * t, y1 = P[(a + k) * 3 + 1] * (1 - t) + P[(b + k) * 3 + 1] * t; if (k && (h.a - a0) * (h.a - a1) <= 0) { const y = y0 + (y1 - y0) * (a1 === a0 ? 0 : (h.a - a0) / (a1 - a0)); if (y > top) top = y; if (y < under) under = y; } a0 = a1; y0 = y1; }
     if (top < 0) return null; h.top = top; h.under = h.a > .3 && under < top - .1 ? under : -1e9; return h;
   }

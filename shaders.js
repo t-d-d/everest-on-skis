@@ -47,14 +47,15 @@ void main(){
   float dist=length(vW-cameraPosition); vec3 V=(cameraPosition-vW)/dist;
   float ed=8192.-max(abs(vW.x),abs(vW.z)), e=smoothstep(40.,700.,ed);
   vec2 un=(vW.xz+8192.)/16384., uf=(vW.xz+49152.)/98304.;
-  mediump vec3 fm=vec3(0.),nm=vec3(0.),nc=vec3(0.); mediump vec2 nf=vec2(0.),nn=vec2(0.); if(e<1.){ fm=texture2D(tFM,uf).rgb; nf=texture2D(tFN,uf).rg*2.-1.; } if(e>0.){ nm=texture2D(tNM,un).rgb; nc=texture2D(tNC,un).rgb; nn=texture2D(tNN,un).rg*2.-1.; }
-  mediump vec3 m=mix(vec3(fm.r,fm.g,.5),nm,e); m.r=mix(m.r,vR.y,vR.x); m.g=mix(m.g,1.,vR.x); m.b=mix(m.b,.5,vR.x); mediump float veg=fm.b*(1.-e), ice=nc.r*e, cwm=nc.g*e;
+  mediump vec3 fm=vec3(0.),nc=vec3(0.); mediump vec4 nm=vec4(0.); mediump vec2 nf=vec2(0.),nn=vec2(0.); if(e<1.){ fm=texture2D(tFM,uf).rgb; nf=texture2D(tFN,uf).rg*2.-1.; } if(e>0.){ nm=texture2D(tNM,un); nc=texture2D(tNC,un).rgb; nn=texture2D(tNN,un).rg*2.-1.; }
+  mediump vec3 m=mix(vec3(fm.r,fm.g,.5),nm.rgb,e); mediump float sf=nm.a*e*(1.-vR.x*smoothstep(.15,.5,vR.y)); /* how deep the soft snow lies */ m.r=mix(m.r,vR.y,vR.x); m.g=mix(m.g,1.,vR.x); m.b=mix(m.b,.5,vR.x); mediump float veg=fm.b*(1.-e), ice=nc.r*e, cwm=nc.g*e;
   mediump vec3 tn; mediump vec2 nxz=mix(nf,nn,e); tn=vec3(nxz.x,sqrt(max(.02,1.-dot(nxz,nxz))),nxz.y);
   mediump vec3 N=normalize(mix(normalize(vN),tn,smoothstep(260.,800.,dist)*(1.-vR.x)));
   mediump vec4 lp=vec4(0.); { vec2 a=(vW.xz-uP[0].xy)/uP[0].zw, b=(vW.xz-uP[1].xy)/uP[1].zw; if(all(greaterThan(a,vec2(0.)))&&all(lessThan(a,vec2(1.)))) lp=texture2D(tP0,a); else if(all(greaterThan(b,vec2(0.)))&&all(lessThan(b,vec2(1.)))) lp=texture2D(tP1,b); } // measured patches lower down
   mediump float own=lp.g*(1.-vR.x); if(own>.004){ mediump vec2 q=lp.ba*2.-1.; m.r=mix(m.r,lp.r,own); N=normalize(mix(N,vec3(q.x,sqrt(max(.02,1.-dot(q,q))),q.y),own*smoothstep(25.,90.,dist))); }
   mediump vec4 d1=vec4(.5),d2=vec4(.5),d3=vec4(.5); if(dist<1600.||m.r>.05||lp.g>0.||ice+cwm>0.){ d1=texture2D(tD,vW.xz/90.); d2=texture2D(tD,vec2(vW.x+vW.z*.7,vW.y*1.7+vW.z*.6)/31.); } if(dist<150.) d3=texture2D(tD,vW.xz/7.3+d1.xy*.15);
   mediump float nearK=1.-smoothstep(20.,150.,dist), midK=1.-smoothstep(150.,1600.,dist);
+  sf=sat(sf+((d1.r-.5)*.5+(d2.r-.5)*.3)*smoothstep(.02,.25,sf)*(1.-sf)); m.r*=1.-.25*sf; // stones half buried
   // rock / snow split: the satellite mask, broken up by noise and steepness
   mediump float steep=1.-N.y;
   mediump float rk=m.r+((d1.r-.5)*.75*midK+(d2.g-.5)*.85*midK+(d3.g-.5)*.35*nearK)*smoothstep(.10,.32,m.r)+(steep-.45)*.5*step(.04,m.r)*(1.-ice);
@@ -69,15 +70,15 @@ void main(){
   rk=mix(rk,m.r+(r4.g-.5)*.55+(d3.g-.5)*.25*nearK+(d2.g-.5)*.5*own,max(vR.x,own)); mediump float rock=smoothstep(.44,.56,rk);
   // snow surface
   mediump vec3 Ns=N; const vec2 W=vec2(.8,.6), P=vec2(-.6,.8); vec2 wp=vec2(dot(vW.xz,W),dot(vW.xz,P)); float cv=nc.b*e; mediump vec4 q1=vec4(.5),d4=vec4(.5),d5=vec4(.5); if(dist<150.||(cv>0.&&dist<420.)) q1=texture2D(tD,vec2(wp.x/71.+d1.g*.10,wp.y/19.+d1.r*.5)); // bent by a larger pattern, so it never repeats in rows
-  mediump vec2 g=(d3.ba-.5)*.62*nearK*(1.-.5*cv)+(q1.ba-.5)*.52*nearK*(1.-cv)+(d1.ba-.5)*.36*midK; mediump float closeK=1.-smoothstep(5.,32.,dist); if(dist<32.) d4=texture2D(tD,vW.xz/1.7+d3.xy*.1); if(dist<32.||(cv>0.&&dist<70.)) d5=texture2D(tD,vec2(wp.x/9.,wp.y/2.9+d1.r*.7)); g+=((d4.ba-.5)*.34+(d5.ba-.5)*.42)*closeK;
+  mediump vec2 g=(d3.ba-.5)*.62*nearK*(1.-.5*cv)+(q1.ba-.5)*.52*nearK*(1.-cv)+(d1.ba-.5)*.36*midK; mediump float closeK=1.-smoothstep(5.,32.,dist); if(dist<32.) d4=texture2D(tD,vW.xz/1.7+d3.xy*.1); if(dist<32.||(cv>0.&&dist<70.)) d5=texture2D(tD,vec2(wp.x/9.,wp.y/2.9+d1.r*.7)); g+=((d4.ba-.5)*.34+(d5.ba-.5)*.42)*closeK; mediump float ks=smoothstep(.05,.55,sf); g=g*(1.-.74*ks)+((d2.ba-.5)*.42*midK+(d1.ba-.5)*.20*midK)*ks; // deep snow lies smooth and rounded
   // wind-carved ridges: long, sharp-crested, lying along the wind
-  mediump float lee=1.-smoothstep(.12,.42,dot(N.xz,vec2(.8,.6))); cv*=mix(.25,1.,lee); float h1=q1.r+.6*q1.g-.8, h2=d5.r+.6*d5.g-.8, k1=1.-smoothstep(60.,420.,dist), k2=1.-smoothstep(12.,70.,dist);
+  mediump float lee=1.-smoothstep(.12,.42,dot(N.xz,vec2(.8,.6))); cv*=mix(.25,1.,lee)*(1.-.85*sf); float h1=q1.r+.6*q1.g-.8, h2=d5.r+.6*d5.g-.8, k1=1.-smoothstep(60.,420.,dist), k2=1.-smoothstep(12.,70.,dist);
   g-=cv*(clamp(h1*9.,-1.,1.)*(W*(q1.b-.5)*.8+P*(q1.a-.5)*1.7)*k1+clamp(h2*9.,-1.,1.)*(W*(d5.b-.5)*.5+P*(d5.a-.5)*1.1)*k2); mediump float crest=cv*((1.-smoothstep(0.,.16,abs(h1)))*k1*.6+(1.-smoothstep(0.,.16,abs(h2)))*k2*.4); if(vR.x>.01&&steep<.55){ // the summit ridge as filmed: fine wavy ripples across the wind, patches of them, and a few long cracks
     mediump float flat_=1.-smoothstep(.22,.50,steep), rf=(1.-smoothstep(25.,170.,dist))*flat_; mediump vec4 w1=texture2D(tD,vec2(wp.x/5.5,wp.y/12.)+(d1.rg-.5)*.7), w2=texture2D(tD,vec2(wp.x/2.6,wp.y/5.5)+d3.xy*.16); mediump float patchy=smoothstep(.40,.60,d1.r*.6+d2.r*.4);
     g+=vR.x*W*((w1.b-.5)*1.25*(.2+.8*patchy)*rf+(w2.b-.5)*.9*(1.-smoothstep(10.,60.,dist))*patchy*flat_)+vR.x*(d2.ba-.5)*.5*(1.-smoothstep(120.,500.,dist)); }
   if(lowW>.01&&steep>.18) Ns+=normalize(vec3(-N.z,0.,N.x)+1e-4)*sign(abs(N.x)>abs(N.z)?N.x:-N.z)*((f2.b-.5)*1.5+(f1.b-.5)*.9)*lowW*smoothstep(.2,.36,steep);
   Ns=normalize(Ns+vec3(g.x+ib.x,0.,g.y+ib.z)); mediump float isl=length(ib.xz);
-  mediump vec3 snow=vec3(.90,.925,.955)*(.80+.40*mix(.5,m.b,.8))*(1.-.10*cv*k1+.13*crest);
+  mediump vec3 snow=vec3(.90,.925,.955)*(.80+.40*mix(.5,m.b,.8))*(1.-.10*cv*k1+.13*crest)*mix(.97,1.03,ks);
   mediump float wall=max(smoothstep(.28,.62,steep)*max(ice,cwm*.7)*(1.-hiI),smoothstep(.45,.95,isl)*.8);
   if(wall>.01){ mediump vec4 l1=texture2D(tD,vec2((vW.x+vW.z)/60.,vW.y/7.+d2.r*.3)); mediump vec3 old=mix(vec3(.74,.79,.82),vec3(.60,.56,.50),smoothstep(.42,.66,l1.r)*.8); snow=mix(snow,old,wall*(.35+.5*smoothstep(.35,.6,d2.g))); } // bare ice as filmed: layered, dusty, only faintly blue
   snow=mix(snow,vec3(.07,.19,.27),smoothstep(.12,.9,vC));
@@ -99,14 +100,14 @@ void main(){
   mediump float sh=shadowAt(vW,e);
   if(dist<120.&&uCap[0].w>0.){ vec3 cw=uCap[0].xyz-vW; float ct=dot(cw,uSun); if(length(cw-uSun*ct)<3.+.05*abs(ct)) for(int i=0;i<3;i++){ vec4 a=uCap[i*2],b=uCap[i*2+1]; if(a.w>0.) sh*=cap(vW,a.xyz,b.xyz,a.w); } }
   mediump float cs=texture2D(tD,vW.xz/9000.+uTime*.0011).r; sh*=1.-uCloudSh*smoothstep(.45,.7,cs)*.75;
-  mediump float ndl=dot(Nf,uSun), geo=smoothstep(-.02,.10,dot(N,uSun)); float dif=mix(sat(ndl*.84+.16),sat(ndl),rock)*geo;
+  mediump float ndl=dot(Nf,uSun), geo=smoothstep(-.02,.10,dot(N,uSun)); float dif=mix(mix(sat(ndl*.84+.16),sat(ndl*.76+.24),ks),sat(ndl),rock)*geo;
   mediump float hol=vR.z>1.?vR.z-1.:vR.z; sh*=1.-smoothstep(.85,1.05,vR.z); /* above 1: the underside of a cornice, always in its own shade */ mediump float ao=m.g*mix(1.,.35,smoothstep(.05,.8,vC))*(1.-.55*hol)*clamp(1.+1.6*ib.y,.45,1.15); dif*=1.-.50*hol;
   mediump vec3 zen=uZen, hz=uHz;
   mediump vec3 amb=(mix(hz*.8,zen*1.7+hz*.30,.5+.5*Nf.y))*ao*.95; amb=mix(vec3(dot(amb,vec3(.2126,.7152,.0722))),amb,.78); amb*=1.+.75*dot(Nf.xz-N.xz,normalize(uSun.xz))+.55*max(ice,own)*dot(N.xz,normalize(uSun.xz)); amb+=sunColor()*.045*ao*smoothstep(0.,.4,uSun.y);
   amb*=mix(vec3(1.),vec3(1.18,1.02,.80),rock*(1.-smoothstep(6600.,7800.,vW.y)));
   mediump vec3 col=alb*(sunColor()*dif*sh*.335+amb*mix(.78,.55,smoothstep(.05,.5,uSun.y)));
   // snow glitter and grazing sheen
-  vec3 hv=normalize(V+uSun); float sp=pow(sat(dot(Ns,hv)),60.)*.22; vec2 gc=floor(vW.xz*38.); float gl=fract(sin(dot(gc,vec2(12.9898,78.233)))*43758.5453);
+  vec3 hv=normalize(V+uSun); float sp=pow(sat(dot(Ns,hv)),60.)*mix(.42,.05,smoothstep(0.,.6,sf)); /* the wind polishes firm snow, soft snow is dull */ vec2 gc=floor(vW.xz*38.); float gl=fract(sin(dot(gc,vec2(12.9898,78.233)))*43758.5453);
   sp+=step(.9965,gl)*pow(sat(dot(Ns,hv)),6.)*26.*(1.-smoothstep(6.,26.,dist));
   col+=sunColor()*sp*sh*geo*(1.-rock)*.28*(1.-smoothstep(.1,.5,vC));
   // a faint shimmer of grains running over the snow. It stops where the ground falls away downwind: from there the snow is in the air (WISP_V)
