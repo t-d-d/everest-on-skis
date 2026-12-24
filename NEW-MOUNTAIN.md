@@ -28,9 +28,39 @@ Copy the entry in `descents.js` and change it. The numbers come from these place
 It also needs:
 
 - **A line** in `assets/routes.json`, named in the entry's `road`. `tools/north.py` made the north one: it finds the easiest way over snow through points read off the satellite pictures.
-- **Places** on that line, with a start grade and an opening shot for those you can start from. The last one is the finish. `fly` on a place is where the drone films him from, from there on. `rope` on a place marks rock that is passed on a rope.
+- **Places** on that line, with a start grade and an opening shot for those you can start from. The last one is the finish. `fly` on a place is where the drone films him from: see [The drone's shots](#the-drones-shots). `rope` on a place marks rock that is passed on a rope.
 - **Radio clips** called `p_` and the place's name, in `tools/say.py`.
 - **Finer ground**, if the 8 m heights are too coarse. Add it to `assets/low.json` with `on` set to the descent, so it does not change the others. `tools/hornbein.py` builds the couloir this way. It is not measured. Replace it once there is film to measure from.
+
+### The drone's shots
+
+The drone always follows him. A shot only says which side of him it is on, how high and how far away, from one point on the line to the next. Leave `fly` out and it stays behind his left shoulder all the way, which works but is dull. To choose shots for a descent:
+
+1. **Measure the way down.** `node test/shots.js sheet.png` prints, for each 100 m, how steep it is, where it bends and how near the line the crevasses come. Put `DAY=` and the descent's name in front. It works before there are any shots.
+2. **Look at the footage**, if there is any. Note which side the real drone was on, how high and how far, and use that. Measure and compare only: nothing from the film goes into the game.
+3. **Split the line where the mountain changes**: a ridge, a face, a gully, a glacier. Ask what is worth seeing in each: the drop, the size of the wall, the walls of the gully, the way through the ice, the mountain behind him.
+4. **Choose a shot for each part**, by these rules:
+
+   | Ground | Where to film from |
+   | --- | --- |
+   | Steep, narrow or broken | Behind him, up to 35 degrees round, so that steering matches the screen and the way ahead shows |
+   | A big open face | Behind him and far off, 40 to 55 m, so that he looks small |
+   | A ridge | Up to 60 degrees round, on the side the sun is on, about level with him |
+   | A gully | Straight behind him, high enough to see both walls |
+   | Gentle and open | Out to the side, or low in front of him with the mountain behind |
+
+   - From the front only where it is gentler than about 20 degrees, with no crevasse within 90 m of the line. The game moves the drone behind him if he strays more than 45 m from the line.
+   - On steep ground keep `high` between .1 and .3. It is measured from the slope up, so more than that looks straight down on bare snow. He is kept in the lower part of the picture, which brings in the horizon.
+   - Go from near to far and back again, so that no two in a row look alike.
+   - At least 150 m each. The drone takes 3 to 9 seconds to get to the next one.
+5. **Write them down** as `fly` on the places in `descents.js`. The note at the top of that file says what the numbers mean.
+6. **Look at them all on one sheet**: run `test/shots.js` again. It says LOOK beside any that break the rules. `ONLY=3,4` takes just those again. Add `phone` at the end to see them on an upright phone.
+7. **Ride through them**: `test/drone.txt` (with `DAY=` in front) skis through every change of shot. He must stay in the picture and in sight, and the drone off the snow.
+8. **Ski it on a phone.** The sheet shows whether a shot looks good, but not whether it is pleasant to steer from.
+
+Both descents so far have been done this way.
+
+### Choosing a descent
 
 The start screen makes a button for every entry. The choice goes in the page address (`#morrison`) and the mountain loads again, because snow, ice and light all depend on the day. `DAY=morrison` in front of a test runs it on that descent (`north`, `home`, `intro` and `radio`). Tents, climbers and the footpath on the south side belong to the first entry.
 
@@ -78,7 +108,7 @@ A new kind of snow that sits between two others (a breakable crust, say) would b
 
 The snow is ready to move. These are not, and would need the same treatment first:
 
-- **Places and times**: `PLACES` in `main.js`; the height readout (`hudAlt`) in `core.js`
+- **The height readout** (`hudAlt`) in `core.js`
 - **Measured patches**: the summit ridge, its overhang and wall, the west and east faces, the Balcony, the icefall buttress. They come from drone film of Everest. The loader expects them, so another mountain needs either its own or a way to go without
 - **Crevasses and the icefall**: the shapes and `RY`, `RX`, `RZ` in `core.js`
 - **Rock colours by height**, such as the Yellow Band: `shaders.js`

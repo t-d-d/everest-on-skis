@@ -272,3 +272,10 @@ And this one flies the drone in different places down the mountain. He must stay
 ```
 test/run.sh drone.png "$(cat test/drone.txt)"
 ```
+
+This puts a picture of every planned drone shot on one sheet, and warns about any that would be hard to ski from. [NEW-MOUNTAIN.md](NEW-MOUNTAIN.md#the-drones-shots) says how to choose them:
+
+```
+node test/shots.js sheet.png
+DAY=morrison node test/shots.js sheet.png
+```
