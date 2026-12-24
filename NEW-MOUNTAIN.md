@@ -34,7 +34,7 @@ It also needs:
 
 ### The drone's shots
 
-The drone always follows him. A shot only says which side of him it is on, how high and how far away, from one point on the line to the next. Leave `fly` out and it stays behind his left shoulder all the way, which works but is dull. To choose shots for a descent:
+The drone always follows him. A shot only says which side of him it is on, how high and how far away, from one point on the line to the next. The side is counted from the way the route runs, evened out over a few hundred metres, so the drone keeps pointing one way while he turns, circles or stands. Leave `fly` out and it stays behind his left shoulder all the way, which works but is dull. To choose shots for a descent:
 
 1. **Measure the way down.** `node test/shots.js sheet.png` prints, for each 100 m, how steep it is, where it bends and how near the line the crevasses come. Put `DAY=` and the descent's name in front. It works before there are any shots.
 2. **Look at the footage**, if there is any. Note which side the real drone was on, how high and how far, and use that. Measure and compare only: nothing from the film goes into the game.
@@ -52,7 +52,7 @@ The drone always follows him. A shot only says which side of him it is on, how h
    - From the front only where it is gentler than about 20 degrees, with no crevasse within 90 m of the line. The game moves the drone behind him if he strays more than 45 m from the line.
    - On steep ground keep `high` between .1 and .3. It is measured from the slope up, so more than that looks straight down on bare snow. He is kept in the lower part of the picture, which brings in the horizon.
    - Go from near to far and back again, so that no two in a row look alike.
-   - At least 150 m each. The drone takes 3 to 9 seconds to get to the next one.
+   - At least 150 m each. The drone takes 5 to 14 seconds to get to the next one.
 5. **Write them down** as `fly` on the places in `descents.js`. The note at the top of that file says what the numbers mean.
 6. **Look at them all on one sheet**: run `test/shots.js` again. It says LOOK beside any that break the rules. `ONLY=3,4` takes just those again. Add `phone` at the end to see them on an upright phone.
 7. **Ride through them**: `test/drone.txt` (with `DAY=` in front) skis through every change of shot. He must stay in the picture and in sight, and the drone off the snow.

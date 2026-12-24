@@ -35,9 +35,9 @@ Then go to http://localhost:8000. The page loads three.js and its fonts from the
 | H | Hide the display |
 | Esc / P | Pause |
 
-Drag to look around and scroll to zoom. On the map, use + and −, scroll, or pinch; two fingers together slide it. On a touch screen, put a thumb anywhere and drag to ski: up to go, sideways to steer, down to slow. Turn or tip the phone to look around, or drag with two fingers. **Move phone to look** in the settings turns that off.
+Drag to look around and scroll to zoom. On the map, use + and −, scroll, or pinch; two fingers together slide it. On a touch screen, put a thumb anywhere and drag to ski: up to go, sideways to steer, down to slow. Turn or tip the phone to look around, or drag with two fingers (with the drone, two fingers move it, and moving the phone does nothing). **Move phone to look** in the settings turns that off.
 
-The drone always follows him, with a planned shot for each part of the way: from the side on the summit ridge, high over the Icefall, low in front of him in the Western Cwm. You can also put it where you like, and it stays there. Drag sideways to circle him, and down or up to lift or lower it. Scroll or pinch for distance. On a touch screen use two fingers, or one finger of the other hand while a thumb steers. Double-click, or tap twice with two fingers, to send it back to its planned shots. Going to another camera does that too, and so does a new start.
+The drone always follows him and points one way: it does not swing round when he turns. It has a planned shot for each part of the way: from the side on the summit ridge, high over the Icefall, low in front of him in the Western Cwm. You can also put it where you like, and it stays there. Drag sideways to circle him, and down or up to lift or lower it. Scroll or pinch for distance. On a touch screen use two fingers, or one finger of the other hand while a thumb steers. Double-click, or tap twice with two fingers, to send it back to its planned shots. Going to another camera does that too, and so does a new start.
 
 The view follows a rolling average of where he is going, so it faces down the slope while he turns and swings round to look along a traverse.
 

@@ -4,7 +4,7 @@ import { MOUNTAIN } from './everest.js';
 import { thawLine } from './sun.js';
 // Places: k its name in the code, x and z metres from the middle of the map, minor: passed without a stop; quiet: no name on the map; map: another name there; grade: you can start there, and how hard it is (by slope, ice and crevasses on the way to the next start);
 // shot: the opening shot there: how far round it swings in degrees, how far away it begins in metres, degrees above him, and what it shows first. The last place is the finish, and stop is where he pulls up;
-// fly: where the drone films him from, from there on. Each is: metres on from this place, degrees round him (0 is behind, 90 off his left, -90 off his right, 180 in front), how high (0 along the snow, 1 straight above) and how many metres away.
+// fly: where the drone films him from, from there on. Each is: metres on from this place, degrees round him (0 is behind, 90 off his left, -90 off his right, 180 in front, counted from the way the route runs there, not from where he is facing), how high (0 along the snow, 1 straight above) and how many metres away.
 // From the side or in front he is harder to steer and what lies ahead is out of sight, so behind him on hard ground, and in front only where nothing is in his way
 export const DESCENTS = [{
   k: 'bargiel', route: 'South side', line: 'Andrzej Bargiel’s line', short: 'Bargiel, Sept 2025', road: 'couloir', // which line in assets/routes.json
@@ -13,12 +13,12 @@ export const DESCENTS = [{
   places: [
     { k: 'summit', n: 'Summit', alt: 8849, x: 1948.6, z: 800.6, fly: [[0, -60, .44, 22]], say: 'Stay on the crest, heading south-east. The Kangshung Face drops away on your left, the Southwest Face on your right.',
     grade: 'black', shot: { turn: -165, far: 1700, up: 1, look: [1953, 8849, 810] } },
-    { k: 'step', n: 'Hillary Step', alt: 8790, x: 1967, z: 965, minor: 1, fly: [[-60, -18, .3, 11], [50, -52, .36, 30]], say: 'Narrow, steep and buried in snow. Side-slip it.' },
+    { k: 'step', n: 'Hillary Step', alt: 8790, x: 1967, z: 965, minor: 1, fly: [[-60, -18, .3, 11], [50, -10, .36, 30]], say: 'Narrow, steep and buried in snow. Side-slip it.' },
     { k: 'ssummit', n: 'South Summit', quiet: 1, alt: 8749, x: 1996, z: 1151, fly: [[0, 18, .2, 20]], say: 'The ridge bends left here, down to the Balcony. Straight on is the Southwest Face, which ends in rock.',
     grade: 'black', shot: { turn: -120, far: 1300, up: 2, look: [1953, 8830, 810] } },
     { k: 'balcony', n: 'The Balcony', quiet: 1, alt: 8400, x: 2328, z: 1444, fly: [[0, 12, .24, 32], [560, 34, .14, 24]], say: 'Leave the ridge. Turn right and drop south, down the snow face to the South Col.',
     grade: 'red', shot: { turn: 150, far: 1100, up: 10, look: [1953, 8800, 810] } },
-    { k: 'col', n: 'South Col, Camp 4', alt: 7906, x: 2452, z: 2420, fly: [[0, 36, .12, 16], [220, -8, .2, 46], [800, -36, .12, 16], [1250, 15, .24, 55]], say: 'The usual way goes left, over the Geneva Spur and down the Lhotse Face. The film line drops west from the tents, straight down the couloir.',
+    { k: 'col', n: 'South Col, Camp 4', alt: 7906, x: 2452, z: 2420, fly: [[0, 36, .12, 16], [220, -8, .2, 46], [800, -24, .14, 16], [1250, 15, .24, 55]], say: 'The usual way goes left, over the Geneva Spur and down the Lhotse Face. The film line drops west from the tents, straight down the couloir.',
     grade: 'red', shot: { turn: -140, far: 1400, up: 12, look: [1953, 8600, 810] } },
     { k: 'schrund', n: 'Bergschrund', alt: 6900, x: 790, z: 2560, minor: 1, fly: [[0, 25, .2, 22], [900, 60, .1, 30]], say: 'A long crack runs along the foot of the face. Cross where the snow bridges it.' },
     { k: 'camp2', n: 'Camp 2', alt: 6400, x: -611, z: 1528, fly: [[40, 164, .05, 9], [700, -72, .1, 34], [1350, 14, .22, 22]], say: 'The Western Cwm. Long, gentle and crossed by crevasses. Keep your speed and read the shadows.',

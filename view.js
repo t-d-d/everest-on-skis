@@ -44,16 +44,25 @@ export class Tilt {
   }
 }
 
+// Which way the mountain takes him: the direction of the line down, evened out over a few hundred metres, so that no single bend swings the drone round. line: [[x, z] …], step: metres from one to the next
+export class Course {
+  constructor(line, step, wide = 90) {
+    let a = [], w = 0; for (let i = 0; i + 1 < line.length; i++) { const h = Math.atan2(line[i + 1][0] - line[i][0], -(line[i + 1][1] - line[i][1])); w = i ? w + wrap(h - w) : h; a.push(w); }
+    const r = Math.round(wide / step); for (let n = 0; n < 3; n++) { const b = a.slice(); for (let i = 0; i < a.length; i++) { let s = 0; for (let k = -r; k <= r; k++) s += b[clamp(i + k, 0, a.length - 1)]; a[i] = s / (2 * r + 1); } } this.a = a; this.step = step;
+  }
+  at(d) { const q = clamp(d / this.step, 0, this.a.length - 1.001), i = Math.floor(q); return wrap(this.a[i] + (this.a[i + 1] - this.a[i]) * (q - i)); }
+}
+
 // The drone. It flies itself, and keeps its place beside him on his way down. Each part of the way has a planned shot; the player can put it somewhere else (which side of him, how high, how far), and then it stays there until it is sent back.
 // side: round him, 0 is behind. high: 0 is along the snow, 1 straight above. far: metres
 export const DRONE = { side: .45, high: .24, far: 18, near: 5, most: 80 };
 export class Drone {
-  side = DRONE.side; high = DRONE.high; far = DRONE.far; moved = false; auto = true; #shot = null; #glide = null; #calm = 0; #late = 0; #s = DRONE.side; #h = DRONE.high; #f = DRONE.far; #yaw = 0; #spin = 0; #up = 0; #lift = 0; #t = 0; #on = false;
+  side = DRONE.side; high = DRONE.high; far = DRONE.far; moved = false; auto = true; #shot = null; #glide = null; #calm = 0; #late = 0; #s = DRONE.side; #h = DRONE.high; #f = DRONE.far; #yaw = 0; #spin = 0; #up = 0; #lift = 0; #low = 0; #t = 0; #c = { x: 0, y: 0, z: 0 }; #u = { x: 0, y: 0, z: 0 };
   turn(x, y) { this.side += x; this.high = clamp(this.high + y, 0, 1); this.#take(); }
   zoom(f) { this.far = clamp(this.far * f, DRONE.near, DRONE.most); this.#take(); }
   #take() { this.moved = true; this.auto = false; this.#glide = null; } // his from now on
-  home() { if (this.auto) return; this.auto = true; this.#go(this.#shot ?? DRONE); } // back to the planned shots, from wherever it is
-  #go(q) { const by = wrap(q.side - this.side), way = Math.abs(by) + Math.abs(Math.log(q.far / this.far)) * .7 + Math.abs(q.high - this.high); this.#glide = { q, t: 0, T: clamp(2.5 + way * 1.7, 3, 9), side: this.side, by, high: this.high, far: this.far }; } // the short way round
+  home() { if (this.auto) return; this.auto = true; this.#go(this.#shot ?? DRONE, 1); } // back to the planned shots, from wherever it is
+  #go(q, soon) { const by = wrap(q.side - this.side), way = Math.abs(by) + Math.abs(Math.log(q.far / this.far)) * .7 + Math.abs(q.high - this.high); this.#glide = { q, t: 0, T: soon ? clamp(2.5 + way * 1.7, 3, 9) : clamp(4 + way * 3.2, 5, 14), side: this.side, by, high: this.high, far: this.far }; } // the short way round
   // The planned shot for where he is, or null for the usual place. It waits for him to finish his turn, though not for ever, and then glides there. Runs all the time, seen or not. now: be there already
   plan(dt, shot, steer, now) {
     const q = shot ?? DRONE; if (now) { this.auto = true; this.#glide = null; this.#shot = q; this.side = q.side; this.high = q.high; this.far = q.far; return; }
@@ -61,14 +70,16 @@ export class Drone {
     const g = this.#glide; if (!g) return; g.t += dt; const u = Math.min(1, g.t / g.T), k = u * u * (3 - 2 * u); this.side = g.side + g.by * k; this.high = g.high + (g.q.high - g.high) * k; this.far = g.far * Math.pow(g.q.far / g.far, k); if (u === 1) this.#glide = null;
   }
   get sky() { return 1 - clamp((this.#h - .45) / .45, 0, 1); } // how much to look up past him: not at all from overhead
-  // p: him. way: the direction of his way down. pace: 0 when he stands, and it hangs where it is however he turns, 1 when he skis. v: how he moves. rise(yaw): how the ground climbs that way (rise over run). ground(x, z): its height. Gives back where the drone should be
-  step(dt, p, way, rise, ground, cut, pace = 1, v = null) {
-    this.#t += dt; if (cut) { this.#yaw = way; this.#s = this.side; this.#h = this.high; this.#f = this.far; this.#lift = this.#spin = 0; }
-    this.#spin += (clamp(wrap(way - this.#yaw) / (1.6 + this.#f * .02), -.6, .6) * pace - this.#spin) * ease(dt, .35); this.#yaw = wrap(this.#yaw + this.#spin * dt); const e = ease(dt, .14); this.#s += (this.side - this.#s) * e; this.#h += (this.high - this.#h) * e; this.#f *= Math.exp(Math.log(this.far / this.#f) * e);
-    const t = this.#t, D = this.#f * (1 + .02 * Math.sin(t * .31)), a = this.#yaw + this.#s + .045 * Math.sin(t * .19) + Math.PI, sx = Math.sin(a), sz = -Math.cos(a), top = 1.5, low = Math.atan(rise(a)); // from him towards the drone. It drifts a little, as they do
+  // It points one way and stays there, whichever way he faces or turns: he moves about a little in the picture, and the mountain behind him keeps still.
+  // p: him. way: which way the mountain takes him here (Course), never where he is heading. v: how he moves. rise(yaw): how the ground climbs that way (rise over run). ground(x, z): its height. Gives back where the drone should be, and the spot it looks at
+  step(dt, him, way, rise, ground, cut, v = null) {
+    const c = this.#c, u = this.#u, w = v ?? { x: 0, y: 0, z: 0 }; this.#t += dt; if (cut) { this.#yaw = way; this.#s = this.side; this.#h = this.high; this.#f = this.far; this.#lift = this.#spin = 0; for (const k of ['x', 'y', 'z']) { c[k] = him[k]; u[k] = w[k]; } }
+    this.#spin += (clamp(wrap(way - this.#yaw) / 3, -.12, .12) - this.#spin) * ease(dt, 1); this.#yaw = wrap(this.#yaw + this.#spin * dt); const e = ease(dt, .14); this.#s += (this.side - this.#s) * e; this.#h += (this.high - this.#h) * e; this.#f *= Math.exp(Math.log(this.far / this.#f) * e);
+    const off = Math.hypot(him.x - c.x, him.y - c.y, him.z - c.z) / (.4 + this.#f * .05), pull = ease(dt, 1.6 / (1 + off * off * 5)); for (const k of ['x', 'y', 'z']) { u[k] += (w[k] - u[k]) * ease(dt, 1.1); c[k] += u[k] * dt; c[k] += (him[k] - c[k]) * pull; } const p = c; // it flies along the middle of his turns, and he may stray from it by a few hundredths of the distance
+    const t = this.#t, D = this.#f * (1 + .02 * Math.sin(t * .31)), a = this.#yaw + this.#s + .015 * Math.sin(t * .19) + Math.PI, sx = Math.sin(a), sz = -Math.cos(a), top = 1.5, lo = Math.atan(rise(a)), low = this.#low = cut ? lo : this.#low + (lo - this.#low) * ease(dt, 1.2); // from him towards the drone
     const want = low + (top - low) * clamp(this.#h + .012 * Math.sin(t * .27), .03, 1); const R = D * Math.cos(clamp(want + this.#lift, -1.2, top)), over = (X, Y, Z) => { let n = -2; for (let i = 1; i <= 14; i++) { const r = Math.max(1.5, R * i / 10), h = ground(X + sx * r, Z + sz * r) + .5 + r * .035; n = Math.max(n, Math.atan((h - Y) / r)); } return n; }, Y = p.y + 1; // over any ground between them, so that he stays in sight, and early over what comes next
-    let need = over(p.x, Y, p.z); if (v) { const X = p.x + v.x * .6, Z = p.z + v.z * .6; need = Math.max(need, over(X, Math.min(Y, ground(X, Z) + 1), Z)); } // and where he will be in a moment, below the next step
-    const up = clamp(need - want, 0, top - Math.min(want, top)), lift = this.#up = cut ? up : this.#up + (up - this.#up) * ease(dt, .15); this.#lift = cut ? lift : this.#lift + (lift - this.#lift) * ease(dt, lift > this.#lift ? .25 : 1.6); const k = Math.min(top, want + this.#lift);
-    return { x: p.x + sx * D * Math.cos(k), y: Y + D * Math.sin(k), z: p.z + sz * D * Math.cos(k) };
+    let need = over(p.x, Y, p.z); for (const s of [.5, 1.1]) { const X = p.x + u.x * s, Z = p.z + u.z * s; need = Math.max(need, over(X, Math.min(Y, ground(X, Z) + 1), Z)); } // and where he will be in a moment, below the next step
+    const up = clamp(need - want, 0, top - Math.min(want, top)), lift = this.#up = cut ? up : this.#up + (up - this.#up) * ease(dt, .25); this.#lift = cut ? lift : this.#lift + (lift - this.#lift) * ease(dt, lift > this.#lift ? .4 : 1.8); const k = Math.min(top, want + this.#lift);
+    return { x: p.x + sx * D * Math.cos(k), y: Y + D * Math.sin(k), z: p.z + sz * D * Math.cos(k), at: { x: p.x, y: Y, z: p.z } };
   }
 }
