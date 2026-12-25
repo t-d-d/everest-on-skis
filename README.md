@@ -9,7 +9,7 @@ There are two descents, each set on the day it was skied, with that day's date, 
 
 You can still ski anywhere on the mountain on either day.
 
-There is also a first try at **K2**, made from satellite data and NASA's 8 m survey, with nothing measured from film: Andrzej Bargiel's line of 22 July 2018, from the summit to the Godwin-Austen Glacier. It is on the start screen, marked Alpha.
+There is also a first try at **K2**, made from satellite data and NASA's 8 m survey, with nothing measured from film: Andrzej Bargiel's line of 22 July 2018, from the summit to the Godwin-Austen Glacier. It is on the start screen, marked Early access.
 
 **[Play it here](https://t-d-d.github.io/everest-on-skis/)**
 
