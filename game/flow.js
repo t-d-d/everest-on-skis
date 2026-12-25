@@ -33,7 +33,7 @@ export async function begin(k) {
   tiltAsk();
   homeOff();
   snd.on ? snd.again() : snd.start();
-  await Promise.all([fade(0), Promise.race([snd.c.resume(), new Promise(r => setTimeout(r, 800))])]);
+  await Promise.all([fade(0), Promise.race([snd.c.resume().catch(() => {}), new Promise(r => setTimeout(r, 800))])]);
   G.morning = k in MORNING;
   G.maxD = p.d;
   G.hours = START[k];

@@ -266,19 +266,22 @@ export class Sound {
     const c = this.c;
     clearTimeout(this.tT);
     this.tT = setTimeout(() => still() && c.suspend(), 2600);
-    c.resume().then(() => {
-      const t = c.currentTime;
-      this.mus.gain.setTargetAtTime(this.music, t, 0.04);
-      if (t < (this.tN || 0)) return;
-      this.tN = t + 1.1;
-      [62, 69, 74].forEach((n, i) => this.pluck(t + 0.05 + i * 0.22, n, 0.07));
-    });
+    c.resume().then(
+      () => {
+        const t = c.currentTime;
+        this.mus.gain.setTargetAtTime(this.music, t, 0.04);
+        if (t < (this.tN || 0)) return;
+        this.tN = t + 1.1;
+        [62, 69, 74].forEach((n, i) => this.pluck(t + 0.05 + i * 0.22, n, 0.07));
+      },
+      () => {},
+    );
   }
   pause(p) {
     clearTimeout(this.tT);
     if (!this.on) return;
     if (this.c.state === 'closed') return p ? 0 : this.again();
-    p ? this.c.suspend() : this.c.resume();
+    (p ? this.c.suspend() : this.c.resume()).catch(() => {});
   }
   note(b, t, v, r = 1) {
     if (!(v > 0.001)) return;

@@ -1,4 +1,4 @@
-// Every check there is, a few at a time: node test/all.js. About five minutes on four cores. The quick ones come first
+// Every check there is, a few at a time: node test/all.js. About ten minutes on four cores. The quick ones come first
 const { spawn } = require('child_process'), path = require('path');
 const FIRST = [['rules.mjs'], ['snow.mjs'], ['view.mjs']], REST = ['pin', 'back', 'menu', 'map', 'settings', 'touch', 'playing', 'switch'].map(n => [n + '.js']);
 const run = job => new Promise(done => {

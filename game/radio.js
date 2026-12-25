@@ -113,7 +113,7 @@ export class Radio {
     this.chain();
     const id = this.q.shift(),
       c = this.snd.c;
-    if (c && c.state !== 'running') c.resume();
+    if (c && c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); // closed: snd is about to make a new one
     const live = c && c.state === 'running' && !this.failed;
     if (!id) {
       this.busy = 0;

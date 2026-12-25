@@ -11,7 +11,7 @@ The game is built in layers. Each one sits on top of the one before and only say
 
 The ground is made the same way. `tools/ground.py` works out a whole mountain from satellite data. What is known better goes on top, in `tools/<name>/tweaks.py`, and so do shapes measured finer than the satellite sees. Both can be left out: K2 has neither.
 
-`node test/rules.mjs` takes a second. It says when a mountain's name has got into the engine, or when a descent is missing something. Run it after every change, and `node test/all.js` (five minutes) before anything goes on the website.
+`node test/rules.mjs` takes a second. It says when a mountain's name has got into the engine, or when a descent is missing something. Run it after every change, and `node test/all.js` (ten minutes) before anything goes on the website.
 
 ## Words
 

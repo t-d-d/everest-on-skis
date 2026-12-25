@@ -112,7 +112,7 @@ For the radio, put the Piper voice `northern_english_male` (`.onnx` and `.onnx.j
 
 ## Test
 
-Needs Node and Playwright. All of it, in about five minutes:
+Needs Node and Playwright. All of it, in about ten minutes:
 
 ```bash
 node test/all.js

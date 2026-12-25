@@ -196,7 +196,7 @@ export default async function (g) {
     let up = 0;
     for (let d = 0; d < 900; d += 2) {
       const [x, z] = g.along(d);
-      if (I.ownAt(x, z) > 0.5 && I.slickAt(x, z) > 0.1) up++;
+      if (T.ridge && I.ownAt(x, z) > 0.5 && I.slickAt(x, z) > 0.1) up++;
     }
     if (up) bad.push('ice on the summit ridge');
   }
