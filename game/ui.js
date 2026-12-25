@@ -1,0 +1,165 @@
+// The words and the buttons on the screens.
+import { MOUNTAIN, DAY, DESCENTS, dateText } from './day.js';
+import { $ } from './dom.js';
+import { PLACES, START, GRADES } from './places.js';
+import { G, tilt } from './state.js';
+import { begin, map, pause, menu, recover } from './flow.js';
+import { setCam } from './cameras.js';
+import { scout } from './shots.js';
+import { guard } from './input.js';
+import { zoomBy } from './overview.js';
+import { radio, snd } from './voice.js';
+import { tiltShow, tiltAsk } from './phone.js';
+import { toast, hud } from './hud.js';
+
+// the name of the mountain, before anything is loaded
+export function titles() {
+  const t = MOUNTAIN.name + ' on skis';
+  document.title = t;
+  for (const h of document.querySelectorAll('h1')) h.textContent = t;
+  if (MOUNTAIN.credits) $('credit').textContent = MOUNTAIN.credits;
+  $('usual').hidden = !MOUNTAIN.climb;
+}
+export function buttons() {
+  descents();
+  starts();
+  screens();
+  help();
+  sound();
+  fullScreen();
+}
+// which descent, and what is said about it
+function descents() {
+  $('blurb').textContent = DAY.blurb;
+  $('whose').textContent = DAY.line;
+  $('end').textContent = DAY.done;
+  $('which').innerHTML = DESCENTS.map(
+    d =>
+      `<label for="d-${d.k}"><input type="radio" name="which" id="d-${d.k}"${d === DAY ? ' checked' : ''}><span><b>${d.route}</b><i>${d.short}</i></span></label>`,
+  ).join('');
+  for (const d of DESCENTS)
+    $('d-' + d.k).onchange = () => {
+      $('load').classList.remove('gone');
+      $('msg').textContent = 'Going round to the ' + d.route.toLowerCase();
+      try {
+        history.replaceState(null, '', '#' + d.k);
+      } catch {
+        location.hash = d.k;
+      }
+      location.reload();
+    }; // each day has its own snow, light and ground, so the mountain is made again
+  $('day').textContent = `${DAY.line}, ${dateText(DAY.date)}.`;
+  $('basis').textContent = DAY.basis + '.';
+}
+// where to start
+function starts() {
+  $('picks').innerHTML = PLACES.filter(p => START[p.k])
+    .map(
+      (p, i) =>
+        `<button type="button" id="go-${p.k}" data-k="${p.k}"${i ? '' : ' class="main"'}><b>${i ? p.n.split(',')[0] : 'Ski from the ' + p.n.toLowerCase()}</b><i>${p.alt.toLocaleString('en-GB')} m<span class="grade ${p.grade}">${GRADES[p.grade]}</span></i></button>`,
+    )
+    .join('');
+  $('picks').onclick = e => {
+    const b = e.target.closest('button');
+    if (b && !G.busy) {
+      b.blur();
+      begin(b.dataset.k);
+    }
+  };
+}
+const click = (i, f) =>
+  ($(i).onclick = e => {
+    e.currentTarget.blur();
+    f();
+  });
+function screens() {
+  click('bcam', () => setCam((G.cam + 1) % 3));
+  click('bmap', () => map(G.state !== 'map'));
+  click('bscout', scout);
+  click('bpause', () => pause(true));
+  click('resume', () => {
+    pause(false);
+    guard();
+  });
+  click('tomenu', menu);
+  click('again', menu);
+  click('mapback', () => map(false));
+  click('zin', () => zoomBy(-0.55));
+  click('zout', () => zoomBy(0.55));
+  click('unstick', () => {
+    pause(false);
+    recover();
+  });
+  const sb = $('bstop');
+  sb.onpointerdown = () => (G.stopBtn = true);
+  sb.onpointerup = sb.onpointerleave = sb.onpointercancel = () => (G.stopBtn = false);
+  click('bradio', () => radio.again(G.skier));
+  const c = document.createElement('p');
+  c.className = 'cred';
+  c.textContent = $('credit').textContent;
+  $('menu').append(c);
+  if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
+  tiltShow();
+  $('look').onchange = e => {
+    tilt.on = e.target.checked;
+    tilt.zero();
+    tiltAsk();
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && G.state === 'play') pause(true);
+  });
+}
+// full screen, where the browser allows it (not on iPhones, nor inside a page that blocks it); opened from the home screen it already fills the screen
+function fullScreen() {
+  if (document.fullscreenEnabled && !matchMedia('(display-mode: fullscreen)').matches) {
+    const f = document.querySelectorAll('.fs'),
+      name = () => f.forEach(b => (b.textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'));
+    f.forEach(b => {
+      b.hidden = false;
+      b.onclick = () => {
+        b.blur();
+        (document.fullscreenElement
+          ? document.exitFullscreen()
+          : document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+        ).catch(() => toast('This browser would not go full screen'));
+      };
+    });
+    document.addEventListener('fullscreenchange', name);
+  }
+}
+// which kinds of help
+function help() {
+  const set = () => {
+    G.talk = $('g1').checked;
+    G.show = $('g2').checked;
+    if (G.state === 'pause') radio.on = G.talk;
+    $('gsay').textContent =
+      G.talk && G.show
+        ? 'Your crew talk you down, and the way is drawn on the snow.'
+        : G.talk
+          ? 'Your crew watch from drones and talk you down. Listen, picture it, ski it.'
+          : G.show
+            ? 'The way is drawn on the snow. Look around and enjoy it.'
+            : 'The hard way, for when you know the route. No voice, no markers, no drone, and no line on the map.';
+    hud();
+  };
+  $('g1').onchange = $('g2').onchange = set;
+  set();
+}
+function sound() {
+  if (radio.failed) {
+    const e = document.createElement('p');
+    e.className = 'small';
+    e.textContent = 'The radio voices could not load in this browser. Captions still work.';
+    $('gsay').after(e);
+  }
+  $('music').oninput = e => {
+    snd.setMusic(+e.target.value);
+    if (G.state === 'pause') snd.taste(() => G.state === 'pause');
+  };
+  for (const e of ['pointerup', 'touchend', 'keydown'])
+    addEventListener(e, () => G.state !== 'pause' && snd.touched(), { capture: true, passive: true });
+  navigator.mediaDevices?.addEventListener?.('devicechange', () => {
+    if (snd.on && G.state !== 'pause') snd.moved = true;
+  });
+}

@@ -1,7 +1,6 @@
 // Where the view points while he skis, and looking around by moving the phone. Plain sums, so test/view.mjs can run them without a page.
-const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)),
-  clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
-  ss = (a, b, x) => {
+import { clamp, wrap } from './math.js';
+const ss = (a, b, x) => {
     x = clamp((x - a) / (b - a), 0, 1);
     return x * x * (3 - 2 * x);
   },

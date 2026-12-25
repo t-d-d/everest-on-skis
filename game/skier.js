@@ -3,11 +3,12 @@ import * as THREE from 'three';
 import { T, floor, floorNormal, rockAt, iceAt, bumpAt, softAt, slickAt, crustAt, DEEP, vn, out, ss } from './core.js';
 import { figure } from './figure.js';
 import { Ragdoll } from './ragdoll.js';
+import { clamp, wrap } from './math.js';
+import { SET } from './day.js';
 // speeds in m/s on ordinary snow (bumpiness 1): the skis start to chatter, start to leave the ground, and are past holding
-const LIMIT = { chatter: 9.7, hop: 14.2, wild: 22.5 };
+const LIMIT = SET.speed;
 const G = 9.81,
-  V3 = THREE.Vector3,
-  clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  V3 = THREE.Vector3;
 
 export class Skier {
   constructor(scene) {
@@ -371,8 +372,7 @@ export class Skier {
       }
     }
     this.landed = 0;
-    const sp0 = this.speed,
-      upAng = Math.abs(wrap(this.yaw - down));
+    const upAng = Math.abs(wrap(this.yaw - down));
     this.nag = Math.max(0, this.nag - dt); // upAng: 0 = skis point down the hill, pi = straight up it
     // crevasse
     if (carve > 0.45 && p.y < gnd + 1.2 && this.speed < 60) {
@@ -1128,4 +1128,3 @@ export class Skier {
   }
 }
 const UP = new V3(0, 1, 0);
-export const wrap = a => (a > Math.PI || a < -Math.PI ? a - 2 * Math.PI * Math.round(a / (2 * Math.PI)) : a);

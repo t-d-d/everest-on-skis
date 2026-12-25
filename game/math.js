@@ -8,7 +8,7 @@ export const ss = (a, b, x) => {
   return x * x * (3 - 2 * x);
 };
 // an angle brought back to between -180 and 180 degrees
-export const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+export const wrap = a => (a > Math.PI || a < -Math.PI ? a - 2 * Math.PI * Math.round(a / (2 * Math.PI)) : a);
 
 const P = new Float32Array(65536);
 {

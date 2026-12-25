@@ -2,8 +2,8 @@
 // Clips are played in random order at the pace of the game, so nothing is heard to go round.
 // The slow score is seven chords, each in a soft and a bright version, and nine single notes, with their echo already in them (assets/music.mp3; assets/music.json says at which byte each starts and ends).
 // The game picks the notes and their moments. Only the chord playing and the next one are kept unpacked, so the music takes little memory.
-const lerp = (a, b, t) => a + (b - a) * t,
-  sat = x => Math.max(0, Math.min(1, x)),
+import { lerp } from './math.js';
+const sat = x => Math.max(0, Math.min(1, x)),
   rnd = (a, b) => a + Math.random() * (b - a);
 const CHORDS = [
   [57, 62, 66, 69],
@@ -345,13 +345,13 @@ export class Sound {
     else this.play(k, { v: k === 'clack' ? 1.6 : 1.9, r: rnd(0.95, 1.05) });
   }
   update(o) {
-    // {speed, slip, edge, air, rock, alt, exert, cloud, held, reveal, inside, ice, stop, breath, near}
+    // {speed, slip, edge, air, rock, high (how hard the wind howls up here), exert, cloud, held, reveal, inside, ice, stop, breath, near}
     if (!this.on || this.c.state !== 'running') return;
     const c = this.c,
       t = c.currentTime,
       set = (p, v, k = 0.12) => p.setTargetAtTime(v, t, k),
       gust = o.gust ?? 0.5 + 0.5 * Math.sin(t * 0.23) * Math.sin(t * 0.37 + 1) + 0.2 * Math.sin(t * 1.7);
-    const hi = sat((o.alt - 6000) / 2600),
+    const hi = o.high,
       v = Math.min(1, o.speed / 24),
       on = o.air || o.held ? 0 : 1,
       snow = on * (1 - o.rock * 0.8),

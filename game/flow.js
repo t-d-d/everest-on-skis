@@ -1,0 +1,217 @@
+// From one screen to the next: setting off, falling, the night, the rope, the map, the pause, the end.
+import { MOUNTAIN, DAY } from './day.js';
+import { along, T, hudAlt } from './core.js';
+import { G, tilt, drone } from './state.js';
+import { guard, look } from './input.js';
+import { PLACES, MORNING, START, place } from './places.js';
+import { tiltAsk } from './phone.js';
+import { snd, radio, arrive } from './voice.js';
+import { fade, hud, note } from './hud.js';
+import { trackBack, TR } from './track.js';
+import { snap, shotAt, camera } from './cameras.js';
+import { sunStep } from './light.js';
+import { settle } from './tiles.js';
+import { shotStart, shot, shotEnd } from './shots.js';
+import { $ } from './dom.js';
+import { mapHome, VIEW } from './overview.js';
+import { mine } from './maplines.js';
+import { V3 } from './render.js';
+
+const { top } = MOUNTAIN;
+// on the line, d metres down it, facing the way it goes
+function standAt(d, to) {
+  const a = along(d),
+    b = along(to);
+  G.skier.place(a[0], a[1], Math.atan2(b[0] - a[0], -(b[1] - a[1])));
+}
+// set off from the place called k
+export async function begin(k) {
+  if (G.busy) return;
+  G.busy = true;
+  guard();
+  const p = PLACES.find(q => q.k === k);
+  tiltAsk();
+  homeOff();
+  snd.on ? snd.again() : snd.start();
+  await Promise.all([fade(0), Promise.race([snd.c.resume(), new Promise(r => setTimeout(r, 800))])]);
+  G.morning = k in MORNING;
+  G.maxD = p.d;
+  G.hours = START[k];
+  trackBack({ seg: 0, path: 0 });
+  T.corn?.reset();
+  const first = p === PLACES[0];
+  standAt(p.d + (first ? 0.2 : 0), p.d + 14);
+  G.crew.reset(G.morning, p);
+  G.path = [];
+  G.stats = { t0: 0, max: 0, falls: 0, off: 0, dist: 0, top: G.skier.p.y };
+  G.seen = new Set(PLACES.filter(q => q.d < p.d - 5).map(q => q.k));
+  G.focus = G.skier.p;
+  G.state = 'play';
+  G.bankT = 0;
+  G.top = first ? 1 : 0;
+  G.bank = G.top * DAY.weather.ridge;
+  TR.last = null;
+  look.x = look.y = 0;
+  tilt.zero();
+  G.zoom = 1;
+  snap();
+  drone.plan(0, shotAt(), 0, true);
+  camera(0.016);
+  hud();
+  sunStep(true);
+  settle(60);
+  if (G.shots ?? (!G.manual && !matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    const s = shotStart(p);
+    settle(60);
+    fade(1, 1200);
+    await s;
+    tilt.zero();
+    G.state = 'play';
+    if (!shot.skip) G.fade = 1;
+    else {
+      snap();
+      settle(20);
+    }
+    shotEnd();
+    hud();
+  }
+  G.busy = false;
+  G.keysT = 16;
+  radio.reset();
+  radio.on = G.talk;
+  await fade(1, 1400);
+  G.seen.add(k);
+  if (G.state === 'play') arrive({ ...p, n: p.asStart ?? p.n });
+}
+export function recover() {
+  if (G.state !== 'play' || G.home) return;
+  G.stats.falls += G.skier.lost ? 1 : 0;
+  trackBack(G.skier.recover());
+  snap();
+}
+export async function lost() {
+  if (G.busy) return;
+  G.busy = true;
+  radio.stop();
+  const w = G.skier.rag ? '' : G.skier.lost;
+  await new Promise(r => setTimeout(r, 650));
+  await fade(0, 500);
+  if (w) {
+    $('card').textContent = w + '. Back to your last safe stop.';
+    $('card').classList.add('on');
+  }
+  G.stats.falls++;
+  trackBack(G.skier.recover());
+  snap();
+  await new Promise(r => setTimeout(r, w ? 1500 : 500));
+  $('card').classList.remove('on');
+  await fade(1, 700);
+  G.busy = false;
+}
+// darkness catches him at this place, and he goes on in the morning
+export async function night(p) {
+  G.busy = true;
+  radio.stop();
+  await fade(0, 1600);
+  $('card').textContent = p.night.text;
+  $('card').classList.add('on');
+  G.morning = true;
+  G.hours = MORNING[p.k];
+  G.crew.reset(true, p);
+  standAt(p.d + 25, p.d + 45);
+  G.bank = 0;
+  G.bankT = 0;
+  TR.last = null;
+  snap();
+  camera(0.016);
+  sunStep(true);
+  settle(60);
+  await new Promise(r => setTimeout(r, 4200));
+  $('card').classList.remove('on');
+  await fade(1, 2200);
+  G.busy = false;
+  arrive({ ...p, n: p.night.n });
+}
+// rock that cannot be skied: skis off, down the rope, and on from the foot of it
+export async function abseil(q) {
+  G.busy = true;
+  radio.stop();
+  radio.say(['p_' + q.k], true);
+  await fade(0, 900);
+  $('card').textContent = q.rope.text;
+  $('card').classList.add('on');
+  const p = place(q.rope.to);
+  G.maxD = p.d;
+  G.hours = DAY.times[p.k];
+  standAt(p.d + 4, p.d + 18);
+  TR.last = null;
+  snap();
+  camera(0.016);
+  sunStep(true);
+  settle(60);
+  await new Promise(r => setTimeout(r, 4600));
+  $('card').classList.remove('on');
+  await fade(1, 1600);
+  G.busy = false;
+  G.seen.add(p.k);
+  arrive(p);
+}
+// the last metres: once he reaches the crowd he pulls up by himself, they applaud, and then come the figures
+export function homeOff() {
+  if (G.home) {
+    G.cam = G.camWas;
+    G.home = 0;
+  }
+  G.arr = 0;
+}
+export function finish() {
+  mapHome();
+  G.state = 'done';
+  mine();
+  const s = G.stats,
+    m = Math.floor(s.t0 / 60),
+    f = (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`;
+  $('stats').innerHTML =
+    f('Descent', Math.round(hudAlt(s.top) - hudAlt(G.skier.p.y)).toLocaleString('en-GB') + ' m') +
+    f('Skied', (s.dist / 1000).toFixed(1) + ' km') +
+    f('Time on skis', m + ' min ' + Math.round(s.t0 % 60) + ' s') +
+    f('Top speed', Math.round(s.max * 3.6) + ' km/h') +
+    f('Rescues', s.falls) +
+    f('Furthest from his line', Math.round(s.off) + ' m');
+  hud();
+}
+export function map(on) {
+  if (on) {
+    mine();
+    mapHome();
+    G.state = 'map';
+    look.x = look.y = 0;
+  } else {
+    G.state = 'play';
+    G.zoom = 1;
+    look.x = look.y = 0;
+    tilt.zero();
+    snap();
+  }
+  hud();
+}
+export function pause(on) {
+  radio.stop();
+  tilt.zero();
+  G.state = on ? 'pause' : 'play';
+  on ? snd.pause(true) : snd.on && snd.again();
+  hud();
+} // going on makes a new way out for the sound, so a pause cures any silence
+export function menu() {
+  radio.stop();
+  G.state = 'menu';
+  G.zoom = 1;
+  G.hours = VIEW.hours;
+  G.bank = 0;
+  G.focus = new V3(top.x, top.alt + 1, top.z);
+  snd.pause(false);
+  look.x = look.y = 0;
+  note();
+  hud();
+  sunStep(true);
+}

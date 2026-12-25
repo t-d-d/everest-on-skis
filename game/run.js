@@ -1,0 +1,142 @@
+// One step of a run: the skier, his crew, the clock, the places he comes to, and the last metres.
+import { END, clockFor, PLACES, ROPE, place } from './places.js';
+import { G } from './state.js';
+import { radio, snd, arrive } from './voice.js';
+import { snap, camSign } from './cameras.js';
+import { look, readInput, inp } from './input.js';
+import { fade, toast, note } from './hud.js';
+import { homeOff, finish, lost, abseil, night } from './flow.js';
+import { sprayStep } from './snowfall.js';
+import { trackAdd } from './track.js';
+import { progress, T, hudAlt } from './core.js';
+import { $ } from './dom.js';
+
+function homeStep(dt) {
+  const b = END,
+    s = G.skier,
+    near = Math.hypot(s.p.x - b.x, s.p.z - b.z) < 110;
+  if (!near && !G.home) {
+    G.arr = 0;
+    return;
+  }
+  if (!G.arr && !G.home) radio.say(['p_' + b.k], true);
+  G.arr = (G.arr || 0) + dt;
+  if (s.fall || s.lost) return;
+  if (!G.home) {
+    const a = (b.tx - s.p.x) * b.ux + (b.tz - s.p.z) * b.uz,
+      d = Math.hypot(b.tx - s.p.x, b.tz - s.p.z);
+    if (d < 1.5 + (s.speed * s.speed) / 20 || (a < 0 && d < 30) || (s.held && d < 26 && G.arr > 2) || G.arr > 60) {
+      G.home = 0.001;
+      G.camWas = G.cam;
+      if (!G.cam) snap();
+      G.cam = 2;
+      G.homeA = Math.atan2(b.ux, -b.uz) + 2.75;
+      look.x = look.y = 0;
+      camSign(G.camWas);
+    }
+    return;
+  }
+  G.home += dt;
+  if (G.home > 9 && !G.busy) {
+    G.busy = true;
+    fade(0, 900).then(() => {
+      homeOff();
+      finish();
+      G.busy = false;
+      fade(1, 900);
+    });
+  }
+}
+const noises = () => {
+  for (const [k, f] of G.skier.fx) snd.hit(k, f);
+  G.skier.fx.length = 0;
+};
+export const pace = dt => {
+  if (G.skier.slow > 0) {
+    G.skier.slow -= dt;
+    return dt * 0.28;
+  }
+  return dt;
+}; // slow motion as the first bone goes
+let hT = 0;
+export function game(dt) {
+  readInput();
+  const n = Math.max(1, Math.ceil(dt / 0.0112));
+  if (G.busy && G.skier.lost) {
+    if (G.skier.rag) {
+      for (let i = 0; i < n; i++) G.skier.ragStep(dt / n);
+      sprayStep(dt);
+      noises();
+    }
+    return;
+  }
+  if (G.home) {
+    inp.stop = G.skier.speed > 0.3;
+    inp.steer = inp.back = 0;
+    inp.go = false;
+  }
+  G.skier.rocks.update(G.skier.p);
+  if (!G.busy) for (let i = 0; i < n; i++) G.skier.step(dt / n, inp);
+  trackAdd();
+  sprayStep(dt);
+  const s = G.stats;
+  if (!G.skier.held) {
+    s.t0 += dt;
+    s.dist += G.skier.speed * dt;
+  }
+  if (!G.skier.fall && !G.skier.air) s.max = Math.max(s.max, G.skier.speed);
+  homeStep(dt);
+  if (!G.busy && !G.arr) radio.update(dt, G.skier, G.bank * (1 - (G.top || 0)), G.crew);
+  noises();
+  if (G.skier.said) {
+    toast(G.skier.said);
+    G.skier.said = null;
+  }
+  if (G.skier.lost) return lost();
+  if ((hT -= dt) > 0) return;
+  hT = 0.12;
+  const p = progress(G.skier.p.x, G.skier.p.z),
+    off = T.climb ? Math.min(p.off, progress(G.skier.p.x, G.skier.p.z, T.climb).off) : p.off; // from the nearer of the two known lines
+  if (!G.arr) s.off = Math.max(s.off, p.off);
+  if (p.off < 350) G.maxD = Math.max(G.maxD, p.d);
+  let g = clockFor(G.maxD);
+  G.hours = g > G.hours ? Math.min(g, G.hours + 0.004) : G.hours;
+  let near = PLACES[0];
+  for (const q of PLACES) if (G.maxD >= q.d - 30) near = q;
+  $('alt').textContent = Math.round(hudAlt(G.skier.p.y)).toLocaleString('en-GB');
+  $('spd').textContent = Math.round(G.skier.speed * 3.6);
+  $('spd').style.color = G.skier.fall || G.skier.rattle < 0.35 ? '' : G.skier.rattle < 0.8 ? '#ffc14d' : '#ff6a4d';
+  $('slope').textContent = Math.round(G.skier.slope) + '°';
+  {
+    const a = Math.min(68, G.skier.slope) / 57.3,
+      l = Math.min(26, 23 / Math.tan(Math.max(0.01, a))),
+      h = l * Math.tan(a);
+    $('wedge').firstChild.setAttribute('d', `M2 ${(24.5 - h).toFixed(1)}V24.5H${(2 + l).toFixed(1)}Z`);
+  }
+  /* a small picture of how steep it is */ document.body.toggleAttribute('data-still', !!G.skier.held || G.skier.speed < 0.8);
+  $('place').textContent = near.n;
+  const hh = Math.floor(G.hours),
+    mm = Math.floor((G.hours - hh) * 60);
+  $('now').textContent = `${near.n}, ${$('alt').textContent} m, ${hh}:${String(mm).padStart(2, '0')}`;
+  if (ROPE && !G.busy && !G.skier.fall && !G.skier.lost && Math.hypot(ROPE.x - G.skier.p.x, ROPE.z - G.skier.p.z) < 260) {
+    const a = progress(G.skier.p.x, G.skier.p.z),
+      f = place(ROPE.rope.to);
+    if (a.d > ROPE.d - 12 && a.d < f.d - 15 && a.off < 70) {
+      G.seen.add(ROPE.k);
+      return abseil(ROPE);
+    }
+  } // anywhere on the bare rock, however he came to it
+  for (const q of PLACES)
+    if (!G.seen.has(q.k) && Math.hypot(q.x - G.skier.p.x, q.z - G.skier.p.z) < (q.minor ? 70 : 110) && !q.rope) {
+      G.seen.add(q.k);
+      if (q.night && !G.morning) return night(q);
+      if (q !== END) arrive(q);
+      if (q.rumble) snd.rumble();
+    }
+  if (G.show && off > 190 && !G.offSaid) {
+    G.offSaid = true;
+    note('You are off the known lines', 'Stop with Space and press M for the map, or F to send the drone.');
+  }
+  if (off < 90) G.offSaid = false;
+  $('line').textContent = !G.show || G.arr ? '' : off < 60 ? '' : Math.round(off / 10) * 10 + ' m from a known line';
+}

@@ -33,7 +33,7 @@ export function snowMap(G, M) {
 // Breakable crust: a thin hard skin on soft snow. It is a second map, how likely it is from 0 to 255, for squares of size metres, because soft snow lies under it all the same. map is what snowMap gave.
 // The wind packs a skin on the side it blows at, around the edges of the scoured ground, and lower down the sun and the night's frost do it. It is only ever read together with the soft snow (crustOf): none where there is no soft snow to cover, and none where it lies deep and sheltered
 export function crustMap(G, M, map, size = 32) {
-  const { n, res, x0, h, rock, line } = G,
+  const { n, res, h, rock, line } = G,
     { wind: W, from, glaze, crust: S, set = SETTINGS } = M,
     C = set.crust,
     q = Math.round(size / res),
@@ -264,7 +264,8 @@ function iceOn({ n, res, x0, h, vn, rock, broken, seen, line, fine }, { wind: W,
         old = ss(glaze[0], glaze[1], y),
         sn = seen(x, z);
       let v = along(S.heights, y) + S.seen * sn - 0.55 * soft[k] * (1 - sn);
-      if (old > 0) v += old * (lim((y - near[k]) * R.bulge, -0.3, 0.3) + ((gx * W[0] + gz * W[1]) / q) * R.wind + R.steep * ss(0.45, 0.9, st));
+      if (old > 0)
+        v += old * (lim((y - near[k]) * R.bulge, -0.3, 0.3) + ((gx * W[0] + gz * W[1]) / q) * R.wind + R.steep * ss(0.45, 0.9, st));
       if (old < 1 && sun)
         v += (1 - old) * (sun(i, j) * (line ? 0.85 + 0.15 * ss(S.line.near * 0.5, S.line.near * 2, line(k)) : 1) - 0.88) * R.sun; // less right by the way down
       if (v <= 0) continue;

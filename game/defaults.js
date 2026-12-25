@@ -50,7 +50,7 @@ export const defaults = ({ top, thaw }) => {
 
     climb: null, // the usual climbing route, if there is one: { line: its name in routes.json, places: the descent whose places lie along it }
     camps: [], // game/camps.js
-    people: { walking: [], standing: [], trail: null }, // game/people.js
+    people: { who: [], trail: null }, // game/people.js
     download: 6e6, // about how many bytes are fetched, for the loading bar
   };
 };

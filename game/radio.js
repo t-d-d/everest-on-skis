@@ -1,7 +1,7 @@
 // The crew on the radio: works out what a spotter with a drone would tell the skier, and says it.
 // "Skier's left/right" always means facing down the hill. On flat ground calls use the clock, 12 = ski tips.
 import { T, along, progress, height, out, rockAt, normal, softAt, slickAt, crustAt } from './core.js';
-import { wrap } from './skier.js';
+import { wrap } from './math.js';
 export class Radio {
   constructor(snd, show) {
     this.snd = snd;
@@ -246,9 +246,12 @@ export class Radio {
         return this.say(['ppl']);
       }
     }
-    if (s.held && s.p.y > 8300 && t > 9 && !this.cool.dawa && crew?.list[0].on && !this.busy) {
-      this.cool.dawa = 1e9;
-      return this.say(['dawa']);
+    if (s.held && t > 9 && !this.cool.someone && !this.busy) {
+      const who = crew?.list.find(p => p.on && p.said && s.p.y > p.said.above);
+      if (who) {
+        this.cool.someone = 1e9;
+        return this.say([who.said.clip]);
+      }
     }
     if (s.speed > 5 && s.slick < 0.2 && !this.busy && this.ready('ice')) {
       let n = 0;

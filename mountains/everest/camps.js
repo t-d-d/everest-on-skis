@@ -73,13 +73,27 @@ export const camps = [
 
 export const people = {
   trail: ['col', -20], // boot prints in the snow from the summit to the tents
-  walking: [
+  who: [
     // afternoon: the summit has emptied. Dawa follows the skier down on foot; two stragglers are on their way to the tents; a pair head for Camp 3
-    { suit: 'dawa', when: 'day', from: ['summit', 0], pace: 0.55, to: ['col', -25], follows: ['col', 400], said: { clip: 'dawa', above: 8300 } },
+    {
+      suit: 'gold',
+      when: 'day',
+      from: ['summit', 0],
+      pace: 0.55,
+      to: ['col', -25],
+      follows: ['col', 400],
+      said: { clip: 'dawa', above: 8300 },
+    },
     { suit: 'dark', when: 'day', from: ['balcony', 330], pace: 0.42, to: ['col', -18], inTrail: true },
     { suit: 'orange', when: 'day', from: ['balcony', 372], pace: 0.42, to: ['col', -14], inTrail: true },
     { suit: 'red', when: 'day', from: ['col', 420], pace: 0.5 },
     { suit: 'blue', when: 'day', from: ['col', 455], pace: 0.5 },
+    { at: 'col', suit: 'red', when: 'day', x: -7, z: 2, face: 2.2 },
+    { at: 'col', suit: 'red', when: 'day', x: -9, z: -3, face: 1.2 },
+    { at: 'col', suit: 'orange', when: 'day', x: -2, z: 5, face: -0.6, pack: true },
+    { at: 'col', suit: 'red', when: 'day', x: 2, z: -2, face: 3 },
+    { at: 'col', suit: 'dark', when: 'day', x: -1, z: -6, face: 2.4, job: 'work' },
+    { at: 'col', suit: 'red', when: 'day', x: 7, z: 2, face: -2 },
     // morning: loads went up through the icefall in the dark, so those teams are now arriving at Camp 1 and in the Cwm; others are on the way down
     { suit: 'orange', when: 'morning', from: ['camp2', 210], pace: 0.8 },
     { suit: 'red', when: 'morning', from: ['camp1', -330], pace: -0.6, to: ['camp2', -40] },
@@ -90,14 +104,6 @@ export const people = {
     { suit: 'orange', when: 'morning', from: ['camp1', 640], pace: 0.5 },
     { suit: 'blue', when: 'morning', from: ['camp1', 668], pace: 0.5 },
     { suit: 'yellow', when: 'morning', from: ['bc', -420], pace: 0.7 },
-  ],
-  standing: [
-    { at: 'col', suit: 'red', when: 'day', x: -7, z: 2, face: 2.2 },
-    { at: 'col', suit: 'red', when: 'day', x: -9, z: -3, face: 1.2 },
-    { at: 'col', suit: 'orange', when: 'day', x: -2, z: 5, face: -0.6, pack: true },
-    { at: 'col', suit: 'red', when: 'day', x: 2, z: -2, face: 3 },
-    { at: 'col', suit: 'dark', when: 'day', x: -1, z: -6, face: 2.4, job: 'work' },
-    { at: 'col', suit: 'red', when: 'day', x: 7, z: 2, face: -2 },
     { at: 'camp2', suit: 'orange', x: 15, z: -14, face: 2.6 },
     { at: 'camp2', suit: 'red', x: 18, z: -17, face: -1.2, sit: true },
     { at: 'camp2', suit: 'blue', x: 11, z: -18, face: 1.4 },

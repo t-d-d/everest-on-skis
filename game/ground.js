@@ -1,5 +1,5 @@
 // The one height() that both physics and drawing use, and what follows from it: what holds something up, and which way the ground faces.
-import { T, NEAR, FAR, HALF, FAR_HALF, cubic, bil, inside } from './map.js';
+import { T, NEAR, FAR, HALF, FAR_HALF, cubic, inside } from './map.js';
 import { ss, vn } from './math.js';
 import { ridgeLift, ridgeRock, patchAt, patch } from './measured.js';
 import { smooth, iceShape } from './glacier.js';

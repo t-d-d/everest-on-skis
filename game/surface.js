@@ -58,12 +58,7 @@ export const crustAt = (x, z, y = base(x, z)) => {
 // how rough the surface skis: 1 is ordinary wind-packed snow, 0 would be a groomed run, 2 is a rattling mess
 const B = SET.bumps;
 export const bumpAt = (x, z) =>
-  1 +
-  rockAt(x, z) * B.rock +
-  iceAt(x, z) * B.glacier +
-  (carvedAt(x, z) - 0.4) * B.carved +
-  softAt(x, z) * B.soft +
-  slickAt(x, z) * B.ice;
+  1 + rockAt(x, z) * B.rock + iceAt(x, z) * B.glacier + (carvedAt(x, z) - 0.4) * B.carved + softAt(x, z) * B.soft + slickAt(x, z) * B.ice;
 
 export function snowInit() {
   const { n, res } = NEAR,

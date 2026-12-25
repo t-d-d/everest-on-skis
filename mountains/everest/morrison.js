@@ -108,8 +108,25 @@ export default {
       ],
       say: 'The bottom of the face. Straight over, then let them run.',
     },
-    { k: 'ncamp1', n: 'Camp 1', alt: 6088, x: -447, z: -1882, say: '', stop: [-480, -1890] },
+    {
+      k: 'ncamp1',
+      n: 'Camp 1',
+      alt: 6088,
+      x: -447,
+      z: -1882,
+      say: '',
+      stop: [-480, -1890],
+      tents: [
+        [-9, -9, 0xe8a21c, 0.4],
+        [-13, 10, 0xe06a1e, 1.3],
+        [-19, -11, 0xe8a21c, 2.2],
+        [-24, 9, 0xd8dee2, 0.1],
+        [-31, -8, 0xe8a21c, 1.8],
+      ],
+    },
   ],
+  people: false, // nobody is on the climbing route: it is on the other side
+  crowd: 'small', // only the film crew and the climbers at the end
   // Set off just before 14:00, and at Camp 1 four hours and five minutes later: those two were reported. The times between are shared out by height, with an hour or so for the rope
   times: {
     summit: 13.92,

@@ -1,10 +1,10 @@
 // The overhanging snow along the summit ridge, as something to stand on. The ground is a height map, which has one height for each place, so it cannot hang over anything:
 // this says where the drawn snow is, out to its edge. Too far out it cracks, breaks off and goes down the east face, with him on it.
 import * as THREE from 'three';
-import { T, height, vn } from './core.js';
+import { height, vn } from './core.js';
+import { clamp } from './math.js';
 const V3 = THREE.Vector3,
   rnd = (a, b) => a + Math.random() * (b - a),
-  clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
   REACH = 9,
   CELL = 4,
   N = 220;

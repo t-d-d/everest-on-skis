@@ -100,6 +100,8 @@ export default {
         [700, -72, 0.1, 34],
         [1350, 14, 0.22, 22],
       ],
+      asStart: 'Camp 2, morning',
+      night: { n: 'Camp 2, next morning', text: 'Dark falls at Camp 2. The Icefall is only safe in the cold of the morning, so you wait.' }, // coming down in the afternoon he stops here until morning
       say: 'The Western Cwm. Long, gentle and crossed by crevasses. Keep your speed and read the shadows.',
       grade: 'green',
       shot: { turn: 120, far: 1100, up: 22, look: [1953, 8300, 1400] },
@@ -111,6 +113,7 @@ export default {
       x: -2835,
       z: 989,
       fly: [[0, 8, 0.34, 32]],
+      rumble: true, // ice falling somewhere as he comes to it
       say: 'Top of the Khumbu Icefall. Start down the right side, under the West Shoulder, then work across left to the rock below Nuptse.',
       grade: 'black',
       shot: { turn: 160, far: 900, up: 24, look: [-3700, 5600, -200] },
@@ -136,7 +139,16 @@ export default {
   // clock times on the way down, as reported: on top at 15:17, below Camp 4 by 17:20, dark at Camp 2, off again at 7, Base Camp at 8:45
   times: { summit: 15.3, step: 15.45, ssummit: 15.7, balcony: 16.35, col: 17.33, schrund: 17.75, camp2: 18.05 },
   morning: { camp2: 7, camp1: 7.6, buttress: 8.1, bc: 8.75 },
-  weather: { ridge: 0.9, band: 0.35, between: ['col', 'schrund'], passing: 0.72, morning: 0.28, sea: [6350, 5350] }, // cloud, 0 to 1: just below the summit ridge, between two places, drifting through, and the next morning; then the top of the cloud in the valleys, afternoon and morning
+  weather: {
+    ridge: 0.9,
+    top: 7930,
+    until: [330, 640],
+    band: 0.35,
+    between: ['col', 'schrund'],
+    passing: 0.72,
+    morning: 0.28,
+    sea: [6350, 5350],
+  }, // cloud, 0 to 1: just below the summit ridge (up to the height top, and gone by so many metres down the line), between two places, drifting through, and the next morning; then the top of the cloud in the valleys, afternoon and morning
   snow: {
     when: [
       [5250, 8.75],

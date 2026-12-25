@@ -1,10 +1,12 @@
 // Everyone else on the mountain. Who is where depends on the time of day, and they walk at a real climber's pace.
 import * as THREE from 'three';
 import { T, along, progress, height, base } from './core.js';
+import { MOUNTAIN, DESCENTS, DAY } from './day.js';
+import { tents } from './camps.js';
+import { clamp } from './math.js';
 const V3 = THREE.Vector3,
   UP = new V3(0, 1, 0),
-  M4 = THREE.Matrix4,
-  clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  M4 = THREE.Matrix4;
 // join simple shapes into one mesh with colours baked in: [geometry, colour, position, scale, rotation], bone by bone, so a whole person is drawn in one go
 function merge(bones) {
   const P = [],
@@ -49,7 +51,7 @@ const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 4, 9),
   ball = r => new THREE.SphereGeometry(r, 12, 9),
   rod = (r, l) => new THREE.CylinderGeometry(r, r, l, 5);
 const SUITS = {
-  dawa: [0xe9a50f, 0xa52a14, 0xe9a50f, 0x14161a, 0xc9ccd0],
+  gold: [0xe9a50f, 0xa52a14, 0xe9a50f, 0x14161a, 0xc9ccd0],
   red: [0xc92a1c, 0xc92a1c, 0xc92a1c, 0x16181c, 0x2a2d33],
   orange: [0xe0601a, 0x23262c, 0xe0601a, 0x16181c, 0x3a3f46],
   dark: [0x20242b, 0x16181c, 0x20242b, 0x111317, 0x9a2f22],
@@ -138,9 +140,7 @@ const R = (a, b) => a + Math.random() * (b - a),
     x = clamp(x, 0, 1);
     return x * x * (3 - 2 * x);
   },
-  turn = a => Math.atan2(Math.sin(a), Math.cos(a)),
-  DOWN = new V3(0, -1, 0),
-  ONE = new V3(1, 1, 1);
+  turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 // What people do with themselves. l and r: where the hands go, from the hips, right is +x and forward is -z. w: how far into it he is, u: seconds since he began
 const HANG = [0.255, -0.015, -0.06],
   ACTS = {
@@ -433,115 +433,98 @@ const SHG = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0),
       'uniform float a;varying vec2 u;void main(){float w=mix(.26,.5,smoothstep(.05,.6,u.y))*(1.-.45*smoothstep(.8,.86,u.y));float s=smoothstep(w,w*.55,abs(u.x-.5))*smoothstep(0.,.05,u.y)*smoothstep(1.,.93,u.y);gl_FragColor=vec4(.10,.20,.40,s*a);}',
   });
 
-export const tents = []; // [x, z, radius]
+// Everyone on the mountain. Who they are and where is in the mountain's file (people.who), in terms of its places:
+//   walking the climbing route: suit, when ('day', 'morning' or left out for both), from: [place, metres past it], pace: m/s, up the hill if below 0, to: [place, metres past it]; inTrail: keeps to the trodden path;
+//     follows: [place, metres]: walks down after the skier, if he starts no further down than that; said: { clip, above }: what the radio says about him, above that height
+//   standing at a camp: suit, when, at: place, x, z: metres from its middle, face, and pack, sit or job
+const WHEN = { day: false, morning: true };
 export class People {
-  constructor(scene, places, ends) {
+  constructor(scene) {
+    const { climb, people } = MOUNTAIN;
     this.scene = scene;
-    this.ends = ends;
-    this.P = Object.fromEntries(places.map(p => [p.k, p]));
-    this.L = T.routes[1];
+    this.L = T.climb;
+    const along = climb ? DESCENTS.find(d => d.k === climb.places).places : [];
+    this.P = Object.fromEntries(along.map(p => [p.k, p]));
+    this.trail = people.trail && this.L ? this.at(people.trail) : 0; // how far down there is a trodden trail
     this.list = [];
     this.claps = [];
-    this.make();
-  }
-  make() {
-    const { P, L } = this,
-      at = k => progress(P[k].x, P[k].z, L).d,
-      D = { col: at('col'), c2: at('camp2'), c1: at('camp1'), bal: at('balcony'), bc: at('bc') };
-    this.D = D;
-    const walk = (suit, am, d, v, o) =>
-        this.list.push(new Person(this.scene, suit, { am, d0: d, v, axe: true, off: (Math.random() - 0.5) * 0.8, ...o })),
-      stand = (suit, am, k, dx, dz, face, o) =>
-        this.list.push(
-          new Person(this.scene, suit, {
-            am,
-            x: (P[k] || k).tx + dx - (k === 'col' ? 18 : k === 'camp1' ? 20 : 0),
-            z: (P[k] || k).tz + dz - (k === 'col' ? 7 : k === 'camp1' ? 10 : 0),
-            face,
-            v: 0,
-            ...o,
-          }),
-        );
-    // afternoon: the summit has emptied. Dawa follows the skier down on foot; two stragglers are on their way to the tents; a pair head for Camp 3
-    walk('dawa', false, 0, 0.55, { dawa: true, end: D.col - 25, off: 0 });
-    walk('dark', false, D.bal + 330, 0.42, { end: D.col - 18, off: 0 });
-    walk('orange', false, D.bal + 372, 0.42, { end: D.col - 14, off: 0 });
-    walk('red', false, D.col + 420, 0.5);
-    walk('blue', false, D.col + 455, 0.5);
-    for (const [s, x, z, f] of [
-      ['red', 11, 9, 2.2],
-      ['red', 9, 4, 1.2],
-      ['orange', 16, 12, -0.6],
-      ['red', 20, 5, 3],
-      ['dark', 17, 1, 2.4],
-      ['red', 25, 9, -2],
-    ])
-      stand(s, false, 'col', x, z, f, { pack: s === 'orange', job: s === 'dark' ? 'work' : '' });
-    // morning: loads went up through the icefall in the dark, so those teams are now arriving at Camp 1 and in the Cwm; others are on the way down
-    walk('orange', true, D.c2 + 210, 0.8);
-    walk('red', true, D.c1 - 330, -0.6);
-    walk('yellow', true, D.c1 - 345, -0.6);
-    walk('blue', true, D.c1 - 372, -0.6);
-    walk('dark', true, D.c1 + 130, -0.45);
-    walk('red', true, D.c1 + 152, -0.45);
-    walk('orange', true, D.c1 + 640, 0.5);
-    walk('blue', true, D.c1 + 668, 0.5);
-    walk('yellow', true, D.bc - 420, 0.7);
-    for (const [s, x, z, f] of [
-      ['orange', 15, -14, 2.6],
-      ['red', 18, -17, -1.2],
-      ['blue', 11, -18, 1.4],
-      ['dark', 22, -9, 0.4],
-    ])
-      stand(s, null, 'camp2', x, z, f, { pack: false, sit: s === 'red', job: s === 'dark' ? 'work' : '' });
-    for (const [s, x, z, f] of [
-      ['yellow', 17, 9, 2],
-      ['red', 21, 14, -1],
-    ])
-      stand(s, true, 'camp1', x, z, f, { pack: false, job: s === 'red' ? 'work' : '' });
-    // the welcome at Base Camp: people line both sides of the last few metres, and a few wait behind the spot where he stops. [metres past that spot, metres to the right]
-    for (const end of this.ends)
-      [
-        ['red', -23, -3.6],
-        ['dark', -20, 3.7],
-        ['blue', -16, 3.1],
-        ['yellow', -14, -3.6],
-        ['orange', -10, -2.9],
-        ['red', -9.5, 3.3],
-        ['dark', -6, -3.2],
-        ['blue', -5, 2.8],
-        ['orange', -3.4, 3.7],
-        ['yellow', -1.5, -2.9],
-        ['red', 0.4, 3.0],
-        ['blue', 3.4, -2.9],
-        ['dark', 4.6, -1.2],
-        ['orange', 4.9, 0.8],
-        ['red', 3.6, 2.5],
-      ].forEach(([s, a, b], i) => {
-        if (end !== P.bc && i % 2) return;
-        /* only the film crew and the climbers up there */ const u = end.ux,
-          w = end.uz,
-          X = u * a - w * b,
-          Z = w * a + u * b,
-          t = a - 9;
-        stand(s, null, end, X, Z, Math.atan2(u * t - X, -(w * t - Z)), {
-          pack: false,
-          crowd: true,
-          end,
-          north: end !== P.bc,
-          sit: i === 3 || i === 8,
-        });
-      });
+    if (this.L) people.who.forEach(q => (q.at ? this.stand(q) : this.walk(q)));
+    for (const d of DESCENTS) this.welcome(d);
     for (const p of this.list)
       if (!p.v)
         p.pal = this.list
           .filter(q => q !== p && !q.v && q.am === p.am && Math.hypot(q.x - p.x, q.z - p.z) < 7)
           .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
   }
-  reset(am, d, south = this.south ?? true) {
-    this.south = south; // d: how far down the climbing route the skier starts; south: whether anyone is on that side of the mountain that day
+  // how far down the climbing route a place is
+  at([k, more]) {
+    return progress(this.P[k].x, this.P[k].z, this.L).d + more;
+  }
+  add(suit, o) {
+    this.list.push(new Person(this.scene, suit, o));
+  }
+  walk({ suit, when, from, pace, to, inTrail, follows, said }) {
+    const wide = (Math.random() - 0.5) * 0.8;
+    this.add(suit, {
+      am: WHEN[when] ?? null,
+      d0: this.at(from),
+      v: pace,
+      axe: true,
+      off: inTrail || follows ? 0 : wide,
+      end: to ? this.at(to) : pace > 0 ? this.L.len - 60 : 40,
+      follows: follows && this.at(follows),
+      said,
+    });
+  }
+  stand({ suit, when, at, x, z, face, pack, sit, job }) {
+    const { tx, tz } = this.P[at];
+    this.add(suit, { am: WHEN[when] ?? null, x: tx + x, z: tz + z, face, v: 0, pack: !!pack, sit, job });
+  }
+  // the welcome at the end of a descent: people line both sides of the last few metres, and a few wait behind the spot where he stops. [metres past that spot, metres to the right]
+  welcome(day) {
+    const end = day.places.at(-1);
+    [
+      ['red', -23, -3.6],
+      ['dark', -20, 3.7],
+      ['blue', -16, 3.1],
+      ['yellow', -14, -3.6],
+      ['orange', -10, -2.9],
+      ['red', -9.5, 3.3],
+      ['dark', -6, -3.2],
+      ['blue', -5, 2.8],
+      ['orange', -3.4, 3.7],
+      ['yellow', -1.5, -2.9],
+      ['red', 0.4, 3.0],
+      ['blue', 3.4, -2.9],
+      ['dark', 4.6, -1.2],
+      ['orange', 4.9, 0.8],
+      ['red', 3.6, 2.5],
+    ].forEach(([s, a, b], i) => {
+      if (day.crowd === 'small' && i % 2) return;
+      const u = end.ux,
+        w = end.uz,
+        X = u * a - w * b,
+        Z = w * a + u * b,
+        t = a - 9;
+      this.add(s, {
+        am: null,
+        x: end.tx + X,
+        z: end.tz + Z,
+        face: Math.atan2(u * t - X, -(w * t - Z)),
+        v: 0,
+        pack: false,
+        crowd: true,
+        end,
+        sit: i === 3 || i === 8,
+      });
+    });
+  }
+  // everyone back to where they belong. place: where the skier starts
+  reset(am, place) {
+    const d = this.L ? progress(place.x, place.z, this.L).d : 0,
+      out = DAY.people !== false; // on some days there is nobody on the climbing route
     for (const p of this.list) {
-      p.on = (p.am === null || p.am === am) && !p.north === south;
+      p.on = (p.am === null || p.am === am) && (p.crowd ? p.end === DAY.places.at(-1) : out);
       p.d = p.d0;
       if (!p.v) {
         p.x0 ??= p.x;
@@ -558,20 +541,27 @@ export class People {
       p.y = null;
       p.ft = null;
       p.set('idle', R(1, 6));
-      if (p.dawa) {
+      if (p.follows) {
         p.d = d < 12 ? 0 : Math.max(0, d - 70 - d * 0.12);
         p.wait = d < 12 ? 14 : 0;
-        p.on = p.on && d < this.D.col + 400;
+        p.on = p.on && d < p.follows;
       } // he is on foot, so the further down you start the further back he is
       else if (p.v && Math.abs(p.d - d) < 25) p.d += p.v > 0 ? 45 : -45;
       if (!p.on) p.g.visible = p.sh.visible = false;
     }
   }
-  // from the summit to the South Col everyone treads in the same path, as in the film. How far that is to the right of the climbing line at a point d along it, and how high its floor lies above the ground
+  // high up everyone treads in the same path, as in the film. How far that is to the right of the climbing line at a point d along it, and how high its floor lies above the ground
   path(d) {
-    const { L, D } = this,
+    const { L } = this,
       S = 0.5,
       out = (this.pw ||= { o: 0, y: 0 });
+    if (!T.ridge?.tread) {
+      this.way = [
+        [0, 0],
+        [0, 0],
+      ]; // no measured path: he just wanders a little about the line
+      this.wayEnd = 0;
+    }
     if (!this.way) {
       const R = T.ridge.tread,
         W = (this.way = []),
@@ -611,7 +601,7 @@ export class People {
       j = Math.floor(i),
       f = i - j,
       past = sm(clamp((d - this.wayEnd) / 7, 0, 1));
-    out.o = (W[j][0] * (1 - f) + W[j + 1][0] * f) * (1 - past) + Math.sin(d * 0.11) * 0.35 * past * clamp((D.col - 12 - d) / 8, 0, 1);
+    out.o = (W[j][0] * (1 - f) + W[j + 1][0] * f) * (1 - past) + Math.sin(d * 0.11) * 0.35 * past * clamp((this.trail + 8 - d) / 8, 0, 1);
     out.y = (W[j][1] * (1 - f) + W[j + 1][1] * f) * clamp(1 + (this.wayEnd - d) * 2, 0, 1);
     return out;
   }
@@ -629,9 +619,8 @@ export class People {
         slope = 0;
       p.ph += dt;
       if (p.v) {
-        const end = p.end ?? (p.v > 0 ? this.L.len - 60 : this.D.c2 - 40),
-          w = Math.sign(p.v),
-          left = (end - p.d) * w;
+        const w = Math.sign(p.v),
+          left = (p.end - p.d) * w;
         if (active && p.wait > 0) p.wait -= dt;
         if (active && p.stops > 0) p.stops -= dt;
         const st = this.stride(p),
@@ -675,7 +664,7 @@ export class People {
       }
       /* they step out of his way */ if (active && !p.crowd && ds < 1.0 && Math.abs(y - s.p.y) < 2 && s.speed > 4)
         hit = 'You ran into a climber';
-      if (p.v && !p.dawa && ds > 25 && ds < 130) this.near = p;
+      if (p.v && !p.follows && ds > 25 && ds < 130) this.near = p;
       const e = p.seen ? turn(p.face - p.yaw) : 0;
       p.yaw = p.seen ? p.yaw + e * Math.min(1, dt * 3) : p.face;
       p.seen = 1;
@@ -890,10 +879,11 @@ export class People {
     }
   }
 }
-// the trodden trail from the summit to the South Col: a line of boot prints in the snow
-export function bootTrack(scene, to, crew) {
-  const L = T.routes[1],
-    n = Math.floor(to / 0.42),
+// the trodden trail down from the summit: a line of boot prints in the snow
+export function bootTrack(scene, crew) {
+  if (!crew.trail) return null;
+  const L = T.climb,
+    n = Math.floor(crew.trail / 0.42),
     g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     mat = new THREE.ShaderMaterial({
       transparent: true,

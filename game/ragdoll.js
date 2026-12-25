@@ -1,10 +1,10 @@
 // A bad fall: a jointed body thrown down the real terrain, bones that snap, and skis and poles that come off.
 import * as THREE from 'three';
 import { height, normal, floor, floorNormal, rockAt, softAt, slickAt, routeDist, out } from './core.js';
+import { clamp } from './math.js';
 const V3 = THREE.Vector3,
   Q4 = THREE.Quaternion,
   UP = new V3(0, 1, 0),
-  clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
   rnd = (a, b) => a + Math.random() * (b - a),
   G = 9.81;
 

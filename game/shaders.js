@@ -28,7 +28,8 @@ function rockLayer({ colour, above, from, to, much, patchy, on }) {
     ].filter(Boolean),
     paint = `rc=mix(rc,${c},${share.join('*') || '1.'});`;
   if (on === 'ridge') return `if(vR.x>.01) ${paint}`;
-  if (on === 'first patch') return `{ vec2 a=abs((vW.xz-uP[0].xy)/uP[0].zw-.5); float o=max(own,1.-smoothstep(.55,1.,max(a.x,a.y))); ${paint} }`; // and a little way round it
+  if (on === 'first patch')
+    return `{ vec2 a=abs((vW.xz-uP[0].xy)/uP[0].zw-.5); float o=max(own,1.-smoothstep(.55,1.,max(a.x,a.y))); ${paint} }`; // and a little way round it
   return paint;
 }
 const ROCK = `rc=${vec(MOUNTAIN.rock.base)};\n  ` + MOUNTAIN.rock.layers.map(rockLayer).join('\n  ');

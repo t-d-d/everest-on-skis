@@ -48,7 +48,8 @@ async function measure([pics, engine]) {
   scene.traverse(o => {
     if (!o.geometry) return;
     const p = o.geometry.attributes.position; if (!p || p.usage === 35048) return;
-    let h = hash([...p.array.subarray(0, 6000), p.count, ...o.matrixWorld.elements]); if (o.instanceMatrix) h += '.' + hash(o.instanceMatrix.array);
+    // loose snow starts at random places, so it is only counted
+    let h = o.isPoints ? 'n' + p.count : hash([...p.array.subarray(0, 6000), p.count, ...o.matrixWorld.elements]); if (o.instanceMatrix) h += '.' + hash(o.instanceMatrix.array);
     const k = o.type + ' ' + (o.name || '-'); (things[k] ??= []).push(h);
   });
   for (const k in things) out['things: ' + k] = things[k].length + ' ' + hash(things[k].sort().join('').split('').map(c => c.charCodeAt(0)));

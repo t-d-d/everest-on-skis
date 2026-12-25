@@ -154,6 +154,7 @@ export function ridgeInit(scene, terr) {
       q.on,
     ).cut(Math.max(q.step, q.down), 160, 160, q.side < 0 ? 'east' : q.step < 0.5 ? 'wall' : 'face', scene, mat);
   }
+  if (!R) return step;
   {
     // cornices. The fine grain of the snow is laid on from above, which draws it out into stripes on anything upright, so here it is laid on aslant
     const slant = 'vW.xz+vW.y*vec2(.83,.57)',
@@ -207,13 +208,13 @@ export function ridgeInit(scene, terr) {
           return q.reduce((s, u) => s + u, 0) / q.length;
         });
       Y = Y.map((v, i) => {
-        const k = 1 - ss(786, 797, L[i][2]);
+        const k = 1 - ss(...R.slant, L[i][2]);
         return v + (Math.max(v, A[i] + 0.15) - v) * k;
       });
-    } // north of the top the edge runs slantwise over the 1 m grid: cover the steps
+    } // above this line (z) the edge runs slantwise over the 1 m grid: cover the steps
     L.forEach((p, i) => {
       let dp = 9;
-      for (const q of R.path.slice(3)) dp = Math.min(dp, Math.hypot(q[0] - p[0], q[1] - p[2]));
+      for (const q of R.path.slice(R.top || 0)) dp = Math.min(dp, Math.hypot(q[0] - p[0], q[1] - p[2]));
       const inn = Math.max(0.12, Math.min(1, (dp - 0.75) / 3)); // it must not lie over the footpath
       const [nx, nz] = dir[i],
         d = i * 0.8,

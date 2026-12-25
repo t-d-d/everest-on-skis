@@ -1,0 +1,257 @@
+// Keys, fingers and mouse. What they do is up to the rest of the game: main.js fills in act.
+import { G, drone } from './state.js';
+import { cv } from './render.js';
+import { $ } from './dom.js';
+import { clamp } from './math.js';
+import { toast } from './hud.js';
+
+export const act = {}; // { setCam, scout, map, pause, recover, skip, again, zoomBy, mapZoom, mapSlide }
+export const K = {};
+export const inp = { steer: 0, go: false, back: 0, stop: false };
+export const look = { x: 0, y: 0, t: 9 }; // how far the player has turned the view, and how long ago
+let drag = null,
+  stick = null;
+export const dragging = () => !!drag;
+addEventListener('keydown', e => {
+  if (e.target.closest?.('input')) return;
+  const k = e.key.toLowerCase();
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
+    if (G.state === 'play' || G.state === 'scout') e.preventDefault();
+  }
+  if (e.repeat) return;
+  K[k] = 1;
+  act.skip();
+  if (G.state === 'play') {
+    if (k === 'c') act.setCam((G.cam + 1) % 3);
+    if (k >= '1' && k <= '3') act.setCam(+k - 1);
+    if (k === 'f') act.scout();
+    if (k === 'm') act.map(true);
+    if (k === 'r') act.again();
+    if (k === 'backspace') act.recover();
+    if (k === 'h') document.body.classList.toggle('clean');
+    if (k === 'escape' || k === 'p') act.pause(true);
+  } else if (G.state === 'map') {
+    if (k === '+' || k === '=') act.zoomBy(-0.55);
+    if (k === '-') act.zoomBy(0.55);
+    if (k === 'm' || k === 'escape') act.map(false);
+  } else if (G.state === 'pause') {
+    if (k === 'escape' || k === 'p') act.pause(false);
+  }
+});
+addEventListener('keyup', e => (K[e.key.toLowerCase()] = 0));
+addEventListener('blur', () => {
+  for (const k in K) K[k] = 0;
+});
+// two fingers on the map: spread to zoom, move together to slide the map
+const pts = new Map(),
+  big = () => G.state === 'map' || G.state === 'done' || G.state === 'menu',
+  two = () => {
+    const [a, b] = [...pts.values()];
+    return [Math.hypot(a.x - b.x, a.y - b.y) || 1, (a.x + b.x) / 2, (a.y + b.y) / 2];
+  };
+let pinch = null;
+for (const n of ['pointerup', 'pointercancel'])
+  addEventListener(n, e => {
+    if (big()) pinchStep();
+    pts.delete(e.pointerId);
+    if (pts.size < 2) pinch = null;
+  });
+cv.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+});
+export const pinchStep = () => {
+  if (!pinch || pts.size !== 2) return;
+  const q = two();
+  if (Math.abs(pinch[0] / q[0] - 1) > 0.004) act.mapZoom(pinch[0] / q[0], q[1], q[2]);
+  else q[0] = pinch[0];
+  act.mapSlide(q[1] - pinch[1], q[2] - pinch[2]);
+  pinch = q;
+}; // once a frame, when both fingers have reported
+addEventListener('pointerup', () => act.skip());
+const press = e => {
+  if (e.pointerType !== 'mouse' && big()) {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size > 1) {
+      drag = null;
+      pinch = pts.size === 2 ? two() : null;
+      try {
+        cv.setPointerCapture(e.pointerId);
+      } catch {}
+      return;
+    }
+  }
+  if (e.pointerType !== 'mouse' && G.state === 'play' && !stick && !drag) {
+    stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, t: e.timeStamp };
+    $('stick').style.cssText = `left:${e.clientX}px;top:${e.clientY}px;display:block`;
+  } else {
+    drag ??= { at: new Map() };
+    if (stick && e.timeStamp - stick.t < 250 && Math.hypot(stick.dx, stick.dy) < 0.3) {
+      drag.at.set(stick.id, [stick.x + stick.dx * 55, stick.y + stick.dy * 55]);
+      noStick();
+    }
+    /* two fingers together look around; one that joins later looks while the first still steers */ drag.at.set(e.pointerId, [
+      e.clientX,
+      e.clientY,
+    ]);
+    drag.t ??= e.timeStamp;
+    drag.most = Math.max(drag.most || 0, drag.at.size);
+  }
+  try {
+    cv.setPointerCapture(e.pointerId);
+  } catch {}
+};
+cv.addEventListener('pointerdown', press);
+// the buttons are where a thumb may come down to steer. A tap there presses the button; a drag from there skis
+{
+  let on = null,
+    slid = false;
+  $('btns').addEventListener('pointerdown', e => {
+    slid = false;
+    on = e.pointerType === 'mouse' || G.state !== 'play' ? null : { id: e.pointerId, x: e.clientX, y: e.clientY };
+  });
+  $('btns').addEventListener('pointermove', e => {
+    if (on?.id !== e.pointerId || Math.hypot(e.clientX - on.x, e.clientY - on.y) < 12) return;
+    slid = true;
+    press({ pointerType: e.pointerType, pointerId: e.pointerId, clientX: on.x, clientY: on.y, timeStamp: e.timeStamp });
+    on = null;
+  });
+  for (const n of ['pointerup', 'pointercancel']) $('btns').addEventListener(n, () => (on = null));
+  $('btns').addEventListener(
+    'click',
+    e => {
+      if (slid) {
+        e.stopPropagation();
+        e.preventDefault();
+        slid = false;
+      }
+    },
+    true,
+  );
+}
+
+cv.addEventListener('pointermove', e => {
+  if (stick?.id === e.pointerId) {
+    stick.dx = clamp((e.clientX - stick.x) / 55, -1, 1);
+    stick.dy = clamp((e.clientY - stick.y) / 55, -1, 1);
+    $('nub').style.transform = `translate(${stick.dx * 34}px,${stick.dy * 34}px)`;
+  } else if (drag?.at.has(e.pointerId)) {
+    const a = drag.at.get(e.pointerId),
+      k = 1 / drag.at.size,
+      dx = (e.clientX - a[0]) * k,
+      dy = (e.clientY - a[1]) * k,
+      fly = G.cam === 2 && G.state === 'play' && !G.home,
+      gap = () => {
+        const [p, q] = [...drag.at.values()];
+        return Math.hypot(p[0] - q[0], p[1] - q[1]) + 20;
+      },
+      was = drag.at.size === 2 ? gap() : 0;
+    a[0] = e.clientX;
+    a[1] = e.clientY;
+    drag.way = (drag.way || 0) + Math.hypot(dx, dy);
+    if (fly) {
+      drone.turn(dx * 0.006, dy * 0.0035);
+      if (was) drone.zoom(was / gap());
+    } else {
+      look.x += dx * 0.0045;
+      look.y = clamp(look.y + dy * 0.0035, -1.1, 1.1);
+      look.t = 0;
+    }
+  }
+});
+const noStick = () => {
+    stick = null;
+    $('stick').style.display = 'none';
+    $('nub').style.transform = '';
+  },
+  up = e => {
+    if (stick?.id === e.pointerId) noStick();
+    if (drag?.at.delete(e.pointerId) && !drag.at.size) {
+      if (e.type === 'pointerup' && drag.most === 2 && e.timeStamp - drag.t < 320 && !(drag.way > 14)) {
+        if (e.timeStamp - tapT < 600) droneHome();
+        tapT = e.timeStamp;
+      }
+      drag = null;
+    }
+  };
+let tapT = -1e4;
+const droneHome = () => {
+  if (G.cam === 2 && G.state === 'play' && !G.home) {
+    drone.home();
+    toast('Drone back to its own shots');
+  }
+};
+cv.addEventListener('dblclick', droneHome); // two fingers tapped twice, or a double click
+// left is always his own left, whichever side the camera is on
+cv.addEventListener('pointerup', up);
+cv.addEventListener('pointercancel', up);
+// A page cannot turn off the phone's back swipe, so a spare history entry soaks it up. While playing: once is ignored, twice quickly pauses. From the pause or menu screen, back leaves as usual.
+let backT = -1e9;
+export const guard = () => {
+  try {
+    if (!history.state?.ski) history.pushState({ ski: 1 }, '');
+  } catch {}
+};
+for (const t of ['pointerup', 'keydown'])
+  addEventListener(
+    t,
+    () => {
+      if (['play', 'map', 'scout'].includes(G.state)) guard();
+    },
+    true,
+  );
+addEventListener('popstate', () => {
+  if (history.state?.ski) return;
+  const twice = performance.now() - backT < 2000;
+  backT = performance.now();
+  if (G.state === 'intro') {
+    act.skip();
+    guard();
+  } else if (G.state === 'map') {
+    act.map(false);
+    guard();
+  } else if (G.state === 'play' || G.state === 'scout') {
+    if (twice) {
+      act.pause(true);
+      toast('Back again to leave');
+    } else {
+      guard();
+      toast('Swipe back again to pause');
+    }
+  } else if (G.state === 'pause') toast('Back again to leave');
+  else history.back();
+});
+cv.addEventListener(
+  'touchstart',
+  e => {
+    const x = e.changedTouches[0].clientX;
+    if (e.cancelable && (x < 32 || x > innerWidth - 32)) e.preventDefault();
+  },
+  { passive: false },
+); // iPhone Safari: no swipe from the screen edge
+cv.addEventListener(
+  'wheel',
+  e => {
+    if (big()) act.mapZoom(Math.exp(e.deltaY * 0.0015), e.clientX, e.clientY);
+    else if (G.cam === 2) drone.zoom(Math.exp(e.deltaY * 0.001));
+    else G.zoom = clamp((G.zoom || 1) * Math.exp(e.deltaY * 0.001), 0.6, 1.9);
+    e.preventDefault();
+  },
+  { passive: false },
+);
+export function readInput() {
+  let s = (K.arrowright || K.d ? 1 : 0) - (K.arrowleft || K.a ? 1 : 0),
+    u = K.arrowup || K.w,
+    b = K.arrowdown || K.s ? 1 : 0;
+  if (stick) {
+    if (Math.abs(stick.dx) > 0.15) s = stick.dx;
+    if (stick.dy < -0.45) u = 1;
+    b = clamp((stick.dy - 0.25) / 0.75, 0, 1);
+  }
+  inp.steer += (s - inp.steer) * 0.16;
+  if (Math.abs(inp.steer) < 0.01) inp.steer = 0;
+  inp.go = !!u;
+  inp.back += (b - inp.back) * (b > inp.back ? 0.1 : 0.25);
+  if (inp.back < 0.02) inp.back = 0;
+  inp.stop = !!K[' '] || G.stopBtn;
+}
