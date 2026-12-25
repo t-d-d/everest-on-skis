@@ -3,7 +3,6 @@ export default {
   k: 'bargiel',
   route: 'South side',
   line: 'Andrzej Bargiel’s line',
-  short: 'Bargiel, Sept 2025',
   road: 'couloir', // which line in ground/routes.json
   blurb: 'Summit to Base Camp, 3,500 metres down. Nobody marks the piste. Find the way.',
   done: 'Base Camp',

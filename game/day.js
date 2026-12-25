@@ -11,6 +11,9 @@ const found = MOUNTAINS.find(m => m.descents.some(d => asked.includes(d.k))) ?? 
 export const MOUNTAIN = filled(defaults(found), found);
 export const DESCENTS = MOUNTAIN.descents;
 export const DAY = DESCENTS.find(d => asked.includes(d.k)) ?? DESCENTS[0];
+export const CHOICE = MOUNTAINS.flatMap(m =>
+  m.descents.map(d => ({ k: d.k, mountain: m.name, route: d.route, year: d.date[0], stage: d.stage })),
+); // everything there is to ski, for the start screen
 export const WHERE = { lat: MOUNTAIN.lat, lon: MOUNTAIN.lon, zone: DAY.zone };
 export const GROUND = new URL(`../mountains/${MOUNTAIN.k}/ground/`, import.meta.url).href; // the folder with its maps
 export const SET = tuned(SETTINGS, MOUNTAIN.settings, DAY.settings);

@@ -92,8 +92,8 @@ body[data-guide=own] .key { display: none; }
 @media (max-height: 800px) { #basis { display: none; } }
 @media (max-height: 680px) and (min-width: 701px) { #menu #blurb { display: none; } }
 @media (max-height: 500px) and (min-width: 560px) { #menu > p { display: none; } #menu #which { grid-column: 1; grid-row: 2; } #menu fieldset { grid-row: 1 / 4; } }
-#which { grid-template-columns: 1fr 1fr; margin: 0 0 8px; } #which:empty { display: none; }
-#which span { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 50px; padding: 6px 12px; } #which span::before { display: none; } #which i { font-style: normal; font-size: 13px; opacity: .9; }
+#which { grid-template-columns: repeat(3, 1fr); margin: 0 0 8px; } #which:empty { display: none; }
+#which span { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 50px; padding: 6px 12px; } #which span::before { display: none; } #which b { display: flex; align-items: center; gap: 7px; } .stage { font-style: normal; font-weight: 600; font-size: 11px; line-height: 16px; padding: 0 5px; border-radius: 3px; background: #ffd23f; color: #071a3a; } #which i { font-style: normal; font-size: 13px; opacity: .9; }
 #blurb { max-width: 40ch; }
 /* while skiing: what he reads is at the top, what he presses is at the bottom, where hands cover the screen */
 :is([data-state=play], [data-state=scout]) #hud { display: block; position: fixed; left: max(16px, env(safe-area-inset-left)); right: 72px; top: max(10px, env(safe-area-inset-top)); pointer-events: none; text-shadow: 0 1px 3px rgba(4, 14, 34, .6), 0 1px 14px rgba(4, 14, 34, .6); }
@@ -131,3 +131,7 @@ body[data-guide=own] .key { display: none; }
   .touch:is([data-state=play], [data-state=scout]) #btns { left: clamp(100px, 16vw, 170px); right: clamp(112px, 14.5vw, 150px); transform: none; pointer-events: none; } .touch #btns button { pointer-events: auto; } .touch #bmap { margin-left: auto; }
   .touch #btns #bscout { left: 62px; bottom: 0; transform: none; } .touch #keys { left: 16px; right: auto; top: 112px; bottom: auto; width: min(330px, 46vw); text-align: left; } /* in the corner, like the notes */
 }
+#which u { text-decoration: none; }
+@media (max-width: 420px), (max-height: 500px) { #which span { padding: 6px 8px; } #which i { font-size: 12px; } }
+@media (max-width: 370px), (max-height: 500px) and (max-width: 780px) { #which u { display: none; } #which b { gap: 5px; } } /* no room for the year */
+@media (max-width: 370px), (max-height: 500px) and (max-width: 780px) { #help .seg { font-size: 14px; } #help .seg span { padding: 8px 9px; gap: 7px; } }

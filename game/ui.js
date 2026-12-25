@@ -1,5 +1,5 @@
 // The words and the buttons on the screens.
-import { MOUNTAIN, DAY, DESCENTS, dateText } from './day.js';
+import { MOUNTAIN, DAY, CHOICE, dateText } from './day.js';
 import { $ } from './dom.js';
 import { PLACES, START, GRADES } from './places.js';
 import { G, tilt } from './state.js';
@@ -33,14 +33,14 @@ function descents() {
   $('blurb').textContent = DAY.blurb;
   $('whose').textContent = DAY.line;
   $('end').textContent = DAY.done;
-  $('which').innerHTML = DESCENTS.map(
+  $('which').innerHTML = CHOICE.map(
     d =>
-      `<label for="d-${d.k}"><input type="radio" name="which" id="d-${d.k}"${d === DAY ? ' checked' : ''}><span><b>${d.route}</b><i>${d.short}</i></span></label>`,
+      `<label for="d-${d.k}"><input type="radio" name="which" id="d-${d.k}"${d.k === DAY.k ? ' checked' : ''}><span><b>${d.mountain}${d.stage ? `<em class="stage">${d.stage}</em>` : ''}</b><i>${d.route}<u>, ${d.year}</u></i></span></label>`,
   ).join('');
-  for (const d of DESCENTS)
+  for (const d of CHOICE)
     $('d-' + d.k).onchange = () => {
       $('load').classList.remove('gone');
-      $('msg').textContent = 'Going round to the ' + d.route.toLowerCase();
+      $('msg').textContent = d.mountain === MOUNTAIN.name ? 'Going round to the ' + d.route.toLowerCase() : 'Off to ' + d.mountain;
       try {
         history.replaceState(null, '', '#' + d.k);
       } catch {

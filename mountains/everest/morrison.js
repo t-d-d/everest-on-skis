@@ -3,7 +3,6 @@ export default {
   k: 'morrison',
   route: 'North face',
   line: 'Jim Morrison’s line',
-  short: 'Morrison, Oct 2025',
   road: 'north',
   date: [2025, 10, 15],
   zone: 5.75, // the expedition's reported times are Nepal's, as far as anyone says
