@@ -16,7 +16,7 @@ for (let i = 0; i < args.length; i++) {
   else names.push(args[i]);
 }
 // with no names: everything on the first descent, and on each of the others what depends on its ground, its snow and its places
-const EACH = ['down', 'ice', 'crust', 'soft', 'drone'];
+const EACH = ['down', 'starts', 'ice', 'crust', 'soft', 'drone'];
 async function everything() {
   const [first, ...others] = (await import('../mountains/index.js')).default.flatMap(m => m.descents.map(d => d.k)), all = fs.readdirSync(path.join(__dirname, 'inside')).map(f => f.replace('.js', '')).filter(n => n !== 'helpers');
   return [...others.flatMap(d => EACH.map(n => [n, d])), ...all.map(n => [n, first])];

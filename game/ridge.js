@@ -1,6 +1,6 @@
 // The summit ridge in detail: snow curling out over the east side (cornices), and the trodden trench. Shapes measured from drone film; see tools/ridge.py.
 import * as THREE from 'three';
-import { T, height, vn, ss } from './core.js';
+import { T, height, ridgeRock, hollowAt, vn, ss } from './core.js';
 import { Cornice } from './cornice.js';
 
 const OUT = [
@@ -142,6 +142,19 @@ export function ridgeInit(scene, terr) {
     }),
     h = (x, z) => height(x, z, 1);
   for (const q of T.walls) {
+    // Where the ground is gentle enough to stand on, these surfaces follow it, or he would stand under them, or above them
+    for (let k = 0; k < q.w * q.h; k++) {
+      if (!q.on[k]) continue;
+      const x = q.p[k * 3],
+        z = q.p[k * 3 + 2],
+        off = q.p[k * 3 + 1] - h(x, z);
+      if (Math.abs(off) > 3) continue;
+      const steep = Math.hypot(h(x + 2, z) - h(x - 2, z), h(x, z + 2) - h(x, z - 2)) / 4;
+      const w = (1 - ss(0.75, 1.3, steep)) * (1 - ss(2.3, 3, Math.abs(off)));
+      q.p[k * 3 + 1] -= (off - 0.03) * w;
+      q.rock[k] += (Math.max(0, ridgeRock(x, z)) - q.rock[k]) * w; // and look like it, so that the seam does not show
+      q.hol[k] += (hollowAt(x, z) - q.hol[k]) * w;
+    }
     // the steep side by the Hillary Step, every .3 m, the face below it, every .6 m, and the east face
     mesh(
       q.p,

@@ -881,9 +881,8 @@ export class People {
 }
 // the trodden trail down from the summit: a line of boot prints in the snow
 export function bootTrack(scene, crew) {
-  if (!crew.trail) return null;
-  const L = T.climb,
-    n = Math.floor(crew.trail / 0.42),
+  const L = crew.trail ? T.climb : T.line, // with no trail of others, only his own steps, up the last of the way to the top
+    n = Math.floor((crew.trail || 45) / 0.42),
     g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     mat = new THREE.ShaderMaterial({
       transparent: true,
@@ -913,8 +912,8 @@ export function bootTrack(scene, crew) {
       const s = Math.sin(i * 91.7) * 43758.5;
       return s - Math.floor(s);
     };
-  crew.path(0);
-  const from = crew.wayEnd - 0.3;
+  if (crew.trail) crew.path(0);
+  const from = crew.trail ? crew.wayEnd - 0.3 : 1.2;
   for (let i = 0; i < n; i++) {
     const d = 1.5 + i * 0.42;
     if (d < from) {
@@ -926,7 +925,7 @@ export function bootTrack(scene, crew) {
       l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
       fx = (b[0] - a[0]) / l,
       fz = (b[1] - a[1]) / l,
-      o = (i % 2 ? 0.17 : -0.17) + (rnd(i) - 0.5) * 0.28 + crew.path(d).o,
+      o = (i % 2 ? 0.17 : -0.17) + (rnd(i) - 0.5) * 0.28 + (crew.trail ? crew.path(d).o : 0.9 * Math.sin(d / 9)),
       x = a[0] - fz * o,
       z = a[1] + fx * o,
       y = h(x, z),

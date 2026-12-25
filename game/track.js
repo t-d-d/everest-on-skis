@@ -28,8 +28,8 @@ export function trackInit() {
       side: THREE.DoubleSide,
       uniforms: { uSun: U.uSun, tD: terr.uniforms.tD },
       vertexShader:
-        'attribute vec4 cut; varying vec2 u; varying float d,h,b; varying vec3 w,sd; void main(){u=uv;h=cut.z;b=cut.w;sd=vec3(cut.x,0.,cut.y);w=position;vec4 p=viewMatrix*vec4(position,1.);d=-p.z;gl_Position=projectionMatrix*p;}',
-      fragmentShader: `uniform vec3 uSun; uniform sampler2D tD; varying vec2 u; varying float d,h,b; varying vec3 w,sd;
+        'attribute vec4 cut; varying vec2 u; varying float d,h,cr; varying vec3 w,sd; void main(){u=uv;h=cut.z;cr=cut.w;sd=vec3(cut.x,0.,cut.y);w=position;vec4 p=viewMatrix*vec4(position,1.);d=-p.z;gl_Position=projectionMatrix*p;}',
+      fragmentShader: `uniform vec3 uSun; uniform sampler2D tD; varying vec2 u; varying float d,h,cr; varying vec3 w,sd;
     vec2 hs(vec2 p){ p=mod(p,411.); return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453); }
     vec4 slab(vec2 p){ vec2 c=floor(p),f=fract(p),at=vec2(0.),v; float a=9.,b=9.; for(int j=-1;j<2;j++) for(int i=-1;i<2;i++){ vec2 q=vec2(float(i),float(j)); v=q+hs(c+q)*.9-f; float l=dot(v,v); if(l<a){ b=a; a=l; at=c+q; } else if(l<b) b=l; } return vec4(hs(at+3.7)-.5,sqrt(b)-sqrt(a),hs(at+9.1).x); } // broken into plates: which way each leans, how far from its edge, and a number of its own
     float bump(float x,float r){ x/=r; return exp(-x*x*x*x); }
@@ -45,7 +45,7 @@ export function trackInit() {
       float l0=dot(N,L), ls=clamp(l0*4.,0.,1.), a=max(dot(M,L),0.)*.84+.10, b=max(l0,0.)*.84+.10, deep=max(-y,0.); // ls: is the snow here in the sun at all
       float far=dot(L,S)/max(l0,.08), sh=smoothstep(.0,.10,(dug(x1+sign(far)*min(abs(far)*h1*.6,.22),sk,n)-y)*h1-abs(1./max(abs(far),.05))*.04)*step(.25,abs(far)); // the near side throws its shadow across
       float r=mix(1.-.16*deep*min(1.,h*5.)-.10*abs(sl)*.5,mix(1.,clamp(a/b,.45,1.22),smoothstep(.0,.35,b))*(1.-.40*sh*deep)*(1.-.10*deep),ls); vec3 z=vec3(r)*mix(vec3(1.),vec3(.93,.98,1.07),clamp(1.-r,0.,1.)*1.6);
-      float edge=1.-smoothstep(.75,1.,abs(u.x)/(W+.42)), br=b*(1.-smoothstep(.05,.18,f)); z=mix(vec3(1.),z,edge);
+      float edge=1.-smoothstep(.75,1.,abs(u.x)/(W+.42)), br=cr*(1.-smoothstep(.05,.18,f)); z=mix(vec3(1.),z,edge);
       if(br>.01){ vec2 p=(w.xz+(t1.rg-.5)*.16)*4.6; vec4 q=slab(p); float in_=1.-smoothstep(.62,.72,abs(u.x)/(W+.42)+(q.w-.5)*.55), gap=(1.-smoothstep(.03,.03+f*7.+.05,q.z))*(1.-smoothstep(.03,.12,f)*.6); // whole plates lie in the track and along its edges, so the edge is jagged
         float lit=clamp(.84+(q.x*L.x+q.y*L.z)*1.3*ls+(q.w-.5)*.30,.48,1.1); vec3 y3=z*mix(vec3(1.),vec3(lit)*mix(vec3(1.),vec3(.94,.98,1.05),clamp(1.-lit,0.,1.)*2.),.85)*(1.-gap*.55); z=mix(z,y3,in_*br); }
       c=mix(c,z,k); }
@@ -71,9 +71,10 @@ export function trackBack(m) {
   if (G.path) G.path.length = Math.min(G.path.length, m.path);
   G.skier.mark = m;
 }
+TR.show = () => TR.g.setDrawRange(0, Math.min(TR.all + (TR.last ? 1 : 0), TR.n) * TR.v);
 export function trackAdd() {
   track1();
-  TR.g.setDrawRange(0, Math.min(TR.all + (TR.last ? 1 : 0), TR.n) * TR.v);
+  TR.show();
   G.skier.mark = { seg: TR.all, path: G.path.length };
 }
 function trackEnd() {
@@ -84,26 +85,29 @@ function trackEnd() {
   a.addUpdateRange(k * 4, TR.v * 4);
   a.needsUpdate = true;
 } // a trench runs out where he leaves the snow, and is not cut off square
+export function layEnd() {
+  if (TR.last) trackEnd();
+  TR.last = null;
+}
 function track1() {
   const s = G.skier,
     p = s.p;
   if (s.air || s.fall || s.held || s.climb || s.stony > 0.5 || s.slick > 0.6) {
-    if (!s.held && TR.last) {
-      trackEnd();
-      TR.last = null;
-    }
+    if (!s.held) layEnd();
     return;
   }
+  const L = s.speed || 1;
+  if (!lay(p, s.n, s.v.x / L, s.v.z / L, clamp(Math.abs(s.slip) / L, 0, 1), s.sink * 1.15, s.crust)) return;
+  const g = G.path;
+  if (!g.length || Math.hypot(g[g.length - 1][0] - p.x, g[g.length - 1][1] - p.z) > 25) g.push([p.x, p.z]);
+}
+// the next piece of track, to p: n the way the slope faces, vx and vz the way he is going, sl how much he skids, deep how deep he cuts, crust how much of it is broken crust. True once the piece is long enough
+export function lay(p, n, vx, vz, sl, deep, crust) {
   const far = TR.last ? Math.hypot(p.x - TR.last.x, p.z - TR.last.z) : 9;
-  if (far < 0.02) return;
-  const L = s.speed || 1,
-    vx = s.v.x / L,
-    vz = s.v.z / L,
-    sl = clamp(Math.abs(s.slip) / L, 0, 1),
-    h = Math.min(s.sink * 1.15, TR.last ? Math.max(TR.last.h, 0) + far * 0.12 : 0),
+  if (far < 0.02) return false;
+  const h = Math.min(deep, TR.last ? Math.max(TR.last.h, 0) + far * 0.12 : 0),
     w = 0.29 + sl * 0.5,
-    wd = w + 0.42 * ss(0.01, 0.03, h),
-    n = s.n;
+    wd = w + 0.42 * ss(0.01, 0.03, h);
   // left edge, middle, right edge. Each lies on the snow, but never far from the slope he is on: beside a sharp edge the ground may drop straight away
   const e = [-wd, 0, wd].map(q => {
       const x = p.x + vz * q,
@@ -111,7 +115,7 @@ function track1() {
         y = p.y - (n.x * (x - p.x) + n.z * (z - p.z)) / n.y;
       return [x, clamp(floor(x, z, p.y + 0.3), y - 0.22, y + 0.22) + 0.035, z];
     }),
-    c = { x: p.x, z: p.z, e, w: wd, sl, h, k: [vz, -vx, h, s.crust * (h > 0.02 ? 1 : 0)] };
+    c = { x: p.x, z: p.z, e, w: wd, sl, h, k: [vz, -vx, h, crust * (h > 0.02 ? 1 : 0)] };
   if (TR.last && far < 6) {
     const g = TR.g.attributes,
       o = TR.last,
@@ -138,10 +142,9 @@ function track1() {
     put(g.position, 3, quad(l, e));
     put(g.uv, 2, quad(U0, U1));
     put(g.cut, 4, quad(K0, K1));
-    if (far < 0.55) return;
+    if (far < 0.55) return false;
     /* the newest piece grows with him until it is long enough */ TR.i = ++TR.all % TR.n;
   }
   TR.last = c;
-  const g = G.path;
-  if (!g.length || Math.hypot(g[g.length - 1][0] - p.x, g[g.length - 1][1] - p.z) > 25) g.push([p.x, p.z]);
+  return true;
 }

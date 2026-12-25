@@ -78,12 +78,8 @@ export class Skier {
     this.neck = null;
     this.calm();
     this.hit = this.dive = this.tip = this.late = this.wash = this.strain = this.through = this.eased = this.gone = 0;
-    this.crust = crustAt(x, z);
-    this.under = softAt(x, z);
-    this.soft = this.under * (1 - this.crust);
-    this.slick = slickAt(x, z);
-    this.sink = this.soft * DEEP * 0.6;
     this.p.set(x, floor(x, z), z);
+    this.depth();
     this.over = this.landed = 0;
     this.v.set(0, 0, 0);
     this.yaw = yaw;
@@ -112,6 +108,15 @@ export class Skier {
       this.yaw = wrap(yaw + this.across(down));
       if (Math.abs(wrap(yaw - down)) < 1.5) this.aim = yaw;
     }
+  }
+  // how far he stands in the snow
+  depth() {
+    const { x, z } = this.p;
+    this.crust = crustAt(x, z);
+    this.under = softAt(x, z);
+    this.soft = this.under * (1 - this.crust);
+    this.slick = slickAt(x, z);
+    this.sink = this.soft * DEEP * 0.6;
   }
   // Standing still: skis that point down the hill, or back down it, run. They only hold across it, or where it is nearly flat; on rock there is more to hold them
   holds(down) {
@@ -574,10 +579,12 @@ export class Skier {
       vs *= c;
     }
     if (inp.go && !stopping && vf < 0) vf = Math.min(0, vf + 7 * (1 - sl * 0.5) * dt); // sliding back: dig in, then climb
-    if (!stopping && !back && inp.go && vf < 4.2 && this.slope < 28)
+    const push = this.slope < 28 ? 1 : ss(1.2, 1.5, upAng); // on steep ground the hill does it, unless he points across
+    if (!stopping && !back && inp.go && vf < 4.2 && push)
       vf +=
-        (this.stony > 0.05 && vf < 1.3 ? mu * G * n.y : 0) * dt +
-        (f.y > 0.02 ? Math.max(1.0, 3.1 - f.y * 3) + f.y * G : 2.3) * (1 - sl * 0.5) * dt; // skate, pole or side-step
+        push *
+        ((this.stony > 0.05 && vf < 1.3 ? mu * G * n.y : 0) * dt +
+          (f.y > 0.02 ? Math.max(1.0, 3.1 - f.y * 3) + f.y * G : 2.3) * (1 - sl * 0.5) * dt); // skate, pole or side-step
     v.copy(f).multiplyScalar(vf).addScaledVector(s, vs);
     this.slip = vs - Math.sin(this.yo) * vf * 0.22;
     this.edge = Math.abs(dv) + (stopping ? Math.abs(vs) : back * Math.min(6, Math.abs(vf)) * 0.2);

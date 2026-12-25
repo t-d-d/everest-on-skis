@@ -3,11 +3,12 @@ import { MOUNTAIN, DAY } from './day.js';
 import { along, T, hudAlt } from './core.js';
 import { G, tilt, drone } from './state.js';
 import { guard, look } from './input.js';
-import { PLACES, MORNING, START, place, stageEnd, nextStage, nameOf, GRADES, END } from './places.js';
+import { PLACES, MORNING, START, place, stageEnd, nextStage, nameOf, GRADES, END, ROPE } from './places.js';
 import { tiltAsk } from './phone.js';
 import { snd, radio, arrive } from './voice.js';
 import { fade, hud, note } from './hud.js';
 import { trackBack, TR } from './track.js';
+import { tread, arrived } from './trodden.js';
 import { snap, shotAt, camera } from './cameras.js';
 import { sunStep } from './light.js';
 import { settle } from './tiles.js';
@@ -43,6 +44,8 @@ export async function begin(k) {
   T.corn?.reset();
   const first = p === PLACES[0];
   standAt(p.d + (first ? 0.2 : 0), p.d + 14);
+  tread();
+  if (!first && p.k !== ROPE?.rope.to) arrived(p.d);
   G.crew.reset(G.morning, p);
   G.path = [];
   G.stats = { t0: 0, max: 0, falls: 0, off: 0, dist: 0, top: G.skier.p.y };
@@ -89,6 +92,7 @@ export function recover() {
   if (G.state !== 'play' || G.home) return;
   G.stats.falls += G.skier.lost ? 1 : 0;
   trackBack(G.skier.recover());
+  tread();
   snap();
 }
 export async function lost() {
@@ -104,6 +108,7 @@ export async function lost() {
   }
   G.stats.falls++;
   trackBack(G.skier.recover());
+  tread();
   snap();
   await new Promise(r => setTimeout(r, w ? 1500 : 500));
   $('card').classList.remove('on');
@@ -146,6 +151,7 @@ export async function abseil(q) {
   G.maxD = p.d;
   G.hours = DAY.times[p.k];
   standAt(p.d + 4, p.d + 18);
+  tread();
   TR.last = null;
   snap();
   camera(0.016);

@@ -19,8 +19,9 @@ const kindAt = (x, z) => bil(T.nm, NEAR.n, NEAR.res, 3, x, z);
 const FINE = 7480; // nearer the edge than this, where fine ground gives way to coarse, there is no ice or crust
 export const softAt = (x, z) => {
   if (!inside(x, z)) return 0;
-  const r = ridgeRock(x, z);
-  return softOf(kindAt(x, z)) * (r > 0 ? 1 - ss(0.15, 0.5, r) : 1);
+  const r = ridgeRock(x, z),
+    t = T.trod; // trodden down where he was put (trodden.js)
+  return softOf(kindAt(x, z)) * (r > 0 ? 1 - ss(0.15, 0.5, r) : 1) * (t ? ss(t.from, t.to, Math.hypot(x - t.x, z - t.z)) : 1);
 };
 // The same noise as in the drawing (TERR_F in shaders.js)
 const noise = (u, v, c) => {

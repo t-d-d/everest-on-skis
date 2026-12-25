@@ -29,6 +29,7 @@ import { ridgeInit } from './ridge.js';
 import { Skier } from './skier.js';
 import { Boulders } from './ragdoll.js';
 import { trackInit } from './track.js';
+import { troddenInit } from './trodden.js';
 import { camps } from './camps.js';
 import { People, bootTrack } from './people.js';
 import { wands } from './wands.js';
@@ -246,6 +247,7 @@ async function boot() {
   skier.place(PLACES[0].x, PLACES[0].z, 0);
   particles();
   trackInit();
+  troddenInit();
   ribbonInit();
   camps();
   G.crew = new People(scene);
