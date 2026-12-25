@@ -1,11 +1,13 @@
-# The Hornbein Couloir at 0.6 m. The 8 m heights blur it into a shallow dent, so its walls and floor are built here around the line from north.py.
-# NOT measured: made from written descriptions (a gully of 45 to 50 degrees, narrow, with a step of bare rock) and the satellite rock map. Replace it with real shapes when there is film to measure (as tools/ridge.py does)
-import json, numpy as np
+# The Hornbein Couloir at 0.6 m. The 8 m heights blur it into a shallow dent, so its walls and floor are built here around the line called north in build.json.
+# NOT measured: made from written descriptions (a gully of 45 to 50 degrees, narrow, with a step of bare rock) and the satellite rock map. Replace it with real shapes when there is film to measure (as ridge.py does)
+import pathlib, sys, numpy as np
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from PIL import Image
+from mountain import Mountain, lossless
 from scipy.ndimage import map_coordinates, gaussian_filter, gaussian_filter1d
-z = np.load('data/z.npy').astype(float); m = np.array(Image.open('assets/near_m.webp').convert('RGBA'))[..., 0] / 255.; C = 8192; X0, Z0, ST, W, H = 1390., 170., .6, 700, 660
+M = Mountain('everest'); z = M.heights().astype(float); m = np.array(Image.open(M.ground / 'near_m.webp').convert('RGBA'))[..., 0] / 255.; C = 8192; X0, Z0, ST, W, H = 1390., 170., .6, 700, 660
 X, Z = np.meshgrid(X0 + np.arange(W) * ST, Z0 + np.arange(H) * ST); at = lambda a, x, y, o=3: map_coordinates(a, [(y + C) / 8 - .5, (x + C) / 8 - .5], order=o, mode='nearest')
-B = at(z, X, Z); L = np.array([r for r in json.load(open('assets/routes.json')) if r['name'] == 'north'][0]['pts']); d = np.r_[0, np.cumsum(np.hypot(*np.diff(L, axis=0).T))]
+B = at(z, X, Z); L = np.array([r for r in M.json('routes.json') if r['name'] == 'north'][0]['pts']); d = np.r_[0, np.cumsum(np.hypot(*np.diff(L, axis=0).T))]
 k = lambda x, y: d[np.argmin(np.hypot(L[:, 0] - x, L[:, 1] - y))]; top, foot, mouth = k(1716, 478), k(1592, 352), k(1440, 206)
 q = np.arange(top - 70, mouth + 60, 1.); x, y = np.interp(q, d, L[:, 0]), np.interp(q, d, L[:, 1]); h = at(z, x, y); h = gaussian_filter1d(np.minimum.accumulate(h), 9, mode='nearest'); f = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
 rng = np.random.default_rng(7); wob = lambda s: gaussian_filter1d(rng.normal(size=len(q)), s) * np.sqrt(s * 3.5)
@@ -25,6 +27,6 @@ s = q[I]; own = (1 - f(24, 46, e)) * f(q[0], q[0] + 40, s) * (1 - f(q[-1] - 45, 
 gy, gx = np.gradient(T, ST); sl = np.hypot(gx, gy); sat = at(m, X, Z, 1)
 rock = f(-.6, 2.2, e + noise(1.6, 1.2, 6) * .8) * np.clip(f(.75, 1.25, sl + strat * -.25) * .9 + sat * .5, 0, 1); step = f(top - 6, top + 10, s) * (1 - f(foot - 14, foot + 2, s)); rock = np.maximum(rock, step * f(-.9, .5, noise(3, 2.2, 8) + .35) * (1 - f(20, 40, e))); T += step * (noise(1.6, 1.2, 9) * .28 + strat * .35) * (1 - f(0, 4, e))
 dl = (T - B) * own; v = np.clip(np.round((dl + 160) * 200), 0, 65535).astype(int); im = np.zeros((2 * H, W, 3), 'uint8'); im[:H, :, 0] = v >> 8; im[:H, :, 1] = v & 255; im[:H, :, 2] = np.round(np.clip(rock, 0, 1) * 255); im[H:, :, 0] = np.round(np.clip(own, 0, 1) * 255)
-Image.fromarray(im).save('assets/horn.png'); Image.fromarray(im).save('assets/horn.webp', lossless=True, quality=100, method=6)
-J = [l for l in json.load(open('assets/low.json')) if l['f'] != 'horn.png']; J[1]['on'] = 'bargiel'; J.append({'f': 'horn.png', 'x': X0, 'z': Z0, 'w': W, 'h': H, 'step': ST, 'on': 'morrison'}); json.dump(J, open('assets/low.json', 'w'))
+lossless(M.ground / 'horn.webp', im)
+M.json('low.json', [l for l in M.json('low.json') if l['f'] != 'horn.webp'] + [{'f': 'horn.webp', 'x': X0, 'z': Z0, 'w': W, 'h': H, 'step': ST, 'on': 'morrison'}])
 c = np.degrees(np.arctan(-np.gradient(h))); print('change', dl.min().round(1), dl.max().round(1), 'floor width', (2 * half).min().round(1), (2 * half).max().round(1), 'steepness: rock step', c[(q > top) & (q < foot)].mean().round(), 'gully', c[(q > foot) & (q < mouth)].mean().round(), 'heights', h[[70, int(foot - q[0]), int(mouth - q[0])]].round())

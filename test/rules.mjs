@@ -1,0 +1,90 @@
+// What keeps the parts apart, checked by reading the files. No browser, about a second: node test/rules.mjs
+// 1. The game knows no mountain. Only game/day.js reads mountains/, and no other file has a mountain's name, a camp's or a person's in it
+// 2. The tools know no mountain, except in the folder that is named after it
+// 3. Every mountain and descent is whole: its maps, its line, its places in order, and a radio clip that says what the file says
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import MOUNTAINS from '../mountains/index.js';
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'),
+  at = (...p) => path.join(root, ...p),
+  read = (...p) => fs.readFileSync(at(...p), 'utf8'),
+  json = (...p) => JSON.parse(read(...p)),
+  bad = [];
+
+// names that belong to one mountain or one descent. Comments are left out: an example there does no harm
+const NAMES = new RegExp(
+  '\\b(' +
+    [
+      ...new Set([
+        ...MOUNTAINS.flatMap(m => [m.name, ...(m.k.length > 3 ? [m.k] : []), ...m.peaks.map(p => p.n), ...m.descents.flatMap(d => [d.k, ...d.line.split(/[^A-Za-zÀ-ž]+/).filter(w => w.length > 4)])]),
+        ...['Dawa', 'Khumbu', 'Cwm', 'cwm', 'Icefall', 'Hillary', 'Balcony', 'Hornbein', 'Kangshung', 'Khumbutse', 'Yellow Band', 'Base Camp', 'camp1', 'camp2'],
+      ]),
+    ].join('|') +
+    ')\\b',
+);
+const bare = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+for (const f of fs.readdirSync(at('game'))) {
+  const s = bare(read('game', f));
+  s.split('\n').forEach((l, i) => NAMES.test(l) && bad.push(`game/${f}:${i + 1} names ${l.match(NAMES)[0]}: ${l.trim().slice(0, 100)}`));
+  if (f !== 'day.js' && /from '[^']*mountains\//.test(s)) bad.push(`game/${f} reads a mountain itself. Ask day.js`);
+}
+for (const f of fs.readdirSync(at('tools')).filter(f => f.endsWith('.py'))) {
+  const s = read('tools', f).replace(/"""[\s\S]*?"""/g, '').replace(/#.*$/gm, '');
+  s.split('\n').forEach((l, i) => NAMES.test(l) && bad.push(`tools/${f}:${i + 1} names ${l.match(NAMES)[0]}`));
+}
+
+const general = json('assets', 'radio.json'),
+  phrases = json('tools', 'phrases.json'),
+  same = (ix, k, words, from) => {
+    if (!ix[k]) bad.push(`${from}: nothing recorded for ${k}. Run tools/say.py`);
+    else if (ix[k][2] !== words) bad.push(`${from}: ${k} was recorded with other words. Run tools/say.py`);
+  };
+for (const k in phrases) same(general, k, phrases[k], 'tools/phrases.json');
+const seen = {};
+for (const m of MOUNTAINS) {
+  const home = `mountains/${m.k}`;
+  for (const f of ['near_h.webp', 'far_h.webp', 'near_m.webp', 'far_m.webp', 'near_c.png', 'near_i.webp', 'routes.json'])
+    if (!fs.existsSync(at(home, 'ground', f))) bad.push(`${home}/ground/${f} is missing. Run tools/build.py ${m.k}`);
+  if (m.measured?.patches) for (const p of json(home, 'ground/low.json')) if (!fs.existsSync(at(home, 'ground', p.f))) bad.push(`${home}/ground/${p.f} is missing, and low.json asks for it`);
+  const lines = json(home, 'ground/routes.json'),
+    radio = json(home, 'radio.json');
+  if (Math.abs(Math.hypot(...m.wind) - 1) > 0.02) bad.push(`${home}: wind must have length 1`);
+  for (const d of m.descents) {
+    const from = `${home}/${d.k}.js`,
+      say = t => bad.push(`${from}: ${t}`);
+    if (seen[d.k]) say(`there is already a descent called ${d.k}, on ${seen[d.k]}`);
+    seen[d.k] = m.k;
+    const line = lines.find(l => l.name === d.road);
+    if (!line) {
+      say(`no line called ${d.road} in routes.json`);
+      continue;
+    }
+    // how far down the line the nearest point to a place is
+    const down = p => {
+      let best = [0, 1e9];
+      line.pts.forEach(([x, z], i) => {
+        const r = Math.hypot(x - p.x, z - p.z);
+        if (r < best[1]) best = [i, r];
+      });
+      return best;
+    };
+    let last = -1;
+    for (const p of d.places) {
+      const [i, off] = down(p);
+      if (off > 120) say(`${p.k} is ${Math.round(off)} m from the line`);
+      if (i <= last) say(`${p.k} is out of order down the line`);
+      last = i;
+      if (!p.radio) say(`${p.k} has nothing for the radio to say`);
+      else same(radio, `${d.k}.${p.k}`, p.radio, from);
+      if (!((d.times?.[p.k] ?? d.morning?.[p.k]) >= 0)) say(`${p.k} has no time`);
+      if (p.rope && !d.places.some(q => q.k === p.rope.to)) say(`the rope at ${p.k} goes to ${p.rope.to}, which is not a place`);
+    }
+    if (!d.places[0].grade) say('the first place needs a grade, or nobody can start there');
+    for (const [what, list] of [['when', d.snow.when], ...['soft', 'ice', 'crust'].map(k => [k, d.snow[k]?.heights])])
+      if (list?.some((q, i) => i && q[0] <= list[i - 1][0])) say(`snow.${what} must run from low to high`);
+  }
+}
+console.log(bad.length ? bad.join('\n') + `\n${bad.length} to put right` : `nothing out of place: ${MOUNTAINS.map(m => `${m.name}, ${m.descents.length} descent${m.descents.length > 1 ? 's' : ''}`).join('; ')}`);
+process.exit(bad.length ? 1 : 0);

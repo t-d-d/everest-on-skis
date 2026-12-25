@@ -1,9 +1,5 @@
-data/*
-!data/route.json
-voice
-vo
+data/
 node_modules/
 *.pyc
 __pycache__/
-!data/ridge/
 menu-*.png

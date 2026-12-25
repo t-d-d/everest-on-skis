@@ -6,7 +6,10 @@ import { Ragdoll } from './ragdoll.js';
 import { clamp, wrap } from './math.js';
 import { SET } from './day.js';
 // speeds in m/s on ordinary snow (bumpiness 1): the skis start to chatter, start to leave the ground, and are past holding
-const LIMIT = SET.speed;
+const LIMIT = SET.speed,
+  { tips: TIPS, rise: RISE } = SET.soft,
+  CRUST = SET.crust,
+  AIR = SET.air;
 const G = 9.81,
   V3 = THREE.Vector3;
 
@@ -235,14 +238,14 @@ export class Skier {
       load = Math.min(1, Math.abs(inp.steer) * ss(3, 10, sp) * 0.8 + back * 0.5 * ss(2, 8, sp) + (inp.stop ? 0.6 : 0)),
       k = 1 - Math.exp(-dt * 5);
     if (on && !this.air && soft > 0.02 && !stop && !this.climb) {
-      const lean = inp.go && !back ? ss(0.4, 0.85, Math.abs(inp.steer)) * ss(5, 10, sp) * ss(0.25, 0.55, soft) * 1.95 : 0,
-        jam = ss(0.75, 1, back) * ss(11, 17, sp) * ss(0.3, 0.6, soft) * 1.35,
+      const lean = inp.go && !back ? ss(0.4, 0.85, Math.abs(inp.steer)) * ss(5, 10, sp) * ss(0.25, 0.55, soft) * TIPS.lean : 0,
+        jam = ss(0.75, 1, back) * ss(11, 17, sp) * ss(0.3, 0.6, soft) * TIPS.brake,
         cat =
           this.through && this.crust > 0.5
-            ? (ss(0.5, 0.95, Math.abs(inp.steer)) * ss(6, 13, sp) + ss(0.6, 1, back) * ss(9, 15, sp)) * 2.1
+            ? (ss(0.5, 0.95, Math.abs(inp.steer)) * ss(6, 13, sp) + ss(0.6, 1, back) * ss(9, 15, sp)) * CRUST.tips
             : 0,
-        trip = (Math.max(0, soft - was) / dt) * (sp / 11) ** 2 * 1.7 * (back > 0.12 ? 0.45 : inp.go ? 1.3 : 1);
-      this.dive += (lean + jam + cat + Math.min(9, trip) - (this.dive > 0 ? 0.55 + Math.min(0.6, back) * 2 : 0)) * dt;
+        trip = (Math.max(0, soft - was) / dt) * (sp / 11) ** 2 * TIPS.run * (back > 0.12 ? 0.45 : inp.go ? 1.3 : 1);
+      this.dive += (lean + jam + cat + Math.min(9, trip) - (this.dive > 0 ? RISE[0] + Math.min(0.6, back) * RISE[1] : 0)) * dt;
     } else this.dive -= dt * (stop ? 4 : 1.2);
     this.dive = Math.max(0, this.dive);
     const want =
@@ -270,13 +273,15 @@ export class Skier {
     this.under = u;
     const turn = ss(0.5, 0.95, Math.abs(inp.steer)) * ss(3.5, 11, sp),
       jam = ss(0.4, 0.9, back) * ss(2.5, 9, sp),
-      force = inp.stop ? 2.5 * ss(0.5, 3, sp) : stop ? 0 : turn * 1.7 + jam * 1.9,
+      force = inp.stop ? CRUST.strain.stop * ss(0.5, 3, sp) : stop ? 0 : turn * CRUST.strain.turn + jam * CRUST.strain.brake,
       felt = this.strain;
     if (this.fall || this.lost) this.strain = this.through = 0;
     else if (this.through < 0.5) {
       this.strain = Math.max(
         0,
-        this.strain + (on ? force * dt + (this.landed > 1 ? this.landed * 0.4 : 0) : 0) - (force > 0.1 && on ? 0 : dt * 1.3),
+        this.strain +
+          (on ? force * dt + (this.landed > 1 ? this.landed * CRUST.strain.landing : 0) : 0) -
+          (force > 0.1 && on ? 0 : dt * CRUST.mend),
       );
       if (!on) this.strain = Math.min(this.strain, 0.4);
       for (const q of [0.35, 0.75])
@@ -300,7 +305,7 @@ export class Skier {
       }
     } else {
       this.eased = (stop && sp > 0.5) || force > 0.25 || this.air ? 0 : this.eased + dt;
-      if (c < 0.2 || (this.eased > 0.55 && !this.held)) {
+      if (c < 0.2 || (this.eased > CRUST.up && !this.held)) {
         this.through = 0;
         this.strain = 0.3;
       } // up again
@@ -653,7 +658,7 @@ export class Skier {
     const grade = Math.asin(clamp(f.y, -1, 1)) * 57.3;
     this.climb = grade > (this.climb === 'side' ? 9 : 11) ? 'side' : 'walk';
     const side = this.climb === 'side';
-    const thin = 1 - 0.4 * clamp((p.y - 5300) / 3500, 0, 1),
+    const thin = 1 - AIR.slows * clamp((p.y - AIR.from) / (AIR.to - AIR.from), 0, 1),
       rate = (side ? 1.75 - this.slope * 0.014 : 2.5 - grade * 0.07) * thin * (1 - this.exert * 0.25) * (1 - this.soft * 0.38),
       sp = rate * (1 + 0.45 * Math.sin(this.phase * 2)); // slower with height and effort
     const x = p.x + f.x * sp * dt,
