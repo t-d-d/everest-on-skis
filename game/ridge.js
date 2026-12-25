@@ -140,7 +140,11 @@ export function ridgeInit(scene, terr) {
       polygonOffsetFactor: -1.5,
       polygonOffsetUnits: -2,
     }),
+    // Drawn a hair nearer than it is, to win where it lies on the ground. No more than that: a pull that grows with the slant, as the others have, would draw it over his skis
+    flush = mat.clone(),
     h = (x, z) => height(x, z, 1);
+  flush.uniforms = mat.uniforms;
+  flush.polygonOffsetFactor = 0;
   for (const q of T.walls) {
     // Where the ground is gentle enough to stand on, these surfaces follow it, or he would stand under them, or above them
     for (let k = 0; k < q.w * q.h; k++) {
@@ -151,7 +155,7 @@ export function ridgeInit(scene, terr) {
       if (Math.abs(off) > 3) continue;
       const steep = Math.hypot(h(x + 2, z) - h(x - 2, z), h(x, z + 2) - h(x, z - 2)) / 4;
       const w = (1 - ss(0.75, 1.3, steep)) * (1 - ss(2.3, 3, Math.abs(off)));
-      q.p[k * 3 + 1] -= (off - 0.03) * w;
+      q.p[k * 3 + 1] -= off * w;
       q.rock[k] += (Math.max(0, ridgeRock(x, z)) - q.rock[k]) * w; // and look like it, so that the seam does not show
       q.hol[k] += (hollowAt(x, z) - q.hol[k]) * w;
     }
@@ -160,12 +164,12 @@ export function ridgeInit(scene, terr) {
       q.p,
       q.w,
       q.h,
-      mat,
+      flush,
       i => q.hol[i],
       i => q.rock[i],
       q.side > 0,
       q.on,
-    ).cut(Math.max(q.step, q.down), 160, 160, q.side < 0 ? 'east' : q.step < 0.5 ? 'wall' : 'face', scene, mat);
+    ).cut(Math.max(q.step, q.down), 160, 160, q.side < 0 ? 'east' : q.step < 0.5 ? 'wall' : 'face', scene, flush);
   }
   if (!R) return step;
   {
