@@ -4,9 +4,12 @@ import bargiel from './bargiel.js';
 import morrison from './morrison.js';
 
 export default {
-  k: 'everest', name: 'Everest', descents: [bargiel, morrison],
-  lat: 27.988, lon: 86.92,
-  wind: [.8, .6], // the way it usually blows, as x and z: here from the west-north-west
+  k: 'everest',
+  name: 'Everest',
+  descents: [bargiel, morrison],
+  lat: 27.988,
+  lon: 86.92,
+  wind: [0.8, 0.6], // the way it usually blows, as x and z: here from the west-north-west
   thaw: { warm: 6600, cold: 5200 }, // how high the sun melts the surface on a fine afternoon, in the warmest and the coldest week of the year
   from: 4800, // no snow map below this height
 };

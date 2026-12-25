@@ -1,0 +1,6 @@
+*.md
+*.json
+index.html
+style.css
+assets
+mountains/*/ground

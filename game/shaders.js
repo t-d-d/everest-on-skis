@@ -1,5 +1,5 @@
 import { SNOW } from './day.js';
-export const COMMON = /* glsl */`
+export const COMMON = /* glsl */ `
 precision highp float; precision mediump sampler3D;
 uniform vec3 uSun,uSunC; uniform float uTime; // uSunC: the sun's colour. Like everything else that is the same all over the picture it is worked out once a frame, in lightC() in main.js
 const float PI=3.14159265;
@@ -28,14 +28,16 @@ vec3 air(vec3 c,vec3 ins,vec3 ro,vec3 p){
   return c*ext+ins*(1.-ext)*.92; }
 vec3 aerial(vec3 c,vec3 ro,vec3 p){ return air(c,hazeC(normalize(p-ro),ro.y),ro,p); }
 `;
-export const TERR_V = /* glsl */`
+export const TERR_V = /* glsl */ `
 attribute float carve; attribute vec3 rk; varying vec3 vW; varying vec3 vN; varying float vC; varying vec3 vR;
 void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normal; vC=carve; vR=rk; gl_Position=projectionMatrix*viewMatrix*w; }`;
 // a tile of ground: the shared grid, this tile's heights and facing, and where it goes
-export const TILE_V = /* glsl */`
+export const TILE_V = /* glsl */ `
 layout(location=0) in vec2 aXZ; layout(location=1) in float aY; layout(location=2) in vec2 aN; layout(location=3) in vec4 aE; layout(location=4) in vec3 aAt; varying vec3 vW; varying vec3 vN; varying float vC; varying vec3 vR;
 void main(){ vW=vec3(aAt.x+aXZ.x*aAt.z,aY,aAt.y+aXZ.y*aAt.z); vN=vec3(aN.x,sqrt(max(0.,1.-dot(aN,aN))),aN.y); vC=aE.x; vR=aE.yzw; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`;
-export const TERR_F = COMMON + /* glsl */`
+export const TERR_F =
+  COMMON +
+  /* glsl */ `
 varying vec3 vW; varying vec3 vN; varying float vC; varying vec3 vR; // vR: 1 on the measured summit ridge, how rocky it is there, how hollow
 uniform mediump sampler2D tNM,tFM,tNN,tFN,tNC,tSh,tShF,tD,tP0,tP1,tIce; uniform vec4 uP[2]; uniform vec4 uCap[6]; uniform float uCloudSh; uniform vec3 uZen,uHz; uniform vec4 uLamp; uniform vec3 uLampD; uniform vec4 uDrift; // blowing snow: how far it has run (m), how hard the gust blows, -, how much there is
 #define SPOT(i) fract(vec2(.7548777,.5698403)*(i)+vec2(.13,.71))
@@ -133,7 +135,9 @@ void main(){
   if(uLamp.w>0.){ vec3 l=vW-uLamp.xyz; float d2=dot(l,l); l*=inversesqrt(d2); float c=dot(l,uLampD); col+=alb*vec3(1.,.90,.74)*uLamp.w*(.35+.65*sat(-dot(Nf,l)*1.6))*(smoothstep(.80,.985,c)/(1.+d2*.0035)+.35*smoothstep(.1,.9,c)/(1.+d2*.05)); } // his headlamp, after dark
   gl_FragColor=vec4(aerial(col,cameraPosition,vW),1.);
 }`;
-export const SKY_F = COMMON + /* glsl */`
+export const SKY_F =
+  COMMON +
+  /* glsl */ `
 varying vec3 vD; void main(){ vec3 d=normalize(vD); vec3 c=teal(skyColor(d,cameraPosition.y),cameraPosition.y);
   if(d.y<0.) c=mix(c,skyColor(vec3(d.x,.0,d.z),5000.)*.9,sat(-d.y*6.));
   float mu=dot(d,uSun); c+=sunColor()*smoothstep(.99994,.99998,mu)*14.+sunColor()*.9*exp((mu-1.)*2600.);
@@ -142,14 +146,16 @@ varying vec3 vD; void main(){ vec3 d=normalize(vD); vec3 c=teal(skyColor(d,camer
 export const SKY_V = `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww; }`;
 export const QUAD_V = `varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }`;
 // Sun-shadow pass: marches the height grid towards the sun, result is a soft shadow texture.
-export const SHADOW_F = /* glsl */`precision highp float; varying vec2 vU; uniform sampler2D tH; uniform vec3 uSun; uniform float uN,uSize,uRes,uReach;
+export const SHADOW_F = /* glsl */ `precision highp float; varying vec2 vU; uniform sampler2D tH; uniform vec3 uSun; uniform float uN,uSize,uRes,uReach;
 float H(vec2 p){ vec2 f=p/uSize*uN-.5; ivec2 i=ivec2(floor(f)); vec2 u=f-vec2(i); ivec2 M=ivec2(int(uN)-1); 
   float a=texelFetch(tH,clamp(i,ivec2(0),M),0).r,b=texelFetch(tH,clamp(i+ivec2(1,0),ivec2(0),M),0).r,c=texelFetch(tH,clamp(i+ivec2(0,1),ivec2(0),M),0).r,d=texelFetch(tH,clamp(i+ivec2(1),ivec2(0),M),0).r; return mix(mix(a,b,u.x),mix(c,d,u.x),u.y); }
 void main(){ vec2 p=vU*uSize; float h=H(p)+uRes*.35; vec2 d=normalize(uSun.xz); float tn=uSun.y/length(uSun.xz); float s=1.,t=uRes*1.2;
   for(int i=0;i<88;i++){ vec2 q=p+d*t; if(q.x<0.||q.y<0.||q.x>uSize||q.y>uSize||t>uReach) break; float y=h+tn*t; s=min(s,.5+(y-H(q))/(t*.022+uRes*.35)); if(s<=0.||y>9000.) break; t+=max(uRes*.9,t*.055); }
   gl_FragColor=vec4(clamp(s,0.,1.)); }`;
 // Snow torn off the high ridges: soft puffs that start at the crest and stream away downwind.
-export const PLUME_V = COMMON + /* glsl */`
+export const PLUME_V =
+  COMMON +
+  /* glsl */ `
 attribute vec4 aO; attribute vec3 aS; uniform float uBlow; varying vec2 vQ; varying float vA,vR; varying vec3 vL,vE;
 void main(){ const vec3 W=vec3(.8,0.,.6); float turn=aO.w+uTime/(9.+9.*fract(aO.w*7.3)), age=fract(turn), go=floor(turn), sd=fract(aO.w*41.7+go*.6180340), big=fract(aO.w*17.3+go*.7548777); // each puff leaves from a new place, with a new shape, every time
   vec3 p=aO.xyz+W*aS.x*(age*.75+age*age*.25)+vec3(0.,aS.y*(.10+.42*age)-aS.x*.20*age*age,0.)+vec3(-.6,0.,.8)*(sd-.5)*aS.y*age*1.1;
@@ -158,18 +164,26 @@ void main(){ const vec3 W=vec3(.8,0.,.6); float turn=aO.w+uTime/(9.+9.*fract(aO.
   vA=smoothstep(0.,.16,age)*pow(1.-age,1.15)*aS.z*(.6+.8*fract(big*7.7))*uBlow*smoothstep(150.,1100.,d);
   vec3 dir=normalize(p-cameraPosition); float mu=sat(dot(dir,uSun)); vec3 c=sunColor()*(.24+.5*pow(mu,5.)+.6*pow(mu,40.))+skyColor(vec3(0.,1.,0.),6000.)*.9+skyColor(normalize(vec3(-uSun.x,.1,-uSun.z)),6000.)*.35; vL=aerial(c,cameraPosition,p);
   gl_Position=vA<.004?vec4(2.,2.,2.,1.):projectionMatrix*v; }`;
-export const PLUME_F = /* glsl */`precision highp float; uniform sampler2D tD; uniform float uTime; varying vec2 vQ; varying float vA,vR; varying vec3 vL;
-void main(){ float r=length(vQ); vec2 u=vec2(vQ.x*.16-uTime*.02,vQ.y*.24)+vec2(vR*7.1,vR*3.7); float n=texture2D(tD,u).r*.65+texture2D(tD,u*2.7+.3).g*.35; float a=smoothstep(1.,.15,r)*smoothstep(.30,.72,n+.22*(1.-r)); gl_FragColor=vec4(vL,sat2(a*vA)); }`.replace('sat2(a*vA)', 'clamp(a*vA,0.,1.)');
+export const PLUME_F =
+  /* glsl */ `precision highp float; uniform sampler2D tD; uniform float uTime; varying vec2 vQ; varying float vA,vR; varying vec3 vL;
+void main(){ float r=length(vQ); vec2 u=vec2(vQ.x*.16-uTime*.02,vQ.y*.24)+vec2(vR*7.1,vR*3.7); float n=texture2D(tD,u).r*.65+texture2D(tD,u*2.7+.3).g*.35; float a=smoothstep(1.,.15,r)*smoothstep(.30,.72,n+.22*(1.-r)); gl_FragColor=vec4(vL,sat2(a*vA)); }`.replace(
+    'sat2(a*vA)',
+    'clamp(a*vA,0.,1.)',
+  );
 // a wisp of blown snow: a soft ribbon along the path it takes. aA: metres along, side, and how wide; aB: age 0..1, seed, strength
-export const WISP_V = COMMON + /* glsl */`
+export const WISP_V =
+  COMMON +
+  /* glsl */ `
 attribute vec3 aT; attribute vec3 aA; attribute vec3 aB; uniform float uShade; varying vec2 vQ; varying float vA,vR; varying vec3 vL;
 void main(){ vec4 v=viewMatrix*vec4(position,1.); vec3 t=(viewMatrix*vec4(aT,0.)).xyz, s=normalize(cross(t,normalize(v.xyz))+1e-4); v.xyz+=s*aA.y*aA.z; float d=length(v.xyz);
   vQ=vec2(aA.x,aA.y); vR=aB.y; vA=aB.z*smoothstep(3.,9.,d)*(1.-smoothstep(70.,130.,d)); vec3 dir=normalize(position-cameraPosition); float mu=sat(dot(dir,uSun));
   vL=sunColor()*(.27+.45*pow(mu,6.))*uShade+skyColor(vec3(0.,1.,0.),6000.)*.9+skyColor(normalize(vec3(-uSun.x,.1,-uSun.z)),6000.)*.3; vL=mix(vec3(dot(vL,vec3(.25,.6,.15)))*vec3(1.22,1.2,1.3),vL,.35+.65*uShade); gl_Position=projectionMatrix*v; }`;
-export const WISP_F = /* glsl */`precision highp float; uniform sampler2D tD; uniform float uTime; varying vec2 vQ; varying float vA,vR; varying vec3 vL;
+export const WISP_F = /* glsl */ `precision highp float; uniform sampler2D tD; uniform float uTime; varying vec2 vQ; varying float vA,vR; varying vec3 vL;
 void main(){ float y=vQ.y+(texture2D(tD,vec2(vQ.x*.013-uTime*.07+vR*31.,vR*7.+uTime*.019)).r-.5)*1.3; float n=texture2D(tD,vec2(vQ.x*.021-uTime*.23+vR*17.,vQ.y*.06+vR*7.+uTime*.031)).r*.6+texture2D(tD,vec2(vQ.x*.041-uTime*.49+vR*43.,vQ.y*.12+vR*3.-uTime*.047)).g*.4; // slides sideways through the noise as it runs, so its shape keeps changing
   gl_FragColor=vec4(vL,clamp((1.-smoothstep(.0,.9,abs(y)))*(1.-smoothstep(.75,1.,abs(vQ.y)))*smoothstep(.36,.72,n)*vA,0.,1.)); }`;
-export const CLOUD_F = COMMON + /* glsl */`
+export const CLOUD_F =
+  COMMON +
+  /* glsl */ `
 varying vec2 vU; uniform highp sampler2D tDepth,tHist,tDist; uniform sampler3D tN; uniform mat4 uInv,uPrev; uniform vec3 uCam;
 layout(location=0) out vec4 oC; layout(location=1) out vec4 oD; uniform float uSeaIn,uSeaOut,uBank,uBankY,uDark,uFrame,uNear,uFar,uKeep,uSteps,uHalf; uniform vec3 uAmb;
 vec3 wind(){return vec3(uTime*.0016,0.,uTime*.0007);}
@@ -206,23 +220,23 @@ void main(){
   float W=before(rd,td,T,smoothstep(.9,.98,cur.a),old,nd), n=nd.x*smoothstep(0.,.3,W);
   oC=mix(cur,old,min(uKeep,n/(n+1.))); oD=vec4(T,min(n+1.,20.),td*.001,1.); }`;
 // bright parts of the frame at quarter size; its mip levels make the glow
-export const GLOW_F = /* glsl */`precision mediump float; varying highp vec2 vU; uniform mediump sampler2D tC,tCl; uniform highp vec2 uPx; uniform float uExp;
+export const GLOW_F = /* glsl */ `precision mediump float; varying highp vec2 vU; uniform mediump sampler2D tC,tCl; uniform highp vec2 uPx; uniform float uExp;
 void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ highp vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.)*uPx; c+=min(texture2D(tC,vU+o).rgb,vec3(24.)); } vec4 k=texture2D(tCl,vU); c=(c*.25*(1.-k.a)+k.rgb)*uExp;
   float l=max(c.r,max(c.g,c.b)); gl_FragColor=vec4(c*smoothstep(1.05,2.6,l),1.); }`;
-export const SOFT_F = /* glsl */`precision mediump float; varying highp vec2 vU; uniform mediump sampler2D tG; uniform highp vec2 uGPx;
+export const SOFT_F = /* glsl */ `precision mediump float; varying highp vec2 vU; uniform mediump sampler2D tG; uniform highp vec2 uGPx;
 vec3 glow(float l,float w){ highp vec2 o=uGPx*exp2(l)*.75; return (textureLod(tG,vU+o,l).rgb+textureLod(tG,vU-o,l).rgb+textureLod(tG,vU+vec2(o.x,-o.y),l).rgb+textureLod(tG,vU-vec2(o.x,-o.y),l).rgb)*.25*w; }
 void main(){ gl_FragColor=vec4(glow(1.,.20)+glow(2.5,.16)+glow(4.,.13)+glow(5.5,.10),1.); }`;
 // how much of the sun shows through the cloud: one answer for the whole picture, so it is looked up at the corners only
-export const FINAL_V = /* glsl */`uniform vec3 uSunS; uniform mediump sampler2D tCl; varying vec2 vU; varying float vS; void main(){ vU=uv; vS=uSunS.z>0.?1.-textureLod(tCl,clamp(uSunS.xy,0.,1.),0.).a:0.; gl_Position=vec4(position.xy,0.,1.); }`;
+export const FINAL_V = /* glsl */ `uniform vec3 uSunS; uniform mediump sampler2D tCl; varying vec2 vU; varying float vS; void main(){ vU=uv; vS=uSunS.z>0.?1.-textureLod(tCl,clamp(uSunS.xy,0.,1.),0.).a:0.; gl_Position=vec4(position.xy,0.,1.); }`;
 // at the size of the cloud picture: the cloud softened as FINAL_F wants it, and a mark on the spots where near and far things meet with cloud about, which are the only ones that need the careful way
-export const MIST_F = /* glsl */`precision highp float; in vec2 vU; uniform mediump sampler2D tCl; uniform highp sampler2D tDepth,tDist; uniform vec4 uEye; uniform vec2 uPx; uniform float uCell; layout(location=0) out vec4 oC; layout(location=1) out vec4 oE;
+export const MIST_F = /* glsl */ `precision highp float; in vec2 vU; uniform mediump sampler2D tCl; uniform highp sampler2D tDepth,tDist; uniform vec4 uEye; uniform vec2 uPx; uniform float uCell; layout(location=0) out vec4 oC; layout(location=1) out vec4 oE;
 void main(){ mediump vec4 k=texture(tCl,vU)*.4+(texture(tCl,vU+uPx*vec2(1.,.4))+texture(tCl,vU+uPx*vec2(-.4,1.))+texture(tCl,vU+uPx*vec2(-1.,-.4))+texture(tCl,vU+uPx*vec2(.4,-1.)))*.15; oC=k; oE=vec4(0.);
   if(k.a+k.r+k.g+k.b>0.){ ivec2 b=ivec2(gl_FragCoord.xy), M=textureSize(tDist,0)-1, sz=textureSize(tDepth,0), p=ivec2(vU*vec2(sz)-uCell*.5); int n=int(ceil(uCell)); float lo=1e9, hi=0., zl=1., zh=0.;
     for(int i=0;i<9;i++){ float t=texelFetch(tDist,clamp(b+ivec2(i%3-1,i/3-1),ivec2(0),M),0).r; lo=min(lo,t); hi=max(hi,t); }
     if(hi<=lo*1.05){ for(int j=0;j<=n;j++) for(int i=0;i<=n;i++){ float z=texelFetch(tDepth,clamp(p+ivec2(i,j),ivec2(0),sz-1),0).r; zl=min(zl,z); zh=max(zh,z); }
       float e=length(vec3((vU*2.-1.)*uEye.xy,1.)); lo=min(lo,min(uEye.z*uEye.w/(uEye.w-zl*(uEye.w-uEye.z))*e,3e4)*.001); hi=max(hi,min(uEye.z*uEye.w/(uEye.w-zh*(uEye.w-uEye.z))*e,3e4)*.001); }
     if(hi>lo*1.05) oE=vec4(1.); } }`;
-export const FINAL_F = /* glsl */`precision highp float; varying vec2 vU; varying float vS; uniform mediump sampler2D tC,tCl,tG,tMist,tEdge; uniform highp sampler2D tDepth,tDist; uniform vec4 uEye; uniform vec2 uPx; uniform vec3 uSunS; uniform float uExp,uFade,uVig,uFrost,uTime,uPop;
+export const FINAL_F = /* glsl */ `precision highp float; varying vec2 vU; varying float vS; uniform mediump sampler2D tC,tCl,tG,tMist,tEdge; uniform highp sampler2D tDepth,tDist; uniform vec4 uEye; uniform vec2 uPx; uniform vec3 uSunS; uniform float uExp,uFade,uVig,uFrost,uTime,uPop;
 mediump vec3 aces(mediump vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
 // the clouds are drawn coarser than the ground: at an edge, take them only from spots that see about as far as this one
 float dist(vec2 u){ vec2 e=(u*2.-1.)*uEye.xy; return min(uEye.z*uEye.w/(uEye.w-texture2D(tDepth,u).r*(uEye.w-uEye.z))*sqrt(1.+dot(e,e)),3e4)*.001; }
