@@ -1,7 +1,9 @@
 // flat out down hundreds of slopes: a loop that never ends shows up as this never finishing
 
+import { start } from './helpers.js';
+
 export default async function (g) {
-  await g.begin('balcony');
+  await g.begin(start('balcony'));
   const s = g.skier,
     key = (k, d) => dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { key: k, bubbles: true }));
   key('ArrowUp', 1);

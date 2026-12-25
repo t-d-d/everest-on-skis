@@ -1,8 +1,8 @@
 // skiing across a slope: body upright and not square to the hill, hips in towards the hill, uphill leg bent more than the downhill one, shins in line with the boots, and turning smoothly from one side to the other
-import { face } from './helpers.js';
+import { face, start } from './helpers.js';
 
 export default async function (g) {
-  await g.begin('balcony');
+  await g.begin(start('balcony'));
   g.busy = true;
   const { normal } = await import('/game/core.js'),
     s = g.skier,

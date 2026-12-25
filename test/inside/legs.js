@@ -1,8 +1,8 @@
 // how his limbs look in a bad fall, measured on the parts as drawn: they should bend at the hip, knee, shoulder and elbow only, and a broken bone should stay the shape it broke in
-import { face } from './helpers.js';
+import { face, start } from './helpers.js';
 
 export default async function (g) {
-  await g.begin('balcony');
+  await g.begin(start('balcony'));
   const s = g.skier,
     V = s.p.constructor,
     deg = 180 / Math.PI,

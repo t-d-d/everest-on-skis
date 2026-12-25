@@ -20,6 +20,8 @@ export default async function (g) {
     ])
       RIDES.push([at, ...w]);
   for (const q of g.SHOTS.slice(1)) RIDES.push([q.d - 25, 'planned, into ' + q.at]);
+  const end = g.PLACES[g.PLACES.length - 1].d - 300; // a shorter descent has no more to try
+  RIDES.splice(0, RIDES.length, ...RIDES.filter(r => r[0] < end));
   for (const [at, name, side, high, far] of RIDES) {
     go(at, false, 2, 0);
     g.scale = 0.1;

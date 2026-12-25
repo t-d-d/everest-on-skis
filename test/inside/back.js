@@ -1,7 +1,9 @@
 // pulling back: how much each amount slows him, that he still turns, and which way he goes in a side-slip
 
+import { start } from './helpers.js';
+
 export default async function (g) {
-  await g.begin('balcony');
+  await g.begin(start('balcony'));
   const s = g.skier,
     o = [],
     W = a => Math.atan2(Math.sin(a), Math.cos(a)),

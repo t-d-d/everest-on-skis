@@ -64,3 +64,9 @@ def report(z, rock, line, via):
     for n, x, zz in via:
         i = int(np.argmin(np.hypot(line[:, 0] - x, line[:, 1] - zz)))
         print(f'  {n:12s} at {d[i]:6.0f} m   height {h[i]:.0f}   steepest in the next 800 m {s[i:i + 40].max() if i < len(s) else 0:.0f}   on rock {100 * np.mean(r[i:i + 40] > .4):.0f}%')
+    for i in np.flatnonzero(s < 1.5):
+        if i and s[i - 1] < 1.5:
+            continue  # said already
+        n = next((k for k, v in enumerate(s[i:]) if v >= 1.5), len(s) - i) * 20
+        if h[i] - h[-1] > 60:
+            print(f'  LOOK: level or uphill for {n} m from {d[i]:.0f} m, near x {line[i, 0]:.0f}, z {line[i, 1]:.0f}. He may stop there: put a point lower down in via')

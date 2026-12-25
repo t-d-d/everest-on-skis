@@ -1,5 +1,5 @@
 // his breathing: comes up as the opening shot closes in, stops in a fall, comes back when he is put back or gets up
-import { face } from './helpers.js';
+import { face, start } from './helpers.js';
 
 export default async function (g) {
   const sl = ms => new Promise(r => setTimeout(r, ms)),
@@ -46,7 +46,7 @@ export default async function (g) {
   }; // the game does not run by itself in these tests
   g.shots = true;
   g.cam = 0;
-  const pr = g.begin('ssummit');
+  const pr = g.begin(start('ssummit'));
   while (g.state !== 'intro') await sl(20);
   const L = [];
   n = 0;

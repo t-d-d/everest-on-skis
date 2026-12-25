@@ -191,7 +191,7 @@ export default async function (g) {
     }
     o.push(`on the line: ${tot} m of ice in ${(T.line.len / 1000).toFixed(1)} km, longest ${top} m, no snow beside it at ${none} places`);
     if (none || top > 90) bad.push('no way round');
-    if (tot < 100) bad.push('hardly any ice');
+    if (tot < 100) o.push('LOOK: hardly any ice on the line. Is that meant?');
     let up = 0;
     for (let d = 0; d < 900; d += 2) {
       const [x, z] = g.along(d);

@@ -5,7 +5,7 @@ import { defaults } from './defaults.js';
 import { SETTINGS, tuned, filled } from './settings.js';
 import { thawLine } from './sun.js';
 
-const asked = globalThis.location ? location.search + location.hash : '';
+const asked = (globalThis.location ? location.search + location.hash : '').split(/\W+/);
 const found = MOUNTAINS.find(m => m.descents.some(d => asked.includes(d.k))) ?? MOUNTAINS[0];
 
 export const MOUNTAIN = filled(defaults(found), found);

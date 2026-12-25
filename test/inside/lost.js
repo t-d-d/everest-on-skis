@@ -1,10 +1,12 @@
 // the browser takes the sound away in every way we know of: does it come back by itself, and how soon? A pause must still be silent
 
+import { start } from './helpers.js';
+
 export default async function (g) {
   const sleep = ms => new Promise(r => setTimeout(r, ms)),
     S = g.radio.snd,
     R = {};
-  await g.begin('ssummit');
+  await g.begin(start('ssummit'));
   g.manual = false;
   g.radio.on = false;
   await sleep(1500);

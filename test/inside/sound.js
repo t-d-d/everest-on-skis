@@ -1,9 +1,11 @@
 // every sound loads, and is heard when it should be: counts what is played on a real run, and how loud each kind of moment is
 
+import { start } from './helpers.js';
+
 export default async function (g) {
   const sleep = ms => new Promise(r => setTimeout(r, ms)),
     S = g.radio.snd;
-  await g.begin('ssummit');
+  await g.begin(start('ssummit'));
   const N = {},
     p0 = S.play.bind(S);
   S.play = (k, o) => {

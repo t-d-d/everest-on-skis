@@ -1,8 +1,10 @@
 // he may only stand still with his skis across the hill, or where it is nearly flat. On rock the skis hold on steeper ground
 
+import { start } from './helpers.js';
+
 export default async function (g) {
   const c = await import('/game/core.js');
-  await g.begin('balcony');
+  await g.begin(start('balcony'));
   g.busy = true;
   g.radio.on = false;
   const s = g.skier,

@@ -1,5 +1,6 @@
 // Runs the scripts of test/inside in the game, several at once, and prints what each of them says.
-//   node test/run.js                          all of them
+//   node test/run.js                          all of them, on every descent
+//   node test/run.js --day bargiel2018        what a new descent has to pass
 //   node test/run.js soft ice                 some
 //   node test/run.js ice --day morrison       on another descent
 //   node test/run.js own M=path               with a value for the script
@@ -14,8 +15,12 @@ for (let i = 0; i < args.length; i++) {
   else if (args[i].includes('=')) { const [k, v] = args[i].split('='); values[k] = /^(true|false|[\d.]+)$/.test(v) ? JSON.parse(v) : v; }
   else names.push(args[i]);
 }
-const all = fs.readdirSync(path.join(__dirname, 'inside')).map(f => f.replace('.js', '')).filter(n => n !== 'helpers' && n !== 'north'),
-  jobs = names.length ? names.map(n => [n, opt.day || (n === 'north' ? 'morrison' : '')]) : [...all.map(n => [n, opt.day]), ...['north', 'ice', 'crust', 'drone'].map(n => [n, 'morrison'])];
+// with no names: everything on the first descent, and on each of the others what depends on its ground, its snow and its places
+const EACH = ['down', 'ice', 'crust', 'soft', 'drone'];
+async function everything() {
+  const [first, ...others] = (await import('../mountains/index.js')).default.flatMap(m => m.descents.map(d => d.k)), all = fs.readdirSync(path.join(__dirname, 'inside')).map(f => f.replace('.js', '')).filter(n => n !== 'helpers');
+  return [...others.flatMap(d => EACH.map(n => [n, d])), ...all.map(n => [n, first])];
+}
 
 function start() {
   const id = setInterval(() => { if (window.__g) { window.__g.manual = true; clearInterval(id); } }, 1);
@@ -27,8 +32,9 @@ async function one([name, day], site) {
   const stop = setTimeout(() => { bad = true; out.push('took too long'); b.close(); }, opt.limit * 1000);
   p.on('pageerror', e => { bad = true; out.push('ERROR ' + e.message + ' ' + ((e.stack || '').split('\n')[1] || '')); });
   try {
-    await offline(p); await p.addInitScript(start); await p.goto(site.url + '#' + (day || 'debug')); await ready(p);
+    await offline(p); await p.addInitScript(start); await p.goto(site.url + '#' + (day || 'any') + '&debug'); await ready(p);
     const r = await p.evaluate(async ([n, v]) => (await import(`/test/inside/${n}.js`)).default(window.__g, v), [name, values]);
+    if (/\bFAILED\b/.test(JSON.stringify(r))) bad = true;
     if (r !== undefined) out.push(typeof r === 'string' ? r : JSON.stringify(r).replace(/","/g, '"\n"').replace(/\},\{/g, '}\n{'));
     if (opt.png) { fs.mkdirSync(opt.png, { recursive: true }); await p.screenshot({ path: path.join(opt.png, `${name}${day && '-' + day}.png`) }); }
   } catch (e) { if (!bad) out.push('ERROR ' + e.message.slice(0, 600)); bad = true; }
@@ -36,7 +42,7 @@ async function one([name, day], site) {
   console.log(`== ${name}${day && ' on ' + day}${bad ? '  FAILED' : ''}  (${Math.round((Date.now() - t) / 1000)} s)\n${out.join('\n')}`); return bad;
 }
 (async () => {
-  const site = serve(), left = [...jobs]; let bad = 0;
+  const site = serve(), left = !names.length && !opt.day ? await everything() : (names.length ? names : EACH).map(n => [n, opt.day]); let bad = 0;
   await Promise.all(Array.from({ length: +opt.at }, async () => { while (left.length) if (await one(left.shift(), site)) bad++; }));
   site.close(); console.log(bad ? bad + ' failed' : 'all ran'); process.exit(bad ? 1 : 0);
 })();

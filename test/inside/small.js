@@ -1,8 +1,8 @@
 // falls of every speed on every slope: which he gets up from, how long it takes, and that he can ski on
-import { face } from './helpers.js';
+import { face, start } from './helpers.js';
 
 export default async function (g) {
-  await g.begin('balcony');
+  await g.begin(start('balcony'));
   const s = g.skier,
     o = [];
   for (const lo of [8, 18, 26, 31, 36, 44])

@@ -1,8 +1,8 @@
 // throw him down at several speeds and places: how long it lasts, what breaks, and that the body stays whole
-import { face } from './helpers.js';
+import { face, start } from './helpers.js';
 
 export default async function (g) {
-  await g.begin('balcony');
+  await g.begin(start('balcony'));
   const s = g.skier,
     res = [];
   for (const [d, sp] of [

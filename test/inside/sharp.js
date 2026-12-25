@@ -1,8 +1,10 @@
 // past full size: a pretend phone takes `base` ms a frame whatever the size and `full` ms at full size, and a screen shows a frame only every 16.7 ms
 
+import { start } from './helpers.js';
+
 export default async function (g) {
   Object.defineProperty(window, 'devicePixelRatio', { value: 2.55, configurable: true });
-  await g.begin('camp2');
+  await g.begin(start('camp2'));
   g.state = 'play';
   const o = [];
   const ride = (full, base, secs, q = () => 0) => {

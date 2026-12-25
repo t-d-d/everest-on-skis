@@ -1,8 +1,8 @@
 // how he stands: tall on gentle ground, lower on steep and fast, boots always on the skis, knees never locked or folded, no sudden jumps
-import { face } from './helpers.js';
+import { face, start } from './helpers.js';
 
 export default async function (g) {
-  await g.begin('balcony');
+  await g.begin(start('balcony'));
   g.busy = true;
   const s = g.skier,
     o = [],

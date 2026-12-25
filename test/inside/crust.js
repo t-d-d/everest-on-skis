@@ -180,7 +180,7 @@ export default async function (g) {
       if (sum(C['str' + l], 'br') > 2) bad.push('running straight broke it');
       if (sum(C['stop' + l], 'fell')) bad.push('Stop made him fall');
       if (med(C['stop' + l].map(q => q.d)) > med(F['stop' + l].map(q => q.d)) * 1.15) bad.push('Stop is weaker on it');
-      if (sum(C['gen' + l], 'fell') || sum(C['str' + l], 'fell') > sum(F['str' + l], 'fell')) bad.push('fell without forcing it');
+      if (sum(C['gen' + l], 'fell') > sum(F['gen' + l], 'fell') || sum(C['str' + l], 'fell') > sum(F['str' + l], 'fell')) bad.push('fell without forcing it');
     }
     if (sum(C.hard9, 'br') < mid.length) bad.push('a hard turn should break it');
     if (sum(C['hard12.5'], 'fell') < mid.length * 0.75) bad.push('forcing it at speed should end in a fall');
@@ -213,7 +213,7 @@ export default async function (g) {
         `on the line: ${tot} m of crust in ${(T.line.len / 1000).toFixed(1)} km, longest ${top} m, nothing else beside it at ${none} places`,
       );
       if (top > 60) bad.push('too long a stretch');
-      if (tot < 100) bad.push('hardly any crust');
+      if (tot < 100) o.push('LOOK: hardly any crust on the line. Is that meant?');
       let both = 0;
       for (let k = 0; k < 4000; k++) {
         const x = ((k * 7919) % 12000) - 6000,

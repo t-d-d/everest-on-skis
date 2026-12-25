@@ -1,7 +1,9 @@
 // straight down at a held speed: how much of the time he is in the air, and how long he lasts; then how far he needs to stop
 
+import { start } from './helpers.js';
+
 export default async function (g) {
-  await g.begin('balcony');
+  await g.begin(start('balcony'));
   const s = g.skier,
     o = [];
   const spots = [];

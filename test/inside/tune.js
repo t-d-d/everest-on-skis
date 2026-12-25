@@ -1,7 +1,9 @@
 // resolution follows the speed of the device: a pretend device takes `full` ms for a frame at full size and `base` ms whatever the size
 
+import { start } from './helpers.js';
+
 export default async function (g) {
-  await g.begin('camp2');
+  await g.begin(start('camp2'));
   g.state = 'play';
   const o = [],
     sizes = [];

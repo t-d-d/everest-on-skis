@@ -1,8 +1,10 @@
 // over bare rock at a crawl and at speed: does he get across, how often do the skis knock, and when is he thrown
 
+import { start } from './helpers.js';
+
 export default async function (g) {
   const c = await import(new URL('game/core.js', document.baseURI).href);
-  await g.begin('balcony');
+  await g.begin(start('balcony'));
   const s = g.skier,
     o = [],
     spots = [];

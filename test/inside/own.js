@@ -1,5 +1,7 @@
 // set M to own, radio, path or both first; the hard way gives nothing away; the others still do
 
+import { start } from './helpers.js';
+
 export default async function (g, { M = 'own' }) {
   const out = {},
     s = g.skier,
@@ -13,7 +15,7 @@ export default async function (g, { M = 'own' }) {
       if (e.checked !== on) e.click();
     }
     const menuLine = g.routeM[0].visible;
-    await g.begin('balcony');
+    await g.begin(start('balcony'));
     for (let i = 0; i < 90; i++) g.sim(0.033);
     for (let i = 0; i < 3; i++) g.frame(0.05);
     const o = {

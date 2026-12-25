@@ -50,6 +50,8 @@ export const set = () => {
   g.settle(60);
   return Math.round(performance.now() - t);
 };
+// a place he can start from: that one, or where this descent has none of that name, its second start
+export const start = k => (g.PLACES.find(p => p.k === k) ?? g.PLACES.filter(p => p.grade)[1]).k;
 // everyone back to where they belong, as if he set off d metres down the climbing route
 export const crewFrom = (morning, d) => {
   const [x, z] = g.along(d, g.T.climb);
