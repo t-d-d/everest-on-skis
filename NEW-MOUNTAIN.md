@@ -70,7 +70,7 @@ Then: `node test/run.js soft ice crust --day <descent>`. They check that each st
 - `times`: the hour at each place. `morning`: the same for the next day, for places after a `night`. `zone`: hours ahead of Greenwich.
 - `places`: in order down the line. The last one is the finish.
   - `k` a short name, `n` its name on the screen, `alt` its height as surveyed, `x`, `z`
-  - `grade`: `green`, `red` or `black`. Only a place with a grade is on the start screen, and the easiest is outlined until the player has skied once
+  - `grade`: `green`, `red` or `black`. Only a place with a grade is on the start screen, and the easiest glows until the player has skied once
   - `say`: the hint shown when he gets there. `radio`: what the crew says
   - `fly`: the drone's shots from there on. `shot`: the opening shot: `{ turn, far, up, look }`. Left out, it is one that looks at the summit
   - `minor`: a small one, not named on the map. `quiet`: a big one, but not named there either. `rope: { to, text }`: bare rock from here, passed on a rope

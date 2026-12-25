@@ -7,15 +7,12 @@ body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.5 var(--sans);
 h1,h2{font-family:var(--serif);font-weight:400;font-style:italic;line-height:1.05;margin:0}p{margin:0}
 button{font:500 16px/1.2 var(--sans);color:var(--ink);background:rgba(7,26,58,.55);border:0;border-radius:4px;min-height:44px;padding:10px 16px;cursor:pointer;backdrop-filter:blur(8px)}button:hover{background:rgba(7,26,58,.8)}button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .main{background:var(--red);color:#1b0500}.main:hover{background:#ff6a4d}
-#menu,#pause,#done,#hud,#btns,#bpause,#mapback,#keys,#bstop,#credit{display:none}
-[data-state=menu] #menu{display:block;position:fixed;left:max(4vw,16px);bottom:max(7vh,44px);width:min(430px,calc(100vw - 32px));max-height:calc(var(--high) - 60px);overflow-y:auto;text-shadow:0 1px 14px rgba(4,14,34,.75)}
-#menu h1{font-size:clamp(40px,6vw,66px);margin-bottom:10px}#menu>p{max-width:36ch}
+#menu,#pause,#done,#hud,#btns,#bpause,#mapback,#keys,#bstop{display:none}
 #picks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:18px 0 12px}#picks button{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;text-shadow:none;padding:10px 12px}#picks b{font-weight:600}#picks i{font-style:normal;opacity:.8;font-size:14px;white-space:nowrap}
-fieldset{border:0;margin:0 0 4px;padding:0}legend{font-size:14px;padding:0;margin-bottom:6px}.seg{display:grid;grid-template-columns:1fr 1.5fr;gap:6px;font-size:14px;white-space:nowrap}.seg input{position:absolute;opacity:0}.seg span{display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:44px;border-radius:4px;background:rgba(7,26,58,.55);cursor:pointer;text-shadow:none}.seg input:checked+span{background:#f6f9fc;color:#071a3a;font-weight:600}.seg input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
+fieldset{border:0;margin:0 0 4px;padding:0}legend{font-size:14px;padding:0;margin-bottom:6px}.seg{display:grid;grid-template-columns:1fr 1.5fr;gap:6px;font-size:14px;white-space:nowrap}.seg input{position:absolute;opacity:0}.seg span{display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:44px;border-radius:4px;background:rgba(7,26,58,.55);cursor:pointer;text-shadow:none}.seg input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
 #cap{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:min(620px,86vw);padding:8px 16px;border-radius:4px;background:rgba(7,26,58,.72);font-size:18px;text-align:center;opacity:0;transition:.25s;pointer-events:none}#cap.on{opacity:1}[data-state=menu] #cap,[data-state=map] #cap{display:none}
 .opts{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:15px}.opts label{display:flex;align-items:center;gap:8px;min-height:44px}input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}input[type=range]{width:110px;accent-color:var(--red)}
 .key{font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.key span{width:22px;height:4px;border-radius:2px}.film{background:var(--red)}.usual{background:#dbe6ee;margin-left:8px}.small{font-size:14px;opacity:.85;margin-top:6px!important}
-[data-state=menu] #credit,[data-state=done] #credit{display:block;position:fixed;right:max(12px,var(--r));bottom:8px;left:max(12px,var(--l));font-size:11px;line-height:1.35;opacity:.75;text-align:right;text-shadow:0 1px 6px #04102a}
 #keys{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);text-align:center;text-shadow:0 1px 8px #04102a;width:min(620px,70vw);pointer-events:none}[data-state=play] #keys.on{display:block}#keys b{font-weight:600;background:rgba(7,26,58,.6);border-radius:3px;padding:1px 7px;margin-left:10px}.tap{display:none}.touch .tap{display:block}.touch .desk{display:none}
 #note{position:fixed;left:max(20px,2.4vw);top:20px;width:min(360px,calc(100vw - 40px));opacity:0;transform:translateY(-6px);transition:.6s;text-shadow:0 1px 12px rgba(4,14,34,.85);pointer-events:none}#note.on{opacity:1;transform:none}#note h2{font-size:32px;margin-bottom:4px}[data-state=menu] #note,[data-state=map] #note,[data-state=done] #note,[data-state=pause] #note{display:none}
 #toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);opacity:0;transition:.35s;font:italic 26px var(--serif);text-shadow:0 1px 12px #04102a;pointer-events:none;text-align:center}#toast.on{opacity:1}
@@ -27,33 +24,21 @@ dl{margin:6px 0 10px;display:grid;gap:4px}dl div{display:flex;justify-content:sp
 #stick{display:none;position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:rgba(7,26,58,.35);pointer-events:none}#nub{position:absolute;left:33px;top:33px;width:44px;height:44px;border-radius:50%;background:rgba(246,249,252,.85)}
 .clean #hud,.clean #btns,.clean #bpause,.clean #note,.clean #keys{opacity:0!important}
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:linear-gradient(#071a3a,#2b5f9e);padding:24px;transition:opacity 1.2s}#load.gone{opacity:0;pointer-events:none}#load h1{font-size:clamp(44px,8vw,84px)}#track{height:3px;width:min(320px,70vw);background:rgba(255,255,255,.25);margin:auto}#bar{height:100%;width:0;background:#fff;transition:width .3s}
-@media(max-height:640px){#menu h1{font-size:38px}#picks{margin:10px 0 8px}#picks button{padding:6px 12px}#menu .small,#menu .key{font-size:13px}[data-state=menu] #menu{bottom:44px}}
-@media(max-width:700px){#menu h1{font-size:40px}.touch #keys{bottom:150px}#picks button{font-size:14px}[data-state=menu] #menu{bottom:76px}}
+@media(max-height:640px){#picks{margin:10px 0 8px}#picks button{padding:6px 12px}}
+@media(max-width:700px){.touch #keys{bottom:150px}#picks button{font-size:14px}}
 @media(prefers-reduced-motion:reduce){#note,#toast,#card,#load{transition:none}}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0}#labels{z-index:1}#menu,#hud,#btns,#bpause,#note,#cap,#toast,#card,#keys,#pause,#done,#credit,#mapback,#bstop,#stick{z-index:2}#load{z-index:9}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0}#labels{z-index:1}#menu,#hud,#btns,#bpause,#note,#cap,#toast,#card,#keys,#pause,#done,#mapback,#bstop,#stick{z-index:2}#load{z-index:9}
 [data-state=menu]::before,[data-state=pause]::before,[data-state=done]::before{opacity:1;background:linear-gradient(90deg,rgba(5,20,50,.86),rgba(5,20,50,.62) 32%,rgba(5,20,50,0) 62%),linear-gradient(0deg,rgba(5,20,50,.6),transparent 16%)}
 .key em{font-style:normal;display:inline-flex;align-items:center;gap:8px}.key .usual{margin-left:0}.key{gap:4px 18px}
 @media(max-width:700px){[data-state=menu]::before,[data-state=done]::before,[data-state=pause]::before{background:linear-gradient(0deg,rgba(5,20,50,.93),rgba(5,20,50,.72) 65%,rgba(5,20,50,.1))}[data-state=menu] #labels{opacity:0}#picks button{white-space:nowrap}#picks i{font-size:13px}}
 #keys{left:auto;right:20px;bottom:20px;transform:none;width:auto;max-width:min(560px,calc(100vw - 320px));text-align:right;justify-content:flex-end}
 @media(max-width:700px){#keys{left:20px;right:20px;bottom:104px;max-width:none;text-align:left;font-size:14px}.touch #keys{bottom:150px;text-align:center}}
-#menu{scrollbar-width:none}#menu::-webkit-scrollbar{display:none}
-@media(max-height:680px) and (min-width:701px){#menu h1{font-size:40px;margin-bottom:4px}#picks button{min-height:38px;padding-top:6px;padding-bottom:6px}#menu small,#menu .hint{display:none}#credit{font-size:10px}}
 body:not([data-guide~=radio]) :is(#bradio, .kr), body[data-guide=own] :is(#bscout, .kf) { display: none; }
 body[data-guide=own] .key { display: none; }
 @media (max-width: 700px) {
   #picks { margin: 12px 0 10px; }
-    #menu h1 { margin-bottom: 4px; }
-  #menu .key, #menu > .small { display: none; }
-  [data-state=menu] #menu { bottom: 14px; max-height: calc(var(--high) - 28px); }
-}
-@media (max-width: 370px), (max-height: 500px) and (max-width: 780px) { #menu .opts { gap: 0 14px; font-size: 14px; } #menu input[type=range] { width: 80px; } }
-/* small screens, either way up: credits come last in the menu instead of sitting over it */
-.cred { display: none; font-size: 11px; line-height: 1.35; opacity: .75; margin-top: 12px; }
-@media (max-width: 700px), (max-height: 500px) { #menu .cred { display: block; } [data-state=menu] #credit { display: none; } }
+  }
 @media (max-height: 500px) and (min-width: 560px) {
-  [data-state=menu] #menu { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; column-gap: 28px; width: min(820px, calc(100vw - 2 * max(4vw, 16px))); bottom: 12px; max-height: calc(var(--high) - 24px); }
-  #menu > :is(h1, p, #picks) { grid-column: 1; } #menu fieldset { grid-column: 2; grid-row: 1 / 4; } #menu .opts { grid-column: 2; grid-row: 4; }
-  #menu .key, #menu > .small { display: none; } #menu .cred { grid-column: 1 / -1; max-width: none; }
   #picks button { font-size: 14px; white-space: nowrap; }
   [data-state=menu]::before, [data-state=pause]::before { background: rgba(5, 20, 50, .74); }
   [data-state=menu] #labels { display: none; }
@@ -68,7 +53,6 @@ body[data-guide=own] .key { display: none; }
   #pause > :is(h2, p, button) { grid-column: 1; } #pause fieldset { grid-column: 2; grid-row: 1 / 4; margin: 0; } #pause .opts { grid-column: 2; grid-row: 4 / 6; align-content: start; }
 }
 [hidden] { display: none !important; }
-@media (max-height: 500px) and (min-width: 560px) { [data-state=menu] #menu { grid-template-rows: none; } #menu #picks { grid-row: 3 / 6; align-self: start; } #menu .big { grid-column: 2; grid-row: 4; } #menu .opts { grid-row: 5; } #menu .cred { grid-row: 6; } }
 /* starts: name, then height and how hard it is, marked like a ski run */
 #picks button { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
 #picks i { display: inline-flex; align-items: center; opacity: .95; }
@@ -86,14 +70,8 @@ body[data-guide=own] .key { display: none; }
 #zoom button { width: 48px; height: 48px; padding: 0; font-size: 26px; line-height: 1; touch-action: manipulation; }
 [data-state=map] #cap { display: none; }
 #labels .you b { font-family: system-ui, sans-serif; font-size: 14px; font-style: normal; font-weight: 600; background: var(--red); color: #071a3a; padding: 2px 8px; border-radius: 4px; text-shadow: none; }
-#dayline { margin-top: 6px; font-size: 15px; }
-@media (max-width: 700px), (max-height: 800px) { #dayline { font-size: 14px; margin-top: 4px; } }
-@media (max-height: 800px) { #basis { display: none; } }
-@media (max-height: 680px) and (min-width: 701px) { #menu #blurb { display: none; } }
-@media (max-height: 500px) and (min-width: 560px) { #menu > p { display: none; } #menu #which { grid-column: 1; grid-row: 2; } #menu fieldset { grid-row: 1 / 4; } }
 #which { grid-template-columns: repeat(3, 1fr); margin: 0 0 8px; } #which:empty { display: none; }
-#which span { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 50px; padding: 6px 12px; } #which span::before { display: none; } #which b { display: flex; align-items: center; gap: 7px; } .stage { font-style: normal; font-weight: 600; font-size: 11px; line-height: 16px; padding: 0 5px; border-radius: 3px; background: #ffd23f; color: #071a3a; } #which i { font-style: normal; font-size: 13px; opacity: .9; }
-#blurb { max-width: 40ch; }
+#which input:checked + span { background: rgba(7, 26, 58, .85); box-shadow: inset 0 0 0 1.5px #f6f9fc; } #which span { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 50px; padding: 6px 12px; } #which span::before { display: none; } #which b { display: flex; align-items: center; gap: 7px; } .stage { font-style: normal; font-weight: 600; font-size: 11px; line-height: 16px; padding: 0 5px; border-radius: 3px; background: #ffd23f; color: #071a3a; } #which i { font-style: normal; font-size: 13px; opacity: .9; }
 /* while skiing: what he reads is at the top, what he presses is at the bottom, where hands cover the screen */
 :is([data-state=play], [data-state=scout]) #hud { display: block; position: fixed; left: max(16px, var(--l)); right: calc(62px + max(10px, var(--r))); top: max(10px, var(--t)); pointer-events: none; text-shadow: 0 1px 3px rgba(4, 14, 34, .6), 0 1px 14px rgba(4, 14, 34, .6); }
 :is([data-state=play], [data-state=scout])::before { opacity: 1; background: linear-gradient(180deg, rgba(5, 20, 50, .42), rgba(5, 20, 50, .18) 70px, transparent 140px); }
@@ -133,16 +111,10 @@ body[data-guide=own] .key { display: none; }
 #which u { text-decoration: none; }
 @media (max-width: 420px), (max-height: 500px) { #which span { padding: 6px 8px; } #which i { font-size: 12px; } }
 @media (max-width: 370px), (max-height: 500px) and (max-width: 780px) { #which u { display: none; } #which b { gap: 5px; } } /* no room for the year */
-@media (max-width: 370px), (max-height: 500px) and (max-width: 780px) { #help .seg { font-size: 14px; } #help .seg span { padding: 8px 9px; gap: 7px; } }
-#menu #film { max-width: none; margin-top: 8px; font-size: 14px; line-height: 1.5; } #film a { color: inherit; text-underline-offset: 3px; padding: 10px 0; } #film a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-@media (max-height: 500px) and (min-width: 560px) { #menu #film { display: block; grid-column: 1 / -1; max-width: none; margin-top: 10px; } #menu #film[hidden] { display: none; } #menu .cred { grid-row: auto; margin-top: 4px; } }
 /* the same for what is not skiing */
-#menu, #pause, #done, #title { margin-left: max(0px, var(--l) - 20px); margin-bottom: var(--b); max-width: calc(100vw - 24px - var(--l) - var(--r)); }
-#credit, #mapback { margin-bottom: var(--b); } #zoom { margin-right: var(--r); }
+#pause, #done, #title { margin-left: max(0px, var(--l) - 20px); margin-bottom: var(--b); max-width: calc(100vw - 24px - var(--l) - var(--r)); }
+#mapback { margin-bottom: var(--b); } #zoom { margin-right: var(--r); }
 /* full screen, and the home screen */
-.big { display: flex; gap: 6px; margin-top: 8px; } .big button { flex: 1 1 auto; white-space: nowrap; padding: 10px 8px; text-shadow: none; } .big:not(:has(button:not([hidden]))) { display: none; }
-@media (max-width: 370px), (max-height: 500px) and (max-width: 780px) { #menu .big button { font-size: 14px; } }
-@media (hover: hover) and (pointer: fine) { #menu .big { display: none; } }
 #how { border: 0; border-radius: 8px; padding: 22px 24px; width: min(360px, calc(100vw - 40px - var(--l) - var(--r))); max-height: calc(var(--high) - 20px); overflow-y: auto; background: var(--deep); color: var(--ink); } #how::backdrop { background: rgba(4, 14, 34, .72); }
 #how h2 { font-size: 32px; } #how ol { margin: 14px 0 18px; padding-left: 22px; display: grid; gap: 10px; font-size: 17px; } #how small { display: block; font-size: 14px; opacity: .8; } #how button { width: 100%; }
 #how svg { width: 24px; height: 24px; vertical-align: -5px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -153,14 +125,27 @@ body[data-guide=own] .key { display: none; }
 /* the opening: a tap, then the flight to the start screen */
 #tap { display: none; font-size: 20px; } #load.ready { align-content: end; padding-bottom: calc(16vh + var(--b)); background: linear-gradient(180deg, rgba(5, 20, 50, .3), rgba(5, 20, 50, .05) 40%, rgba(5, 20, 50, .45)); cursor: pointer; text-shadow: 0 1px 16px rgba(4, 14, 34, .8); } #load.ready :is(#track, #msg) { display: none; } #load.ready #tap { display: block; animation: glow 2.2s ease-in-out infinite; }
 @keyframes glow { 50% { opacity: .55; } }
-[data-state=menu] :is(#menu, #credit) { animation: come .7s; } [data-state=menu]::before { animation: come .7s; } @keyframes come { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { #load.ready #tap, [data-state=menu] :is(#menu, #credit), [data-state=menu]::before { animation: none; } }
+[data-state=menu] #menu { animation: come .7s; } [data-state=menu]::before { animation: come .7s; } @keyframes come { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #load.ready #tap, [data-state=menu] #menu, [data-state=menu]::before { animation: none; } }
 #next { display: flex; justify-content: space-between; align-items: center; } #next b { font-weight: 600; } #next .grade { font-size: 14px; }
 [data-state=done] #done { max-height: calc(var(--high) - 24px); overflow-y: auto; scrollbar-width: none; }
 @media (max-height: 640px) { [data-state=done] #done { bottom: 12px; gap: 6px; } #done h2 { font-size: 38px; } #done dl { margin: 2px 0 6px; gap: 0; font-size: 15px; } }
 @media (max-height: 500px) and (min-width: 560px) { [data-state=done] #done { grid-template-columns: 1fr 1fr; column-gap: 28px; align-content: end; width: min(700px, calc(100vw - 2 * max(4vw, 16px))); } #done > :is(h2, p) { grid-column: 1 / -1; } #done dl { grid-column: 1; grid-row: 3 / 7; } #done button { grid-column: 2; } }
-[data-state=done] :is(#cap, #credit) { display: none; } /* the credits are on the start screen */
+[data-state=done] :is(#cap) { display: none; }
 @media (max-width: 700px), (max-height: 500px) { [data-state=done] #done { bottom: 16px; } [data-state=done] #labels { display: none !important; } [data-state=done] #zoom { top: max(10px, var(--t)); right: 10px; transform: none; grid-auto-flow: column; } }
 @media (max-height: 500px) and (min-width: 560px) { [data-state=done]::before { background: rgba(5, 20, 50, .6); } }
-#picks .first { box-shadow: inset 0 0 0 2px var(--red); } /* a hint, where to begin */
 #which label { position: relative; } #which .stage { position: absolute; top: -7px; right: 5px; text-shadow: none; } /* on the edge, as there is no room beside the name on a phone */
+/* the start screen: which mountain, where from, and the rest folded away */
+[data-state=menu] #menu { display: block; position: fixed; left: calc(max(4vw, 16px, var(--l) + 14px) - 16px); bottom: calc(max(5vh, 14px) + var(--b)); width: min(462px, 100vw - var(--l) - var(--r)); max-height: calc(var(--high) - max(5vh, 14px) - 10px); padding: 0 16px 6px; overflow-y: auto; scrollbar-width: none; text-shadow: 0 1px 14px rgba(4, 14, 34, .75); } #menu::-webkit-scrollbar { display: none; }
+#menu h1 { font-size: clamp(40px, 6vw, 60px); margin-bottom: 12px; } #blurb { max-width: 40ch; } #dayline { margin-top: 4px; font-size: 14px; opacity: .85; } #dayline b { font-weight: 400; } #picks { margin: 20px 0 14px; }
+.big { display: flex; flex-wrap: wrap; gap: 6px; } .big button { flex: 1 1 auto; white-space: nowrap; padding: 10px 8px; font-size: 15px; text-shadow: none; } @media (hover: hover) and (pointer: fine) { .big :is(.fs, #install) { display: none; } .big button { flex: none; padding: 10px 16px; } }
+#set { padding: 12px 0 2px; } .key { margin-top: 8px; } #menu #film { margin-top: 8px; font-size: 14px; } #film a { color: inherit; text-underline-offset: 3px; padding: 10px 0; } #film a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } :is(#basis, #cred) { margin-top: 10px; font-size: 12px; line-height: 1.4; opacity: .8; }
+/* where a new player should begin */
+#picks .first { position: relative; background: rgba(255, 79, 46, .3); box-shadow: 0 0 0 2px var(--red), 0 0 16px 3px rgba(255, 79, 46, .75); animation: beat 1.8s ease-in-out infinite; } @keyframes beat { 50% { box-shadow: 0 0 0 2px #ff8a5c, 0 0 26px 9px rgba(255, 99, 56, .95); } }
+#picks .first::after { content: "Start here"; position: absolute; top: -9px; right: 6px; padding: 0 6px; border-radius: 3px; background: var(--red); color: #1b0500; font-size: 12px; font-weight: 600; line-height: 18px; } @media (prefers-reduced-motion: reduce) { #picks .first { animation: none; } }
+@media (max-height: 640px) { #menu h1 { font-size: 38px; margin-bottom: 10px; } #picks { margin: 16px 0 10px; } }
+@media (max-width: 370px), (max-height: 500px) and (max-width: 780px) { #menu .big button { font-size: 14px; } #menu .opts { gap: 0 14px; font-size: 14px; } #menu input[type=range] { width: 80px; } #help .seg { font-size: 14px; } #help .seg span { padding: 8px 9px; gap: 7px; } }
+@media (max-height: 500px) and (min-width: 560px) { /* sideways: what it is on the left, where from on the right */
+  [data-state=menu] #menu { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto auto 1fr; column-gap: 28px; width: min(860px, 100vw - max(4vw, 16px, var(--l) + 14px) - max(16px, var(--r)) + 32px); } #menu > * { grid-column: 1; } #menu > #picks { grid-column: 2; grid-row: 1 / 6; align-self: center; margin: 12px 0; } #menu > #set { grid-column: 1 / -1; } #blurb { font-size: 15px; } .big { margin-top: 12px; }
+}
+#tap small { display: block; margin-top: 8px; font-size: 15px; opacity: .85; }

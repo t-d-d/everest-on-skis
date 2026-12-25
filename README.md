@@ -63,7 +63,7 @@ On the north face there is a step of bare rock in the Hornbein Couloir. He takes
 
 On the south side, other climbers are out at the times they would be. In the afternoon a climbing partner follows you down from the summit on foot, two stragglers are heading for Camp 4 and a pair are going down to Camp 3. Nobody is going up that late. The next morning, teams that came up through the icefall in the dark are walking between Camp 1 and Camp 2, and others are on their way down. Give them room.
 
-Tick **Radio** for directions by voice, **Path on the snow** to have the line marked, or both. Both are on until you turn one off, and the game remembers. With neither you are on your own: no voice, no markers, no drone and no line on the map. These, the captions and the music volume are on the pause screen too.
+Under **Settings**, tick **Radio** for directions by voice, **Path on the snow** to have the line marked, or both. Both are on until you turn one off, and the game remembers. With neither you are on your own: no voice, no markers, no drone and no line on the map. These, the captions and the music volume are on the pause screen too.
 
 ## How it is put together
 

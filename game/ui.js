@@ -17,7 +17,7 @@ export function titles() {
   const t = MOUNTAIN.name + ' on skis';
   document.title = document.title.replace(/^(Test: )?.*/, '$1' + t); // the test version says so
   for (const h of document.querySelectorAll('h1')) h.textContent = t;
-  if (MOUNTAIN.credits) $('credit').textContent = MOUNTAIN.credits;
+  if (MOUNTAIN.credits) $('cred').textContent = MOUNTAIN.credits;
   $('usual').hidden = !MOUNTAIN.climb;
 }
 export function buttons() {
@@ -114,10 +114,13 @@ function screens() {
   sb.onpointerdown = () => (G.stopBtn = true);
   sb.onpointerup = sb.onpointerleave = sb.onpointercancel = () => (G.stopBtn = false);
   click('bradio', () => radio.again(G.skier));
-  const c = document.createElement('p');
-  c.className = 'cred';
-  c.textContent = $('credit').textContent;
-  $('menu').append(c);
+  // what a new player does not need is folded away
+  click('bset', () => {
+    const open = $('set').hidden;
+    $('set').hidden = !open;
+    $('bset').setAttribute('aria-expanded', open);
+    if (open) $('set').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
   if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
   tiltShow();
   $('look').onchange = e => {
