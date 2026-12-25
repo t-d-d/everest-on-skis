@@ -14,7 +14,7 @@ export default {
   places: [
     {
       k: 'summit',
-      id: 'nsummit',
+      radio: 'Radio check. I have you on the summit. North side today. Drop off to your left, and work down to the high snowfield.',
       n: 'Summit',
       alt: 8849,
       x: 1949,
@@ -29,6 +29,7 @@ export default {
     },
     {
       k: 'nfield',
+      radio: "That's the high snowfield. The couloir starts at the bottom left corner. Nothing else goes.",
       n: 'The high snowfield',
       alt: 8600,
       x: 1806,
@@ -38,6 +39,7 @@ export default {
     },
     {
       k: 'nrope',
+      radio: "Stop there. It's bare rock for two hundred metres. Skis off, and clip in to the rope.",
       n: 'Hornbein Couloir',
       alt: 8520,
       x: 1737,
@@ -49,6 +51,7 @@ export default {
     },
     {
       k: 'nfoot',
+      radio: "Skis on. This is the Hornbein. It's narrow, and it's icy. One turn at a time.",
       n: 'Below the rock',
       map: 'Hornbein Couloir',
       alt: 8250,
@@ -61,6 +64,7 @@ export default {
     },
     {
       k: 'nmouth',
+      radio: "You're out of the couloir. Open face below you. There's rock on your right, so stay left of it.",
       n: 'Couloir mouth',
       quiet: 1,
       alt: 8000,
@@ -76,6 +80,7 @@ export default {
     },
     {
       k: 'nface',
+      radio: 'Two cliffs below you. The way goes between them.',
       n: 'The open face',
       alt: 7370,
       x: 1292,
@@ -86,6 +91,7 @@ export default {
     },
     {
       k: 'njap',
+      radio: "That's the Japanese Couloir. Stay in the middle, all the way to the glacier.",
       n: 'Japanese Couloir',
       alt: 7130,
       x: 1297,
@@ -96,6 +102,7 @@ export default {
     },
     {
       k: 'nschrund',
+      radio: 'Bergschrund below you. Point them straight, and let them run.',
       n: 'Bergschrund',
       alt: 6530,
       x: 1098,
@@ -110,6 +117,7 @@ export default {
     },
     {
       k: 'ncamp1',
+      radio: "That's it. You're down. All of it.",
       n: 'Camp 1',
       alt: 6088,
       x: -447,

@@ -19,5 +19,5 @@ export const arrive = p => {
     note(p.n, w ? p.say : p.alt.toLocaleString('en-GB') + ' m', w ? 9500 : 4500);
   }
   radio.last = radio.t;
-  radio.say(['p_' + (p.id || p.k)], true);
+  radio.place(p);
 };

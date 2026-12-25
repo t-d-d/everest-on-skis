@@ -1,12 +1,11 @@
 // what is on the screen while skiing, at phone and desktop sizes: nothing overlaps or spills, what he reads is out of reach of his thumbs, and the bottom buttons take a tap but let a drag steer: node test/playing.js [folder for pictures]
-const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), out = process.argv[2];
-const ty = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
+const { serve, browser, offline, ready } = require('./lib'), out = process.argv[2];
 (async () => {
-  const sv = http.createServer((q, r) => { const f = path.join(root, q.url.split(/[?#]/)[0].replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': ty[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); }).listen(0);
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0; const ok = (n, c, x = '') => { console.log(c ? 'ok  ' : 'FAIL', n, x); bad += !c; };
+  const site = serve();
+  const b = await browser(); let bad = 0; const ok = (n, c, x = '') => { console.log(c ? 'ok  ' : 'FAIL', n, x); bad += !c; };
   await Promise.all([[true, [[320, 568], [360, 740], [412, 860], [568, 320], [667, 375], [860, 400]]], [false, [[960, 540], [1440, 900]]]].map(async ([phone, sizes]) => {
-    const p = await b.newPage({ viewport: { width: sizes[0][0], height: sizes[0][1] }, hasTouch: phone, isMobile: phone }); p.on('pageerror', e => ok(e.message, false)); if (process.env.THREE_JS) await p.route('**/three.module.js', r => r.fulfill({ path: process.env.THREE_JS, contentType: 'text/javascript' }));
-    await p.goto('http://127.0.0.1:' + sv.address().port + '/#debug'); await p.waitForFunction(() => window.__g?.ready, null, { timeout: 80000 });
+    const p = await b.newPage({ viewport: { width: sizes[0][0], height: sizes[0][1] }, hasTouch: phone, isMobile: phone }); p.on('pageerror', e => ok(e.message, false)); await offline(p);
+    await p.goto(site.url + '#debug'); await ready(p);
     const long = await p.evaluate(async () => { const g = __g; g.scale = .3; g.resize(); g.shots = false; g.manual = true; g.radio.on = false; await g.begin('camp2'); g.busy = false; g.sim(.03); g.frame(.01); return g.PLACES.map(q => q.n).sort((a, b) => b.length - a.length)[0]; }); await p.addStyleTag({ content: '*{transition:none!important}' });
     for (const [w, h] of sizes) for (const [still, help] of [[false], [true], [true, 1]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(120);
       const r = await p.evaluate(([long, still, help, w, h]) => { const $ = i => document.getElementById(i), g = __g; g.draw(.001); $('spd').textContent = '104'; $('slope').textContent = '58°'; $('place').textContent = long; $('line').textContent = '180 m from a known line'; document.body.toggleAttribute('data-still', still); $('toast').classList.remove('on'); $('keys').classList.toggle('on', still); $('cap').textContent = 'Radio check. I have you on the summit. Follow the crest south east. Cornices on your left, so stay off the edge.'; $('cap').classList.add('on'); $('nh').textContent = long; $('nb').textContent = 'Two cliffs below you. The way goes between them. Stay right until you can see it.'; $('note').classList.toggle('on', !help);

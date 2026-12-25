@@ -1,0 +1,97 @@
+{
+"bargiel.summit": [
+0,
+6.312,
+"Radio check. I have you on the summit. Follow the crest south east. Cornices on your left, so stay off the edge."
+],
+"bargiel.step": [
+6.612,
+4.276,
+"Hillary Step below you. It's narrow. Side-slip it, nice and slow."
+],
+"bargiel.ssummit": [
+11.188,
+4.104,
+"South Summit. The ridge bends left from here. Follow it down to the Balcony."
+],
+"bargiel.balcony": [
+15.592,
+4.606,
+"That's the Balcony. Leave the ridge here. Turn right, and drop down the snow face to the Col."
+],
+"bargiel.col": [
+20.498,
+4.355,
+"South Col. We want the couloir on the west side. Skier's right of the Geneva Spur."
+],
+"bargiel.schrund": [
+25.152,
+5.205,
+"Bergschrund below, at the foot of the couloir. There's one good snow bridge. I'll talk you onto it."
+],
+"bargiel.camp2": [
+30.658,
+4.421,
+"Morning. It froze hard overnight. Let's go, before the sun gets to work on it."
+],
+"bargiel.camp1": [
+35.378,
+6.846,
+"Stop, and listen. The way we planned has collapsed. Start down the right side, then work across left, to the rock under Nuptse."
+],
+"bargiel.buttress": [
+42.524,
+4.516,
+"Rock wall on your left. Cross the snow shelf at its foot, then drop onto the avalanche slope."
+],
+"bargiel.bc": [
+47.341,
+2.713,
+"That's it. You're down. You're actually down."
+],
+"morrison.summit": [
+50.354,
+6.513,
+"Radio check. I have you on the summit. North side today. Drop off to your left, and work down to the high snowfield."
+],
+"morrison.nfield": [
+57.166,
+4.706,
+"That's the high snowfield. The couloir starts at the bottom left corner. Nothing else goes."
+],
+"morrison.nrope": [
+62.173,
+5.271,
+"Stop there. It's bare rock for two hundred metres. Skis off, and clip in to the rope."
+],
+"morrison.nfoot": [
+67.743,
+5.201,
+"Skis on. This is the Hornbein. It's narrow, and it's icy. One turn at a time."
+],
+"morrison.nmouth": [
+73.244,
+4.692,
+"You're out of the couloir. Open face below you. There's rock on your right, so stay left of it."
+],
+"morrison.nface": [
+78.236,
+2.971,
+"Two cliffs below you. The way goes between them."
+],
+"morrison.njap": [
+81.507,
+3.325,
+"That's the Japanese Couloir. Stay in the middle, all the way to the glacier."
+],
+"morrison.nschrund": [
+85.132,
+3.032,
+"Bergschrund below you. Point them straight, and let them run."
+],
+"morrison.ncamp1": [
+88.464,
+2.486,
+"That's it. You're down. All of it."
+]
+}

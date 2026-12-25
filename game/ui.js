@@ -15,7 +15,7 @@ import { toast, hud } from './hud.js';
 // the name of the mountain, before anything is loaded
 export function titles() {
   const t = MOUNTAIN.name + ' on skis';
-  document.title = t;
+  document.title = document.title.replace(/^(Test: )?.*/, '$1' + t); // the test version says so
   for (const h of document.querySelectorAll('h1')) h.textContent = t;
   if (MOUNTAIN.credits) $('credit').textContent = MOUNTAIN.credits;
   $('usual').hidden = !MOUNTAIN.climb;

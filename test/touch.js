@@ -1,15 +1,14 @@
 // skiing and looking around on a phone, with real touches and phone movement: node test/touch.js [folder for pictures]
-const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), out = process.argv[2];
-const ty = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
+const { serve, browser, offline } = require('./lib'), out = process.argv[2];
 (async () => {
-  const sv = http.createServer((q, r) => { const f = path.join(root, q.url.split(/[?#]/)[0].replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': ty[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); }).listen(0);
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0; const ok = (n, c, x = '') => { console.log(c ? 'ok  ' : 'FAIL', n, x); bad += !c; };
+  const site = serve();
+  const b = await browser(); let bad = 0; const ok = (n, c, x = '') => { console.log(c ? 'ok  ' : 'FAIL', n, x); bad += !c; };
   await Promise.all([[390, 780, 0, ''], [780, 390, 90, ''], [390, 780, 0, 'iPhone '], [390, 780, 0, 'refused ']].map(async ([w, h, turned, kind]) => {
     const N = (kind || w + 'x' + h + ' ') + '', p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }), c = await p.context().newCDPSession(p), ev = f => p.evaluate(f);
-    p.on('pageerror', e => ok(N + e.message, false)); await p.route('**/three.module.js', r => r.fulfill({ path: process.env.THREE_JS, contentType: 'text/javascript' }));
+    p.on('pageerror', e => ok(N + e.message, false)); await offline(p);
     if (!kind) await p.addInitScript(() => { delete DeviceOrientationEvent.requestPermission; }); // as on Android, where it just works
     if (kind) await p.addInitScript(k => { window.asked = 0; DeviceOrientationEvent.requestPermission = () => { window.asked++; window.tapped = navigator.userActivation.isActive; return Promise.resolve(k === 'refused ' ? 'denied' : 'granted'); }; }, kind);
-    await p.goto('http://127.0.0.1:' + sv.address().port + '/#debug'); await p.waitForFunction(() => window.__g && __g.ready, null, { timeout: 80000 });
+    await p.goto(site.url + '#debug'); await p.waitForFunction(() => window.__g && __g.ready, null, { timeout: 80000 });
     await ev(() => { __g.scale = .15; __g.resize(); __g.shots = false; __g.manual = true; __g.draw(.01); }); const box = () => ev(() => !document.getElementById('tilt').hidden);
     // hold the phone: turned left or right, and tipped, by some degrees. The readings are sent as the browser would send them
     const D = 57.29578, mul = (A, B) => A.map((_, i) => A.map((_, j) => A[i].reduce((s, v, k) => s + v * B[k][j], 0))), rot = (x, d) => { const a = d / D, c = Math.cos(a), s = Math.sin(a); return x === 'x' ? [[1, 0, 0], [0, c, -s], [0, s, c]] : x === 'y' ? [[c, 0, s], [0, 1, 0], [-s, 0, c]] : [[c, -s, 0], [s, c, 0], [0, 0, 1]]; };

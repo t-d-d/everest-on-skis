@@ -1,10 +1,9 @@
 // the map by touch: pinch, two-finger slide, one-finger turn, zoom buttons, and lines hidden behind mountains: node test/map.js [picture.png]
-const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
-const ty = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
+const { serve, browser, offline } = require('./lib');
 (async () => {
-  const sv = http.createServer((q, r) => { const f = path.join(root, q.url.split(/[?#]/)[0].replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': ty[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); }).listen(0);
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }); let bad = 0; const ok = (n, c, x = '') => { console.log(c ? 'ok  ' : 'FAIL', n, x); bad += !c; };
-  const p = await b.newPage({ viewport: { width: 390, height: 780 }, hasTouch: true }); p.on('pageerror', e => ok(e.message, false)); await p.route('**/three.module.js', r => r.fulfill({ path: process.env.THREE_JS, contentType: 'text/javascript' })); await p.goto('http://127.0.0.1:' + sv.address().port + '/#debug'); await p.waitForFunction(() => window.__g && __g.ready, null, { timeout: 60000 });
+  const site = serve();
+  const b = await browser('--autoplay-policy=no-user-gesture-required'); let bad = 0; const ok = (n, c, x = '') => { console.log(c ? 'ok  ' : 'FAIL', n, x); bad += !c; };
+  const p = await b.newPage({ viewport: { width: 390, height: 780 }, hasTouch: true }); p.on('pageerror', e => ok(e.message, false)); await offline(p); await p.goto(site.url + '#debug'); await p.waitForFunction(() => window.__g && __g.ready, null, { timeout: 60000 });
   await p.evaluate(async () => { __g.shots = false; __g.manual = true; __g.scale = .3; __g.resize(); await __g.begin('camp2'); document.getElementById('bmap').click(); }); const c = await p.context().newCDPSession(p), touch = (type, a) => c.send('Input.dispatchTouchEvent', { type, touchPoints: a.map(([x, y], id) => ({ x, y, id })) });
   const fr = n => p.evaluate(n => { for (let i = 0; i < n; i++) __g.frame(.1); }, n), look = () => p.evaluate(() => ({ z: __g.zoom, state: __g.state, cam: __g.cam3.position.toArray(), dir: __g.cam3.rotation.y, near: __g.height && __g.cam3.position.distanceTo(__g.skier.p), scale: visualViewport.scale })), two = async (A, B, n = 6) => { await touch('touchStart', [A[0]]); await touch('touchStart', A); for (let i = 1; i <= n; i++) { await touch('touchMove', A.map((q, k) => q.map((v, j) => v + (B[k][j] - v) * i / n))); await fr(1); } await touch('touchEnd', []); };
   await fr(1); const a = await look(); ok('zoom buttons show', await p.locator('#zin').isVisible());

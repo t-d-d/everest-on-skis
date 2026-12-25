@@ -11,6 +11,7 @@ export default {
   places: [
     {
       k: 'summit',
+      radio: 'Radio check. I have you on the summit. Follow the crest south east. Cornices on your left, so stay off the edge.',
       n: 'Summit',
       alt: 8849,
       x: 1948.6,
@@ -22,6 +23,7 @@ export default {
     },
     {
       k: 'step',
+      radio: "Hillary Step below you. It's narrow. Side-slip it, nice and slow.",
       n: 'Hillary Step',
       alt: 8790,
       x: 1967,
@@ -35,6 +37,7 @@ export default {
     },
     {
       k: 'ssummit',
+      radio: 'South Summit. The ridge bends left from here. Follow it down to the Balcony.',
       n: 'South Summit',
       quiet: 1,
       alt: 8749,
@@ -47,6 +50,7 @@ export default {
     },
     {
       k: 'balcony',
+      radio: "That's the Balcony. Leave the ridge here. Turn right, and drop down the snow face to the Col.",
       n: 'The Balcony',
       quiet: 1,
       alt: 8400,
@@ -62,6 +66,7 @@ export default {
     },
     {
       k: 'col',
+      radio: "South Col. We want the couloir on the west side. Skier's right of the Geneva Spur.",
       n: 'South Col, Camp 4',
       alt: 7906,
       x: 2452,
@@ -78,6 +83,7 @@ export default {
     },
     {
       k: 'schrund',
+      radio: "Bergschrund below, at the foot of the couloir. There's one good snow bridge. I'll talk you onto it.",
       n: 'Bergschrund',
       alt: 6900,
       x: 790,
@@ -91,6 +97,7 @@ export default {
     },
     {
       k: 'camp2',
+      radio: "Morning. It froze hard overnight. Let's go, before the sun gets to work on it.",
       n: 'Camp 2',
       alt: 6400,
       x: -611,
@@ -108,6 +115,8 @@ export default {
     },
     {
       k: 'camp1',
+      radio:
+        'Stop, and listen. The way we planned has collapsed. Start down the right side, then work across left, to the rock under Nuptse.',
       n: 'Camp 1',
       alt: 6060,
       x: -2835,
@@ -120,6 +129,7 @@ export default {
     },
     {
       k: 'buttress',
+      radio: 'Rock wall on your left. Cross the snow shelf at its foot, then drop onto the avalanche slope.',
       n: 'The rock buttress',
       alt: 5740,
       x: -3600,
@@ -131,7 +141,16 @@ export default {
       ],
       say: 'Cross the snow shelf at the foot of the rock wall, then drop onto the avalanche slope beyond it.',
     },
-    { k: 'bc', n: 'Base Camp', alt: 5364, x: -5461, z: -447, say: '', stop: [-5428, -422] },
+    {
+      k: 'bc',
+      radio: "That's it. You're down. You're actually down.",
+      n: 'Base Camp',
+      alt: 5364,
+      x: -5461,
+      z: -447,
+      say: '',
+      stop: [-5428, -422],
+    },
   ],
   date: [2025, 9, 22],
   zone: 5.75, // Nepal time

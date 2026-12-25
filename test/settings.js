@@ -1,12 +1,11 @@
 // the settings on the start and pause screens, by real clicks, at phone and desktop sizes: node test/settings.js [folder for pictures]
-const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), out = process.argv[2];
-const ty = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
+const { serve, browser, offline } = require('./lib'), out = process.argv[2];
 (async () => {
-  const sv = http.createServer((q, r) => { const f = path.join(root, q.url.split(/[?#]/)[0].replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': ty[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); }).listen(0);
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }); let bad = 0; const ok = (n, c, x = '') => { console.log(c ? 'ok  ' : 'FAIL', n, x); bad += !c; };
+  const site = serve();
+  const b = await browser('--autoplay-policy=no-user-gesture-required'); let bad = 0; const ok = (n, c, x = '') => { console.log(c ? 'ok  ' : 'FAIL', n, x); bad += !c; };
   await Promise.all([[390, 780], [780, 390], [1200, 750]].map(async ([w, h]) => {
     const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: w < 1000 }), N = w + 'x' + h, st = () => p.evaluate(() => ({ s: __g.state, talk: __g.radio.on, show: __g.wandM[0].visible, g: document.body.dataset.guide, a: __g.radio.snd.c?.state, mv: __g.radio.snd.music }));
-    p.on('pageerror', e => ok(N + ' ' + e.message, false)); await p.route('**/three.module.js', r => r.fulfill({ path: process.env.THREE_JS, contentType: 'text/javascript' })); await p.goto('http://127.0.0.1:' + sv.address().port + '/#debug'); await p.waitForFunction(() => window.__g && __g.ready, null, { timeout: 60000 });
+    p.on('pageerror', e => ok(N + ' ' + e.message, false)); await offline(p); await p.goto(site.url + '#debug'); await p.waitForFunction(() => window.__g && __g.ready, null, { timeout: 60000 });
     await p.evaluate(() => { __g.scale = .2; __g.resize(); __g.shots = false; __g.manual = true; __g.draw(.01); }); const pic = n => out && p.screenshot({ path: `${out}/${n}-${w}.png` }), hit = async id => { const c = p.locator(id); await c.scrollIntoViewIfNeeded(); await c.click(); };
     await pic('menu'); await p.evaluate(() => __g.begin('camp2')); let a = await st(); ok(N + ' starts with the radio only', a.talk && !a.show && a.g.trim() === 'radio');
     await p.evaluate(() => document.getElementById('bpause').click()); await hit('label[for=g2]'); a = await st(); ok(N + ' path added while paused', a.s === 'pause' && a.talk && a.show, a.g); await p.evaluate(() => __g.draw(.01)); await pic('pause');

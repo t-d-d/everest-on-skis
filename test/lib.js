@@ -10,9 +10,11 @@ const TYPES = {
 };
 const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 
-function serve(root = ROOT) {
+// pages: other addresses to answer, { '/before': 'some text' }
+function serve(root = ROOT, pages = {}) {
   const server = http.createServer((q, r) => {
-    const file = path.join(root, q.url.split(/[?#]/)[0].replace(/\/$/, '/index.html'));
+    if (pages[q.url]) { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(pages[q.url]); }
+    const u = q.url.split(/[?#]/)[0].replace(/\/$/, '/index.html'), file = u.startsWith('/test/') ? path.join(__dirname, u.slice(5)) : path.join(root, u); // the tests are always these, whichever copy of the game is tested
     fs.readFile(file, (e, d) => {
       r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
       r.end(d);
@@ -21,7 +23,7 @@ function serve(root = ROOT) {
   return { url: `http://127.0.0.1:${server.address().port}/`, close: () => server.close() };
 }
 
-const browser = () => chromium.launch({ args: GL });
+const browser = (...more) => chromium.launch({ args: [...GL, ...more] });
 
 // use the local three.js, and never wait for the web fonts
 async function offline(page) {

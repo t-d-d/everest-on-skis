@@ -136,7 +136,7 @@ export async function night(p) {
 export async function abseil(q) {
   G.busy = true;
   radio.stop();
-  radio.say(['p_' + q.k], true);
+  radio.place(q);
   await fade(0, 900);
   $('card').textContent = q.rope.text;
   $('card').classList.add('on');

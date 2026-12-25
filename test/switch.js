@@ -1,10 +1,9 @@
 // choosing the other descent on the start screen makes the mountain again for that day, both ways, and back still leaves the page
-const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'); let bad = 0; const ok = (m, v) => { console.log(v ? 'ok  ' : 'BAD ', m); if (!v) bad = 1; };
-const mt = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.json': 'application/json', '.mp3': 'audio/mpeg' };
-(async () => { const sv = http.createServer((q, r) => { const u = q.url.split(/[?#]/)[0]; fs.readFile(path.join(root, u === '/' ? 'index.html' : u), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': mt[path.extname(u)] || 'text/html' }); r.end(d); }); }).listen(0), url = 'http://127.0.0.1:' + sv.address().port + '/';
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', e => ok(e.message, false)); await p.route('**/three.module.js', r => r.fulfill({ path: process.env.THREE_JS, contentType: 'text/javascript' }));
+const { serve, browser, offline } = require('./lib'); let bad = 0; const ok = (m, v) => { console.log(v ? 'ok  ' : 'BAD ', m); if (!v) bad = 1; };
+(async () => { const site = serve(), url = site.url;
+  const b = await browser(), p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', e => ok(e.message, false)); await offline(p);
   const up = () => p.waitForFunction(() => document.getElementById('load').classList.contains('gone') && document.querySelectorAll('#picks button').length, null, { timeout: 60000 }), see = () => p.evaluate(() => [location.hash, document.getElementById('day').textContent, document.getElementById('whose').textContent, document.querySelectorAll('#picks button').length, document.querySelector('#which input:checked')?.id].join(' | '));
   await p.goto(url); await up(); let s = await see(); ok(s, /Bargiel/.test(s) && /d-bargiel/.test(s));
   await p.click('label[for=d-morrison]'); await p.waitForFunction(() => location.hash === '#morrison'); await p.waitForTimeout(1500); await up(); s = await see(); ok(s, /Morrison/.test(s) && /d-morrison/.test(s)); if (process.argv[2]) { await p.waitForTimeout(3000); await p.screenshot({ path: process.argv[2] }); }
   await p.click('label[for=d-bargiel]'); await p.waitForFunction(() => location.hash === '#bargiel'); await p.waitForTimeout(1500); await up(); s = await see(); ok(s, /Bargiel/.test(s) && /d-bargiel/.test(s));
-  console.log(bad ? 'FAILED' : 'passed'); await b.close(); sv.close(); process.exit(bad); })();
+  console.log(bad ? 'FAILED' : 'passed'); await b.close(); site.close(); process.exit(bad); })();

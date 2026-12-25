@@ -19,7 +19,7 @@ function homeStep(dt) {
     G.arr = 0;
     return;
   }
-  if (!G.arr && !G.home) radio.say(['p_' + b.k], true);
+  if (!G.arr && !G.home) radio.place(b);
   G.arr = (G.arr || 0) + dt;
   if (s.fall || s.lost) return;
   if (!G.home) {

@@ -2,6 +2,7 @@
 // "Skier's left/right" always means facing down the hill. On flat ground calls use the clock, 12 = ski tips.
 import { T, along, progress, height, out, rockAt, normal, softAt, slickAt, crustAt } from './core.js';
 import { wrap } from './math.js';
+import { DAY, MOUNTAIN } from './day.js';
 export class Radio {
   constructor(snd, show) {
     this.snd = snd;
@@ -12,17 +13,25 @@ export class Radio {
     this.reset();
   }
   async load() {
-    const [j, b] = await Promise.all([
-      fetch('assets/radio.json').then(r => r.json()),
-      fetch('assets/radio.mp3').then(r => r.arrayBuffer()),
-    ]);
-    this.ix = j;
-    try {
-      this.buf = await new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100).decodeAudioData(b);
-    } catch (e) {
-      this.failed = true;
-      console.error('radio clips did not decode', e);
-    }
+    const ix = {};
+    // what is said anywhere, and what is said at the places of this mountain (tools/say.py)
+    await Promise.all(
+      ['assets/', `mountains/${MOUNTAIN.k}/`].map(async from => {
+        const [j, b] = await Promise.all([
+          fetch(from + 'radio.json').then(r => r.json()),
+          fetch(from + 'radio.mp3').then(r => r.arrayBuffer()),
+        ]);
+        let buf;
+        try {
+          buf = await new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100).decodeAudioData(b);
+        } catch (e) {
+          this.failed = true;
+          console.error('radio clips did not decode', e);
+        }
+        for (const k in j) ix[k] = [...j[k], buf];
+      }),
+    );
+    this.ix = ix;
   }
   reset() {
     this.stop();
@@ -96,12 +105,16 @@ export class Radio {
     this.q = ids.filter(i => this.ix[i]);
     this.next(true);
   }
+  // what the crew says as he reaches a place: the `radio` of that place in the descent's file
+  place(p) {
+    this.say([`${DAY.k}.${p.k}`], true);
+  }
   next(first) {
     this.chain();
     const id = this.q.shift(),
       c = this.snd.c;
     if (c && c.state !== 'running') c.resume();
-    const live = c && c.state === 'running' && this.buf;
+    const live = c && c.state === 'running' && !this.failed;
     if (!id) {
       this.busy = 0;
       if (live) this.squelch(c.currentTime, 0.16, 0.22);
@@ -111,7 +124,7 @@ export class Radio {
     }
     this.busy = 1;
     this.snd.duck?.(true);
-    const [o, d, txt] = this.ix[id],
+    const [o, d, txt, buf] = this.ix[id],
       lead = first ? 0.22 : 0.06;
     if (live) {
       const t = c.currentTime;
@@ -119,7 +132,7 @@ export class Radio {
       const s = c.createBufferSource(),
         h = c.createBufferSource(),
         hg = c.createGain();
-      s.buffer = this.buf;
+      s.buffer = buf;
       s.connect(this.inp);
       s.start(t + lead, o, d);
       h.buffer = this.snd.nb;
