@@ -70,6 +70,7 @@ export function setCam(i) {
   );
   camSign(i);
 }
+let rise = 0; // how far the drone is held up off the snow, m
 export function camera(dt) {
   const s = G.skier,
     p = s.p,
@@ -192,9 +193,12 @@ export function camera(dt) {
     );
     want.copy(w);
     at.copy(w.at);
+    const short = Math.max(0, height(w.x, w.z, 2) + 1.2 - w.y);
+    rise += (short - rise) * (camInit ? 1 : 1 - Math.exp(-dt * 5)); // close to the snow it is eased up over a hump, not knocked up by it
+    want.y += rise;
     fov = 47;
     lag = 0;
-    minH = 1.2;
+    minH = 0.6;
   }
   if (camInit || !lag) {
     if (camInit) G.cut = 2;

@@ -164,12 +164,8 @@ export function lights(dt) {
   hemi.color.setRGB(0.55, 0.7, 1);
   hemi.groundColor.setRGB(0.75, 0.8, 0.88);
   {
-    const k = ['play', 'pause', 'intro'].includes(G.state) ? 1 - ss(-0.11, -0.02, e) : 0,
-      q = terr.uniforms,
-      y = G.skier.yaw;
-    q.uLamp.value.set(G.skier.p.x + Math.sin(y) * 0.15, G.skier.p.y + 1.65, G.skier.p.z - Math.cos(y) * 0.15, k * 0.42);
-    const t = Math.sin(((G.skier.slope || 0) * Math.PI) / 180) * 0.5 + 0.13;
-    q.uLampD.value.set(Math.sin(y), -t, -Math.cos(y)).normalize(); // the headlamp points the way he faces and a little down
+    const k = ['play', 'pause', 'intro'].includes(G.state) ? 1 - ss(-0.11, -0.02, e) : 0;
+    terr.uniforms.uLamp.value.w = k * 0.42;
     if (Math.abs(k - lamp.k) > 0.02) {
       lamp.k = k;
       if (lamp.tents) lamp.tents.emissiveIntensity = k * GLOW;
@@ -177,6 +173,22 @@ export function lights(dt) {
   } // and there are lights on in the tents
   const f = lerp(0.06, 0.95, day) * (0.45 + 0.55 * litS);
   flakes.material.uniforms.uL.value.set(f * lerp(1.1, 1, warm), f, f * 1.05);
+}
+
+// His headlamp is on his helmet, so it is wherever his head is, and lights whatever he looks at. Set once he is posed for the picture
+const DIP = 0.12; // it is tipped a little down from where he looks, in radians
+const HEAD = { d: new V3(), x: new V3() };
+export function torch({ head }) {
+  const { uLamp, uLampD } = terr.uniforms,
+    { d, x } = HEAD,
+    e = head.matrixWorld.elements;
+  if (!uLamp.value.w) return;
+  x.set(e[0], e[1], e[2]).normalize(); // his right
+  d.set(-e[8], -e[9], -e[10]).normalize(); // the way he faces
+  uLampD.value.copy(d).applyAxisAngle(x, -DIP);
+  uLamp.value.x = e[12] + d.x * 0.13 + e[4] * 0.1;
+  uLamp.value.y = e[13] + d.y * 0.13 + e[5] * 0.1;
+  uLamp.value.z = e[14] + d.z * 0.13 + e[6] * 0.1;
 }
 
 // the sky itself

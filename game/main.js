@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { G, centre } from './state.js';
 import { cam, V3, scene, R } from './render.js';
-import { sky, U, sunStep, lights, shadowInit, skyInit, lampsInit, shadowGround } from './light.js';
+import { sky, U, sunStep, lights, shadowInit, skyInit, lampsInit, shadowGround, torch } from './light.js';
 import { windStep, plumes, wispInit } from './wind.js';
 import { flakesStep, flakes, particles } from './snowfall.js';
 import { picture, resize, pictureInit, cloudShape, rt } from './picture.js';
@@ -43,6 +43,7 @@ export function draw(dt) {
   sky.position.copy(cam.position);
   if (skier.g.visible) skier.pose(false);
   skier.show();
+  torch(skier);
   shadowOf(skier);
   windStep(dt);
   flakesStep(dt);
