@@ -151,7 +151,7 @@ export default async function (g) {
       let edge = 0,
         f = 0,
         cr = 0;
-      for (const p of mid)
+      for (const p of [...mid, ...steep].slice(0, 6))
         for (const y of [-0.35, 0, 0.35]) {
           at(p, 12.5);
           s.yaw += y;

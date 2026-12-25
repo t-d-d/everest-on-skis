@@ -13,16 +13,24 @@ def grid():
     return (col + .5) * RES - HALF, (row + .5) * RES - HALF
 
 
+def join(files, box):
+    """neighbouring files as one, and where it lies. The box (west, south, east, north) is widened to whole squares of the files' own grid: anything else moves the whole map by up to a square"""
+    from rasterio.merge import merge
+    t, (w, s, e, n) = files[0].transform, box
+    (c0, r0), (c1, r1) = ~t * (w, n), ~t * (e, s)
+    (w, n), (e, s) = t * (np.floor(c0 + 1e-6), np.floor(r0 + 1e-6)), t * (np.ceil(c1 - 1e-6), np.ceil(r1 - 1e-6))
+    a, t = merge(files, bounds=(w, s, e, n), nodata=files[0].nodata)
+    return a[0], t
+
+
 def heights(m, g):
     """Copernicus heights on our two grids, then finer heights where there are any, then the peaks put at their surveyed heights"""
     import rasterio
-    from rasterio.merge import merge
     from rasterio.transform import from_origin
     from rasterio.warp import Resampling, reproject
     from fetch import tiles
     src = [rasterio.open(m.data / (t + '.tif')) for t in tiles(m)]
-    a, t = merge(src, bounds=tuple(m.build.get('box') or m.bounds()))
-    a = a[0]
+    a, t = join(src, m.build.get('box') or m.bounds())
     for lat in range(int(np.ceil(t.f + a.shape[0] * t.e)), int(np.floor(t.f)) + 1):  # two rows go wrong where one tile meets the next
         r0 = int(round((t.f - lat) / -t.e))
         if 2 < r0 < len(a) - 2:
@@ -37,7 +45,7 @@ def heights(m, g):
     fine = m.build.get('finer')
     if fine:
         o = finer(m, fine['files'])
-        z = blend(z, o + (fine['add'] if 'add' in fine else apart(z, o)))
+        z = blend(z, o + (fine['add'] if 'add' in fine else apart(z, o)), fine.get('low', 500))
     g.base = z.copy()
     for k, (x, zz, h) in enumerate(m.build['peaks']):  # the first is the top of the mountain
         d = np.hypot(g.X - x, g.Z - zz)
@@ -53,7 +61,6 @@ def heights(m, g):
 def finer(m, files):
     """the finer heights on the near map, nothing where there are none. Files on the same grid are joined before they are turned onto ours, so there is no seam; of others, the first that has a place decides it"""
     import rasterio
-    from rasterio.merge import merge
     from rasterio.transform import from_origin
     from rasterio.warp import Resampling, reproject, transform_bounds
     alike = {}
@@ -62,13 +69,9 @@ def finer(m, files):
         alike.setdefault((d.crs.to_wkt(), d.res), []).append(d)
     o = np.full((N, N), np.nan, 'f4')
     for ds in alike.values():
-        t = ds[0].transform  # whole squares of the file's own grid, so that joining changes no number
-        x0, y0, x1, y1 = transform_bounds(m.crs, ds[0].crs, *m.box(HALF + 200))
-        (c0, r0), (c1, r1) = ~t * (x0, y1), ~t * (x1, y0)
-        (w, north), (e, south) = t * (np.floor(c0), np.floor(r0)), t * (np.ceil(c1), np.ceil(r1))
-        a, t = merge(ds, bounds=(w, south, e, north), nodata=ds[0].nodata)
+        a, t = join(ds, transform_bounds(m.crs, ds[0].crs, *m.box(HALF + 200)))
         one = np.full((N, N), np.nan, 'f4')
-        reproject(a[0], one, src_transform=t, src_crs=ds[0].crs, src_nodata=ds[0].nodata, dst_nodata=np.nan, dst_transform=from_origin(m.E - HALF, m.N + HALF, RES, RES), dst_crs=m.crs, resampling=Resampling.bilinear)
+        reproject(a, one, src_transform=t, src_crs=ds[0].crs, src_nodata=ds[0].nodata, dst_nodata=np.nan, dst_transform=from_origin(m.E - HALF, m.N + HALF, RES, RES), dst_crs=m.crs, resampling=Resampling.bilinear)
         o = np.where(np.isfinite(o), o, one)
     print('  finer heights cover %.0f%%' % (100 * np.isfinite(o).mean()))
     return o
@@ -83,17 +86,40 @@ def apart(z, o):
     return add
 
 
-def blend(z, o):
-    """finer heights o where they can be trusted, and between them the coarse ones, shifted to meet them"""
+def blend(z, o, low):
+    """finer heights o where they can be trusted, and in their gaps the shape of the coarse ones, raised or lowered to meet them all round the edge. Anything more than low metres under the coarse heights is thrown out"""
     dif = o - z
-    whole = np.where(np.isfinite(o), o, z)
+    whole = np.where(np.isfinite(o), o, z + across(dif, np.isfinite(o)))
     spike = np.abs(whole - median_filter(whole, 9)) > 35
-    v = binary_erosion(np.isfinite(o) & (dif > -150) & ~spike, iterations=1, border_value=1)
+    v = binary_erosion(np.isfinite(o) & (dif > -low) & ~spike, iterations=1, border_value=1)
+    n, _ = label(v)
+    v &= np.bincount(n.ravel())[n] > 60  # crumbs in the middle of a gap are mostly wrong
     print('  finer heights used on %.0f%%' % (100 * v.mean()))
-    w = v.astype('f4')
-    fill = z + G(np.where(v, dif, 0), 9) / (G(w, 9) + .02)
-    k = np.clip(G(w, 1.2) * 2 - 1, 0, 1) * w
-    return np.where(v, np.nan_to_num(o), 0) * k + fill * (1 - k)
+    out = np.where(v, np.nan_to_num(o), z + across(dif, v))
+    edge = np.clip(G((v ^ binary_erosion(v, iterations=2, border_value=1)).astype('f4'), 1.5) * 2, 0, 1)
+    return out * (1 - edge) + G(out, 1.5) * edge
+
+
+def across(a, v):
+    """a stretched over the gaps in v like a skin: the same as a at the edges, and smooth between"""
+    def rough(a, w):  # from a grid half as fine, and that from one half as fine again
+        if min(a.shape) <= 2:
+            return np.full_like(a, a.sum() / max(w.sum(), 1e-6))
+        four = lambda q: q.reshape(q.shape[0] // 2, 2, q.shape[1] // 2, 2).sum((1, 3))
+        aa, ww = four(a), four(w)
+        k = np.minimum(1, ww) / np.maximum(ww, 1e-6)
+        b = np.kron(rough(aa * k, ww * k), np.ones((2, 2), 'f4'))
+        return a + G(b, 1) * (1 - np.minimum(w, 1))
+    s = np.where(v, np.nan_to_num(a), 0).astype('f4')
+    s = np.where(v, s, rough(s, v.astype('f4')))
+    q = np.argwhere(~v)
+    if not len(q):
+        return s
+    r, c = q.T
+    n = [(np.clip(r + y, 0, len(s) - 1), np.clip(c + x, 0, s.shape[1] - 1)) for y, x in ((0, 1), (0, -1), (1, 0), (-1, 0))]
+    for _ in range(300):
+        s[r, c] = sum(s[p] for p in n) / 4
+    return s
 
 
 def picture(m, bands):

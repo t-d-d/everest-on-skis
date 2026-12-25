@@ -4,6 +4,7 @@
     3971974
   ],
   "epsg": 32643,
+  "finer": { "files": ["HMA_DEM8m_MOS_20170716_tile-370_cut.tif", "HMA_DEM8m_MOS_20170716_tile-371_cut.tif"] },
   "peaks": [
     [
       -32,
@@ -30,76 +31,5 @@
     3000,
     3800
   ],
-  "lines": [
-    {
-      "name": "bargiel2018",
-      "via": [
-        [
-          "summit",
-          -26,
-          142
-        ],
-        [
-          "snowfield",
-          170,
-          150
-        ],
-        [
-          "traverse",
-          330,
-          160
-        ],
-        [
-          "bottleneck",
-          430,
-          270
-        ],
-        [
-          "shoulder",
-          660,
-          500
-        ],
-        [
-          "point",
-          840,
-          800
-        ],
-        [
-          "camp3",
-          760,
-          1380
-        ],
-        [
-          "traverse2",
-          430,
-          1845
-        ],
-        [
-          "polish",
-          90,
-          1950
-        ],
-        [
-          "basin",
-          90,
-          2350
-        ],
-        [
-          "lip",
-          20,
-          2650
-        ],
-        [
-          "fan",
-          -170,
-          3400
-        ],
-        [
-          "end",
-          60,
-          4750
-        ]
-      ]
-    }
-  ]
+  "lines": [{"name": "bargiel2018", "via": [["summit", -26, 142], ["snowfield", 170, 135], ["traverse", 330, 160], ["bottleneck", 430, 270], ["shoulder", 740, 262], ["point", 880, 330], ["camp3", 835, 1105], ["traverse2", 390, 1690], ["polish", 200, 1885], ["gully", 95, 1985], ["basin", 90, 2350], ["lip", 20, 2650], ["fan", -170, 3400], ["end", 60, 4750]]}]
 }

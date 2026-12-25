@@ -123,7 +123,7 @@ You need its name, the surveyed height of the top, and the day somebody skied it
    | `picture.dates` | From when to when to look for a clear satellite picture. Choose the season you want to ski |
    | `picture.near`, `picture.far` | The pictures to use, best first. Leave these out at first |
    | `trees` | Where trees thin out, and where there are none |
-   | `finer` | Finer heights than 30 m: `{ "files": ["one.tif", "two.tif"] }`, kept in `data/<name>/`. `false` if the owner said to go on without. Left out, the build stops. `add` is how far to raise them to the same sea level as the 30 m ones; left out, it is worked out |
+   | `finer` | Finer heights than 30 m: `{ "files": ["one.tif", "two.tif"] }`, kept in `data/<name>/`. `false` if the owner said to go on without. Left out, the build stops. `add` is how far to raise them to the same sea level as the 30 m ones; left out, it is worked out. `low`: throw out finer heights more than this many metres under the 30 m ones (500 if left out; Everest uses 150) |
    | `glaciers` | Outlines of smooth and broken glacier (optional). Left out, they are found by themselves |
    | `lines` | The ways down, as above |
 
@@ -149,7 +149,7 @@ Where the data comes from:
 
 ### What satellite data alone does not give
 
-K2 shows how far it goes: the shape of the mountain, its faces, gullies, glaciers, rock and light are right, and the line can be skied. What is missing is anything smaller than about 30 metres. A serac is a bulge and not a cliff, a narrow gully is a shallow dent, and a ridge has no overhang. Everest has 8 m heights and shapes measured from film for that.
+K2 shows how far it goes: the shape of the mountain, its faces, gullies, glaciers, rock and light are right, and the line can be skied. NASA's 8 m heights matter as much as the pictures. The 30 m ones stood 100 to 250 m too high down much of K2's upper south face, and had no flat crest on the Shoulder. NASA's have gaps, mostly on the steepest rock, and there the ground is still smooth: the build prints how much they cover. What is missing after that is anything smaller than about 10 metres. A serac is a bulge and not a cliff, and a ridge has no overhang. Everest has shapes measured from film for that.
 
 ## The snow map
 

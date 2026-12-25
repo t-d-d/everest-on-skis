@@ -36,7 +36,7 @@ export default {
       ],
     },
   ],
-  download: 7.6e6,
+  download: 8.4e6,
   credits:
-    'Terrain: Copernicus DEM © DLR/Airbus, provided under Copernicus by the EU and ESA. Snow and rock: modified Copernicus Sentinel data 2018. Inspired by the 2018 ski descent by Andrzej Bargiel, and not connected with him.',
+    'Terrain: Copernicus DEM © DLR/Airbus, provided under Copernicus by the EU and ESA, and HMA 8 m DEM © D. Shean, NASA NSIDC DAAC. Snow and rock: modified Copernicus Sentinel data 2018. Inspired by the 2018 ski descent by Andrzej Bargiel, and not connected with him.',
 };
