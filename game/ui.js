@@ -148,7 +148,15 @@ function fullScreen() {
   }
 }
 // which kinds of help
+// both kinds of help are on until he turns one off, and then it stays as he left it
 function help() {
+  try {
+    const was = localStorage.getItem('help');
+    if (was !== null) {
+      $('g1').checked = was.includes('radio');
+      $('g2').checked = was.includes('path');
+    }
+  } catch {}
   const set = () => {
     G.talk = $('g1').checked;
     G.show = $('g2').checked;
@@ -163,7 +171,12 @@ function help() {
             : 'The hard way, for when you know the route. No voice, no markers, no drone, and no line on the map.';
     hud();
   };
-  $('g1').onchange = $('g2').onchange = set;
+  $('g1').onchange = $('g2').onchange = () => {
+    set();
+    try {
+      localStorage.setItem('help', `${G.talk ? 'radio' : ''} ${G.show ? 'path' : ''}`);
+    } catch {}
+  };
   set();
 }
 function sound() {
