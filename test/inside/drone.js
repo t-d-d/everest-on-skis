@@ -35,7 +35,6 @@ export default async function (g) {
       g.drone.plan(0, g.SHOTS.filter(q => q.d <= at).pop(), 0, true);
     }
     g.setCam(2);
-    s.why = '';
     let A = 0,
       wide = [0, 0],
       n = 0,
@@ -111,7 +110,7 @@ export default async function (g) {
       out / n < 0.02 &&
       hid / n < 0.06 &&
       low > 0.35 &&
-      (high === 1 || turn < (s.why ? 40 : 30)) && // rocks that throw him about move the drone too
+      (high === 1 || turn < 30) &&
       (!far || high === 1 || wide[1] - wide[0] < 15);
     bad += !good;
     L.push(

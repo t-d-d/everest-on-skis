@@ -165,8 +165,8 @@ export class Course {
 }
 
 // The drone. It flies itself, and keeps its place beside him on his way down. Each part of the way has a planned shot; the player can put it somewhere else (which side of him, how high, how far), and then it stays there until it is sent back.
-// side: round him, 0 is behind. high: 0 is along the snow, 1 straight above. far: metres
-export const DRONE = { side: 0.45, high: 0.24, far: 18, near: 5, most: 80 };
+// side: round him, 0 is behind. high: 0 is along the snow, 1 straight above. far: metres. climb: how fast it may rise over ground that hides him, radians a second
+export const DRONE = { side: 0.45, high: 0.24, far: 18, near: 5, most: 80, climb: 0.4 };
 export class Drone {
   side = DRONE.side;
   high = DRONE.high;
@@ -314,7 +314,7 @@ export class Drone {
     } // and where he will be in a moment, below the next step
     const up = clamp(need - want, 0, top - Math.min(want, top)),
       lift = (this.#up = cut ? up : this.#up + (up - this.#up) * ease(dt, 0.25));
-    this.#lift = cut ? lift : this.#lift + (lift - this.#lift) * ease(dt, lift > this.#lift ? 0.4 : 1.8);
+    this.#lift = cut ? lift : this.#lift + Math.min((lift - this.#lift) * ease(dt, lift > this.#lift ? 0.4 : 1.8), DRONE.climb * dt);
     const k = Math.min(top, want + this.#lift);
     return { x: p.x + sx * D * Math.cos(k), y: Y + D * Math.sin(k), z: p.z + sz * D * Math.cos(k), at: { x: p.x, y: Y, z: p.z } };
   }
