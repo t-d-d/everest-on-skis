@@ -299,23 +299,33 @@
 2.706,
 "Softer snow ahead of you. Keep your speed down."
 ],
-"deep": [
+"crust": [
 181.354,
+1.773,
+"Crust ahead. Easy turns."
+],
+"broke": [
+183.427,
+2.952,
+"You've gone through the crust. Ease off, and let it carry you."
+],
+"deep": [
+186.679,
 3.145,
 "It's deep here. Sit back, and start your turns early."
 ],
 "fall": [
-184.799,
+190.124,
 2.045,
 "Are you all right? Talk to me."
 ],
 "rest": [
-187.143,
+192.469,
 2.013,
 "Take a breath. Go when you're ready."
 ],
 "again": [
-189.456,
+194.782,
 1.447,
 "Copy. Say again."
 ]

@@ -44,6 +44,10 @@ export const DESCENTS = [{
       seen: .75, // how far to trust the satellite (assets/near_i.webp)
       line: { near: 25, keep: .62 }, // within so many metres of the way down there is less, so that there is always a way round
     },
+    crust: { // a thin hard skin over soft snow, that breaks under a hard turn. 0 is none, 1 is nearly all. A guess: it can not be told from firm snow on the film
+      heights: [[5300, 0], [5700, .10], [6300, .16], [6700, .42], [7300, .50], [7800, .40], [8050, .46], [8300, .52], [8480, .40], [8560, -.4], [8850, -.6]], // beside the Balcony and on the Lhotse Face. None on the summit ridge, where he sinks in
+      line: { near: 25, keep: .75 },
+    },
   },
 }, {
   k: 'morrison', route: 'North face', line: 'Jim Morrison’s line', short: 'Morrison, Oct 2025', road: 'north', date: [2025, 10, 15], zone: 5.75, // the expedition's reported times are Nepal's, as far as anyone says
@@ -77,6 +81,10 @@ export const DESCENTS = [{
     ice: {
       heights: [[5900, -.5], [6300, .02], [6700, .10], [7300, .14], [7800, .20], [8020, .34], [8450, .36], [8600, .18], [8780, .06], [8850, -.1]],
       seen: .75, line: { near: 14, keep: .6 },
+    },
+    crust: { // more of it: a week of wind, and he found frozen ruts and breakable snow. Where exactly is a guess
+      heights: [[5900, .3], [6300, .62], [6800, .74], [7080, .36], [7240, .36], [7400, .74], [7900, .70], [8100, .5], [8480, .45], [8650, .55], [8800, .2], [8850, -.1]],
+      line: { near: 16, keep: .66 },
     },
   },
 }];

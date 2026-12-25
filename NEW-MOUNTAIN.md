@@ -70,7 +70,7 @@ The snow maps in `assets/` (`near_i.webp` and the ground pictures) come from aut
 
 One picture covers the ground: a number from 0 to 255 for each 8 m square. 0 is bare ice, 128 is firm snow, 255 is deep soft snow. Being one scale, ice and soft snow can never lie on the same spot, and there is firm snow between them. It is made while the game loads, on the second thread, and kept in the spare channel of the ground picture.
 
-A new kind of snow that sits between two others (a breakable crust, say) would be another map beside this one, not a stretch of the same scale.
+Breakable crust is a second map beside it, not a stretch of the same scale, because there is soft snow under it all the same. It holds how likely crust is, for each 32 m square (`crustMap`), and is only ever read together with the soft snow: a thin cover of soft snow can have a crust, bare ground and deep sheltered snow cannot. So it always lies around the edges of the soft areas.
 
 ## What you need
 
@@ -100,7 +100,8 @@ A new kind of snow that sits between two others (a breakable crust, say) would b
    - `thaw`: how high it thaws on a fine afternoon in the warmest and coldest week. Below that ice comes from melting and freezing, and from 600 m above it, it is old glacier ice.
    - `snow.when`: what time he is at each height. Slopes that had sun the day before and none yet that morning are the icy ones. This works itself out on both sides of the equator.
    - `ice.line`: how far to spare the way down.
-6. **Look at it**: ski it, and run `test/ice.txt` and `test/soft.txt`. They check that ice and deep snow still ski as they should, and that there is always a way round the ice.
+   - `crust.heights` and `crust.line`: how likely a breakable crust is, and how far to spare the way down. The wind makes it on the side it blows at; below `glaze`, the sun does. It is hard to see on film: go by what the skier says about the snow. Leave `crust` out for none.
+6. **Look at it**: ski it, and run `test/ice.txt`, `test/soft.txt` and `test/crust.txt`. They check that each still skis as it should, and that there is always a way round the ice and the crust.
 
 `tools/pack.py` then makes the files that the game loads.
 

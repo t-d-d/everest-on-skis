@@ -1,6 +1,6 @@
 // The crew on the radio: works out what a spotter with a drone would tell the skier, and says it.
 // "Skier's left/right" always means facing down the hill. On flat ground calls use the clock, 12 = ski tips.
-import { T, along, progress, height, out, rockAt, normal, softAt, slickAt } from './core.js';
+import { T, along, progress, height, out, rockAt, normal, softAt, slickAt, crustAt } from './core.js';
 import { wrap } from './skier.js';
 export class Radio {
   constructor(snd, show) { this.snd = snd; this.show = show; this.q = []; this.busy = 0; this.on = true; this.reset(); }
@@ -28,14 +28,16 @@ export class Radio {
   update(dt, s, bank, crew) {
     if (!this.on) return; this.chain(); this.t += dt; if (s.lost) return; const t = this.t;
     if (s.fall) { if (this.ready('fall')) { this.cool.fall = t + 12; this.say(['fall'], true); } return; }
-    if (s.dive > .4 && this.ready('tips')) { this.cool.tips = t + 40; this.last = t - 9; return this.say(['tips'], true); }
+    if (s.dive > (s.through ? .7 : .4) && this.ready('tips')) { this.cool.tips = t + 40; this.last = t - 9; return this.say(['tips'], true); }
     // hazards in the direction of travel come first
     if (s.speed > 1.2) { const vx = s.v.x / s.speed, vz = s.v.z / s.speed, R = 9 + s.speed * 2.6; let hit = '', bridge = false; const ed = s.v.z > -.6 * s.speed && T.corn && !s.over ? [.4, .9, 1.4].map(q => T.corn.near(s.p.x + s.v.x * q, s.p.z + s.v.z * q)) : []; if (ed.some(e => e && e.a > -.9 && e.a < 6 && e.reach > .5) && T.corn.near(s.p.x, s.p.z)?.a < 1 && this.ready('corn')) { this.cool.corn = t + 14; this.last = t - 9; return this.say(['corn'], true); } for (let d = 4; d < R; d += 1.1) { const x = s.p.x + vx * d, z = s.p.z + vz * d; height(x, z, 1); if (out.carve > .5) { hit = 'crev'; break; } if (out.raw > .6 && d > 8) bridge = true; if (d > 6 && rockAt(x, z) > .72 && s.slope > 34) { hit = 'rock'; break; } } if (hit && this.ready(hit)) { this.cool[hit] = t + 9; this.last = t - 9; return this.say([hit], true); } if (bridge && this.ready('bridge')) { this.cool.bridge = t + 45; return this.say(['bridge']); } }
     if (crew?.near && s.speed > 1.2 && this.ready('ppl')) { const p = crew.near.g.position, k = ((p.x - s.p.x) * s.v.x + (p.z - s.p.z) * s.v.z) / (s.speed * Math.hypot(p.x - s.p.x, p.z - s.p.z)); if (k > .75) { this.cool.ppl = t + 70; return this.say(['ppl']); } }
     if (s.held && s.p.y > 8300 && t > 9 && !this.cool.dawa && crew?.list[0].on && !this.busy) { this.cool.dawa = 1e9; return this.say(['dawa']); }
     if (s.speed > 5 && s.slick < .2 && !this.busy && this.ready('ice')) { let n = 0; for (const k of [1.6, 2, 2.4, 2.8]) if (slickAt(s.p.x + s.v.x * k, s.p.z + s.v.z * k) > .5) n++; if (n > 1) { this.cool.ice = t + 25; return this.say(['ice'], true); } }
-    if (s.speed > 7 && s.soft < .3 && !this.busy && this.ready('soft')) { const k = 2.6, x = s.p.x + s.v.x * k, z = s.p.z + s.v.z * k; if (softAt(x, z) > s.soft + .3) { this.cool.soft = t + 60; return this.say(['soft']); } }
-    if (s.soft > .5 && s.speed > 3 && !this.busy && this.ready('deep')) { this.cool.deep = 1e9; return this.say(['deep']); }
+    if (s.speed > 7 && s.soft < .3 && !this.busy && this.ready('soft')) { const k = 2.6, x = s.p.x + s.v.x * k, z = s.p.z + s.v.z * k; if (softAt(x, z) > s.soft + .3 && crustAt(x, z) < .3) { this.cool.soft = t + 60; return this.say(['soft']); } }
+    if (s.through && s.crust > .5 && s.speed > 2 && this.ready('broke')) { this.cool.broke = t + 90; this.last = t - 9; return this.say(['broke'], true); }
+    if (s.speed > 5 && s.crust < .2 && !this.busy && this.ready('crust')) { let n = 0; for (const k of [1.8, 2.2, 2.6]) if (crustAt(s.p.x + s.v.x * k, s.p.z + s.v.z * k) > .5) n++; if (n > 1) { this.cool.crust = t + 45; return this.say(['crust']); } }
+    if (s.soft > .5 && s.crust < .3 && s.speed > 3 && !this.busy && this.ready('deep')) { this.cool.deep = 1e9; return this.say(['deep']); }
     if (this.busy) return; const x = this.direction(s), cls = x.c.replace('dn2', 'dn'), gap = t - this.last;
     if (x.off > 150) { if (gap > 11) { this.last = t; this.cls = cls; this.say([s.held ? 'off2' : 'off1', x.c, x.dist]); } return; }
     if (s.rattle > .6 && this.ready('fast')) { this.cool.fast = t + 25; return this.say(['fast']); }

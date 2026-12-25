@@ -1,5 +1,5 @@
 // Terrain data + the one height() function that both physics and rendering use.
-import { snowMap, softOf, iceOf } from './snow.js';
+import { snowMap, crustMap, softOf, iceOf, crustOf } from './snow.js';
 import { SNOW, DAY, WHERE } from './descents.js';
 import { sunAt } from './sun.js';
 // World units are metres. x = east, z = south, y = altitude. Origin = UTM45N 490692E 3096692N.
@@ -141,13 +141,16 @@ export const softAt = (x, z) => { if (Math.max(Math.abs(x), Math.abs(z)) > 8100)
 export function snowInit() { // the rules are in snow.js, and the numbers for this mountain and this day in everest.js and descents.js
   const far = new Uint8Array(2048 * 2048).fill(99); // metres from the line he skis, up to 40
   for (let q = 0; q < T.line.len; q += 4) { const [x, z] = along(q), i = Math.round((x + 8188) / 8), j = Math.round((z + 8188) / 8); for (let b = -5; b < 6; b++) for (let a = -5; a < 6; a++) { const k = (j + b) * 2048 + i + a, d = Math.hypot((i + a) * 8 - 8188 - x, (j + b) * 8 - 8188 - z); if (d < far[k]) far[k] = d; } }
-  const m = T.nm, R = T.ridge, ni = T.ni, d = snowMap({ n: 2048, res: 8, x0: -8192, h: T.near, vn, rock: k => m[k * 4] / 255, broken: iceAt, flat: cwmAt, seen: (x, z) => bil(ni, 1024, 16, 0, x, z), line: k => far[k], sun: sunDir, fine: { x: R.x, z: R.z, w: R.w, h: R.h, weight: ownAt, height: base, hollow: hollowAt } }, SNOW);
+  const m = T.nm, R = T.ridge, ni = T.ni, ground = { n: 2048, res: 8, x0: -8192, h: T.near, vn, rock: k => m[k * 4] / 255, broken: iceAt, flat: cwmAt, seen: (x, z) => bil(ni, 1024, 16, 0, x, z), line: k => far[k], sun: sunDir, fine: { x: R.x, z: R.z, w: R.w, h: R.h, weight: ownAt, height: base, hollow: hollowAt } }, d = snowMap(ground, SNOW);
   for (let k = 0; k < 2048 * 2048; k++) m[k * 4 + 3] = d[k];
+  { const c = crustMap(ground, SNOW, d); for (let k = 0; k < 512 * 512; k++) T.nc[k * 4 + 3] = c[k]; } // how likely crust is, kept beside the ice and the wind ridges
   T.ni = null; // no longer needed
 }
 // Bare ice underfoot, 0 to 1. Its edge is roughened with the same noise, in the same way, as in the drawing (TERR_F in shaders.js), so what looks like ice is ice
 const noise = (u, v, c) => { const d = T.detail, x = u * 512 - .5, y = v * 512 - .5, i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, q = (p, r) => d[((r & 511) * 512 + (p & 511)) * 4 + c]; return ((q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b) / 255; };
 export const slickAt = (x, z, y = base(x, z)) => { if (Math.max(Math.abs(x), Math.abs(z)) > 7480) return 0; const i = iceOf(kindAt(x, z)); if (i < .02 || !T.detail) return 0; return ss(.32, .58, i + ((noise(x / 90, z / 90, 0) - .5) * .5 + (noise((x + z * .7) / 31, (y * 1.7 + z * .6) / 31, 0) - .5) * .7) * ss(.02, .2, i)) * (1 - ss(0, .5, ridgeRock(x, z))); };
+// Breakable crust, 0 to 1, roughened the same way, and drawn from the same sum
+export const crustAt = (x, z, y = base(x, z)) => { if (Math.max(Math.abs(x), Math.abs(z)) > 7480 || !T.detail) return 0; const l = bil(T.nc, 512, 32, 3, x, z); if (l < .02) return 0; const c = crustOf(l, softAt(x, z)); if (c < .02) return 0; return ss(.40, .58, c + ((noise(x / 90 + .37, z / 90 + .61, 0) - .5) * .6 + (noise((x + z * .7) / 31, (y * 1.7 + z * .6) / 31, 0) - .5) * .5) * ss(.02, .2, c)) * (1 - ss(0, .5, ridgeRock(x, z))); };
 export const base = (x, z) => ground(x, z, lowAt(x, z));
 function ground(x, z, l) {
   const e = 8192 - Math.max(Math.abs(x), Math.abs(z));

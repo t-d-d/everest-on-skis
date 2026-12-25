@@ -51,6 +51,8 @@ The snow is not the same everywhere. It lies deep on the high ridge, around the 
 
 Here and there the wind has stripped the snow down to bare ice, most of all on the Lhotse Face and by the South Col, and lower down there is thin glaze from yesterday's melting. Edges do not hold on it. Run straight over with flat skis and turn once you are back on snow. A hard turn slides his skis out from under him. Stop will not make him fall, but on steep ice he keeps sliding until he reaches snow. Old ice is grey-blue. Glaze only shows by its shine, and is hardest to spot in shade.
 
+Around the edges of the soft snow the wind has made a crust: a thin hard skin, smooth and a little greyer than the snow beside it, with a dull shine when the sun is on it. There is a little on the south side and more on the north face. It holds while he runs straight or turns gently, and it is quick. A hard turn, a hard brake or a landing makes it creak, and then he is through, into the soft snow under it. Ease off and he rides up onto it again; go on forcing it at speed and he goes over the front. Stop always works. Where it lies is a guess, as it cannot be told from firm snow on film.
+
 The snow on the summit ridge hangs out over the east side. It holds him near the ridge, but further out it cracks, and then breaks off and takes him with it. Some stretches are weaker than others.
 
 To climb, turn to face uphill and hold ↑. He walks on gentle ground, side-steps on slopes up to about 40°, and cannot climb anything steeper.
@@ -73,7 +75,7 @@ Tick **Radio** for directions by voice, **Path on the snow** to have the line ma
 - `skier.js`: skier physics and model
 - `shaders.js`: snow, sky, clouds, shadows
 - `audio.js`, `radio.js`: recorded sounds (see Credits) and music, crew directions
-- `snow.js`, `sun.js`: general rules for where deep snow and bare ice lie, and where the sun is on any date
+- `snow.js`, `sun.js`: general rules for where deep snow, bare ice and crust lie, and where the sun is on any date
 - `everest.js`, `descents.js`: the numbers for this mountain, and for one real day on it. [NEW-MOUNTAIN.md](NEW-MOUNTAIN.md) says how to add another descent or another mountain
 - `assets/`: baked terrain, routes and radio clips
 - `tools/`: scripts that make `assets/`
@@ -236,6 +238,12 @@ This one measures how he skis on bare ice against firm snow, and checks that the
 
 ```bash
 test/run.sh ice.png "$(cat test/ice.txt)"
+```
+
+This one does the same for breakable crust: gentle turns never break it, hard ones do after a creak, easing off always saves him, and the radio warns in time:
+
+```bash
+test/run.sh crust.png "$(cat test/crust.txt)"
 ```
 
 This one runs the snow rules by themselves, on a made-up mountain:

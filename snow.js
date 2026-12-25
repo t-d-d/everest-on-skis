@@ -14,6 +14,18 @@ export function snowMap(G, M) {
   const { n, h } = G, near = box(h, n, 3), soft = softSnow(G, M, near), ice = iceOn(G, M, near, soft, M.ice && G.sun ? sunned(G, M, near) : null), edge = box(most(ice, n), n, 1), out = new Uint8Array(n * n);
   for (let k = 0; k < n * n; k++) out[k] = ice[k] > .02 ? FIRM * (1 - ice[k]) : FIRM + .5 + (255 - FIRM) * soft[k] * (1 - ss(0, .33, edge[k])); return out; // soft snow thins out towards the ice
 }
+// Breakable crust: a thin hard skin on soft snow. It is a second map, how likely it is from 0 to 255, for squares of size metres, because soft snow lies under it all the same. map is what snowMap gave.
+// The wind packs a skin on the side it blows at, around the edges of the scoured ground, and lower down the sun and the night's frost do it. It is only ever read together with the soft snow (crustOf): none where there is no soft snow to cover, and none where it lies deep and sheltered
+export function crustMap(G, M, map, size = 32) {
+  const { n, res, x0, h, rock, line } = G, { wind: W, from, glaze, crust: S } = M, q = Math.round(size / res), N = Math.floor(n / q), out = new Uint8Array(N * N); if (!S) return out; const near = box(h, n, 3), sun = G.sun ? sunned(G, M, near) : null;
+  for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
+    const a = i * q + (q >> 1), b = j * q + (q >> 1), k = b * n + a, y = near[k]; if (y < from || rock(k) > .45) continue; let soft = 0; for (let v = 0; v < q; v++) for (let u = 0; u < q; u++) soft += softOf(map[(j * q + v) * n + i * q + u] / 255); if (soft === 0) continue; soft /= q * q;
+    const gx = (near[k + q] - near[k - q]) / (2 * size), gz = (near[k + n * q] - near[k - n * q]) / (2 * size), s2 = gx * gx + gz * gz, st = Math.sqrt(s2), face = (gx * W[0] + gz * W[1]) / Math.sqrt(1 + s2), old = ss(glaze[0], glaze[1], y);
+    let v = along(S.heights, y) + face * .45 + (1 - old) * (sun ? (sun(a, b) - .5) * .5 : 0); if (line) v *= S.line.keep + (1 - S.line.keep) * ss(S.line.near * .5, S.line.near * 1.5, line(k));
+    out[j * N + i] = 255 * lim(v, 0, 1) * (1 - ss(1.0, 1.4, st));
+  } return out;
+}
+export const crustOf = (likely, soft) => likely * ss(.03, .16, soft) * (1 - ss(.56, .82, soft));
 function most(a, n) { // the highest of each square and the eight round it
   const b = a.slice(); for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const v = a[j * n + i]; if (v > 0) for (let q = -1; q < 2; q++) for (let p = -1; p < 2; p++) { const k = (j + q) * n + i + p; if (b[k] < v) b[k] = v; } } return b;
 }
