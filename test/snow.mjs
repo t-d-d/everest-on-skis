@@ -1,7 +1,7 @@
 // The snow rules on a mountain that does not exist, without the game:  node test/snow.mjs [picture.pgm]
 // A plain cone, 2,000 to 4,000 m, wind from the west. Shows that snow.js needs nothing from Everest, and is the quickest way to try out a new settings file.
-import { snowMap, crustMap, crustOf, softOf, iceOf, FIRM } from '../snow.js';
-import { sunAt, yearDay } from '../sun.js';
+import { snowMap, crustMap, crustOf, softOf, iceOf, FIRM } from '../game/snow.js';
+import { sunAt, yearDay } from '../game/sun.js';
 import { writeFileSync } from 'fs';
 const n = 512, res = 8, x0 = -n * res / 2, h = new Float32Array(n * n), at = i => (i + .5) * res + x0;
 for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] = Math.max(2000, 4000 - Math.hypot(at(i), at(j)) * 1.05);

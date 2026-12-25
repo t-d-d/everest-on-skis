@@ -1,6 +1,6 @@
 // where the view points while he skis, and looking by moving the phone: node test/view.mjs
 import { readFileSync } from 'fs';
-const { Centre, Tilt, Drone, DRONE, Course } = await import('data:text/javascript;base64,' + readFileSync(new URL('../view.js', import.meta.url)).toString('base64'));
+const { Centre, Tilt, Drone, DRONE, Course } = await import('data:text/javascript;base64,' + readFileSync(new URL('../game/view.js', import.meta.url)).toString('base64'));
 let bad = 0; const ok = (n, c, x = '') => { console.log(c ? 'ok  ' : 'FAIL', n, x); bad += !c; }, D = 57.29578, dt = 1 / 60, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // head(t) in degrees from the fall line; gives back the view, also from the fall line
 const run = (head, secs, { fall = 0, tilt = .7, most = .35, see = 1, moving = true } = {}) => { const c = new Centre(), o = []; for (let i = 0; i < secs / dt; i++) o.push(wrap(c.step(dt, wrap(fall + head(i * dt) / D), moving, fall, tilt, most, see, !i) - fall) * D); return o; };

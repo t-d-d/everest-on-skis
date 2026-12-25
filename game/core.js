@@ -1,6 +1,6 @@
 // Terrain data + the one height() function that both physics and rendering use.
 import { snowMap, crustMap, softOf, iceOf, crustOf } from './snow.js';
-import { SNOW, DAY, WHERE } from './descents.js';
+import { SNOW, DAY, WHERE, GROUND } from './day.js';
 import { sunAt } from './sun.js';
 // World units are metres. x = east, z = south, y = altitude. Origin = UTM45N 490692E 3096692N.
 export const NEAR = { n: 2048, size: 16384, res: 8 }, FAR = { n: 1536, size: 98304, res: 64 };
@@ -18,9 +18,9 @@ async function pixels(url, tick) {
 function unpack(d, w, k, o) { const n = d.length / 4, h = new Float32Array(n), a = new Uint16Array(w); let l = 0, c = 0; for (let i = 0; i < n; i++) { const x = i % w, z = d[i * 4] * 256 + d[i * 4 + 1]; if (!x) l = c = 0; const u = a[x]; a[x] = l + u - c + (z & 1 ? -(z + 1) >> 1 : z >> 1); l = a[x]; c = u; h[i] = l / k + o; } return h; }
 
 export async function load(tick) {
-  const A = new URL('assets/', import.meta.url).href;
+  const A = GROUND;
   const lw = await fetch(A + 'low.json').then(r => r.json()).then(l => l.filter(p => !p.on || p.on === DAY.k)), [ip, nh, fh, nm, fm, nc, ni, rt, rp, rg, wp, wj, fp, fj, ep, ej, ...lp] = await Promise.all([
-    pixels(A + 'ice.webp', tick), pixels(A + 'near_h.webp', tick), pixels(A + 'far_h.webp', tick), pixels(A + 'near_m.webp', tick),
+    pixels(new URL('../assets/ice.webp', import.meta.url), tick), pixels(A + 'near_h.webp', tick), pixels(A + 'far_h.webp', tick), pixels(A + 'near_m.webp', tick),
     pixels(A + 'far_m.webp', tick), pixels(A + 'near_c.png', tick), pixels(A + 'near_i.webp', tick), fetch(A + 'routes.json').then(r => r.json()),
     pixels(A + 'ridge.webp', tick), fetch(A + 'ridge.json').then(r => r.json()),
     pixels(A + 'wall.webp', tick), fetch(A + 'wall.json').then(r => r.json()),
@@ -138,7 +138,7 @@ export function carveInit() { snowInit(); const n = 512; for (let j = 0, k = 0; 
 const kindAt = (x, z) => bil(T.nm, 2048, 8, 3, x, z);
 export const DEEP = .52; // how deep the softest snow is, in metres
 export const softAt = (x, z) => { if (Math.max(Math.abs(x), Math.abs(z)) > 8100) return 0; const r = ridgeRock(x, z); return softOf(kindAt(x, z)) * (r > 0 ? 1 - ss(.15, .5, r) : 1); };
-export function snowInit() { // the rules are in snow.js, and the numbers for this mountain and this day in everest.js and descents.js
+export function snowInit() { // the rules are in snow.js, and the numbers for this mountain and this day in mountains/
   const far = new Uint8Array(2048 * 2048).fill(99); // metres from the line he skis, up to 40
   for (let q = 0; q < T.line.len; q += 4) { const [x, z] = along(q), i = Math.round((x + 8188) / 8), j = Math.round((z + 8188) / 8); for (let b = -5; b < 6; b++) for (let a = -5; a < 6; a++) { const k = (j + b) * 2048 + i + a, d = Math.hypot((i + a) * 8 - 8188 - x, (j + b) * 8 - 8188 - z); if (d < far[k]) far[k] = d; } }
   const m = T.nm, R = T.ridge, ni = T.ni, ground = { n: 2048, res: 8, x0: -8192, h: T.near, vn, rock: k => m[k * 4] / 255, broken: iceAt, flat: cwmAt, seen: (x, z) => bil(ni, 1024, 16, 0, x, z), line: k => far[k], sun: sunDir, fine: { x: R.x, z: R.z, w: R.w, h: R.h, weight: ownAt, height: base, hollow: hollowAt } }, d = snowMap(ground, SNOW);

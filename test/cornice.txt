@@ -1,5 +1,5 @@
 // the overhanging snow on the summit ridge: he stands on just the snow that is drawn, falls off its edge and not through it, and too far out it breaks off and takes him along
-const c=await import('/core.js'),THREE=await import('three'),s=g.skier,o=[];await g.begin('summit');const C=c.T.corn,inp={steer:0,go:false,back:0,stop:false},w=C.w,N=C.n;s.rocks.list=[];s.rocks.update=()=>{};
+const c=await import('/game/core.js'),THREE=await import('three'),s=g.skier,o=[];await g.begin('summit');const C=c.T.corn,inp={steer:0,go:false,back:0,stop:false},w=C.w,N=C.n;s.rocks.list=[];s.rocks.update=()=>{};
 const full=()=>{const I=[];for(let j=0;j<N-1;j++)for(let i=0;i<w-1;i++){const q=j*w+i;I.push(q,q+w,q+1,q+1,q+w,q+w+1)}const m=new THREE.BufferGeometry();m.setAttribute('position',new THREE.BufferAttribute(C.P.slice(),3));m.setIndex(I);return new THREE.Mesh(m,new THREE.MeshBasicMaterial({side:2}))};
 const ray=new THREE.Raycaster(),D=new THREE.Vector3(0,-1,0),M=full(),drawn=(x,z)=>{ray.set(new THREE.Vector3(x,9000,z),D);const h=ray.intersectObject(M);return h.length?h[0].point.y:-1e9};
 const rows=[];for(let i=10;i<N-10;i+=9)if(C.reach[i]>.9)rows.push(i);const spot=(i,a)=>[C.L[i][0]+C.dir[i][0]*a,C.L[i][2]+C.dir[i][1]*a];

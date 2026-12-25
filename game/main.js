@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ridgeInit } from './ridge.js';
-import { DAY, DESCENTS, dateText } from './descents.js';
+import { DAY, DESCENTS, dateText } from './day.js';
 import { T, NEAR, FAR, height, floor, base, normal, out, progress, along, hudAlt, sunDir, ss, cwmAt, WIND, rockAt, ridgeRock, hollowAt, sinkAt, ownAt } from './core.js';
 import * as S from './shaders.js';
 import { loadGround } from './helper.js';
@@ -13,7 +13,7 @@ import { Boulders } from './ragdoll.js';
 const $ = i => document.getElementById(i), V3 = THREE.Vector3, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
 const dbg = location.hash === '#debug';
 
-// ---- places on the route: they belong to the descent (descents.js) ------
+// ---- places on the route: they belong to the descent ------
 const PLACES = DAY.places, END = PLACES[PLACES.length - 1], SOUTH = DESCENTS[0].places, south = DAY === DESCENTS[0], place = k => PLACES.find(p => p.k === k), ROPE = PLACES.find(p => p.rope);
 const clockOf = o => Object.entries(o || {}).map(([k, h]) => [place(k), h]), MORNING = DAY.morning || {}, CLOCK = { day: clockOf(DAY.times), morning: clockOf(MORNING) }; // when he is where, that day and the morning after
 const START = Object.fromEntries(PLACES.filter(p => p.grade).map(p => [p.k, MORNING[p.k] ?? DAY.times[p.k]])), GRADES = { green: 'Easiest', red: 'Hard', black: 'Very hard' };

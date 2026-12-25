@@ -1,4 +1,4 @@
-import { SNOW } from './descents.js';
+import { SNOW } from './day.js';
 export const COMMON = /* glsl */`
 precision highp float; precision mediump sampler3D;
 uniform vec3 uSun,uSunC; uniform float uTime; // uSunC: the sun's colour. Like everything else that is the same all over the picture it is worked out once a frame, in lightC() in main.js

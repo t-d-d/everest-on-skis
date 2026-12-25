@@ -1,5 +1,5 @@
 // he may only stand still with his skis across the hill, or where it is nearly flat. On rock the skis hold on steeper ground
-const c=await import('./core.js');await g.begin('balcony');g.busy=true;g.radio.on=false;const s=g.skier,o=[],wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),deg=57.3,none={steer:0,go:false,back:0,stop:false};
+const c=await import('/game/core.js');await g.begin('balcony');g.busy=true;g.radio.on=false;const s=g.skier,o=[],wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),deg=57.3,none={steer:0,go:false,back:0,stop:false};
 const down=()=>Math.atan2(s.n.x,-s.n.z),tilt=()=>{const a=wr(s.yaw+s.yo-down());return Math.atan(Math.tan(s.slope/deg)*Math.cos(a))*deg}; // how steeply the skis themselves point, + down
 const ski=(t,i=none)=>{for(let k=0;k<t/.011;k++)s.step(.011,i)},hold=()=>s.stony>.95?23.5:s.stony<.05?4:null;
 const put=(a,off)=>{s.place(a[0],a[1],0);s.sit=s.brace=0;ski(.03);s.fresh=false;s.yaw=down()+off;s.yo=0;s.aim=null;s.swing=false;s.held=true;s.v.set(0,0,0);s.speed=0};

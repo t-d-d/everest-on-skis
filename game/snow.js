@@ -1,4 +1,4 @@
-// What the snow is like at each place on a mountain. These are the general rules: they know about wind, height, steepness and shelter, and nothing about any one mountain, or any one day, whose own numbers come in as M (everest.js and descents.js).
+// What the snow is like at each place on a mountain. These are the general rules: they know about wind, height, steepness and shelter, and nothing about any one mountain, or any one day, whose own numbers come in as M (the files in mountains/).
 // The answer is one map, a number from 0 to 255 for each square of ground: 0 bare ice, FIRM firm wind-packed snow, 255 deep soft snow. It is one scale so that ice and soft snow can never lie on the same spot, and there is always some firm between them.
 // It is both drawn and skied from this map. Nothing here touches the page or the game, so it also runs by itself (test/snow.mjs).
 export const FIRM = 128;

@@ -1,7 +1,7 @@
 // Loads the mountain on a second thread (worker.js), so that the maps are made while the main one gets everything else ready. Where the browser will not start one, or it stops, it is all done here.
 import { T, load, adopt, carveInit } from './core.js';
 import { all, plain } from './maps.js';
-import { DAY } from './descents.js';
+import { DAY } from './day.js';
 export async function loadGround(tick) { // comes back once the heights are in; `made` holds the maps, or a promise of them
   const threads = []; let timer; const stop = () => { clearTimeout(timer); for (const w of threads) w.terminate(); };
   try {
