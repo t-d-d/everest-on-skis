@@ -36,11 +36,8 @@ def heights(m, g):
     z, g.far = onto(HALF, N, RES, Resampling.cubic), onto(FHALF, FN, FRES, Resampling.average)
     fine = m.build.get('finer')
     if fine:
-        d = rasterio.open(m.data / fine['file'])
-        o = np.full((N, N), np.nan, 'f4')
-        reproject(rasterio.band(d, 1), o, src_nodata=d.nodata, dst_nodata=np.nan, dst_transform=from_origin(m.E - HALF, m.N + HALF, RES, RES), dst_crs=m.crs, resampling=Resampling.bilinear)
-        o += fine['add']
-        z = blend(z, o)
+        o = finer(m, fine['files'])
+        z = blend(z, o + (fine['add'] if 'add' in fine else apart(z, o)))
     g.base = z.copy()
     for k, (x, zz, h) in enumerate(m.build['peaks']):  # the first is the top of the mountain
         d = np.hypot(g.X - x, g.Z - zz)
@@ -51,6 +48,39 @@ def heights(m, g):
         z = z + np.clip(need, -60, 90) * np.exp(-d * d / (2 * (45 + abs(need)) ** 2))
     g.z = z
     m.tweak('heights', g)
+
+
+def finer(m, files):
+    """the finer heights on the near map, nothing where there are none. Files on the same grid are joined before they are turned onto ours, so there is no seam; of others, the first that has a place decides it"""
+    import rasterio
+    from rasterio.merge import merge
+    from rasterio.transform import from_origin
+    from rasterio.warp import Resampling, reproject, transform_bounds
+    alike = {}
+    for f in files:
+        d = rasterio.open(m.data / f)
+        alike.setdefault((d.crs.to_wkt(), d.res), []).append(d)
+    o = np.full((N, N), np.nan, 'f4')
+    for ds in alike.values():
+        t = ds[0].transform  # whole squares of the file's own grid, so that joining changes no number
+        x0, y0, x1, y1 = transform_bounds(m.crs, ds[0].crs, *m.box(HALF + 200))
+        (c0, r0), (c1, r1) = ~t * (x0, y1), ~t * (x1, y0)
+        (w, north), (e, south) = t * (np.floor(c0), np.floor(r0)), t * (np.ceil(c1), np.ceil(r1))
+        a, t = merge(ds, bounds=(w, south, e, north), nodata=ds[0].nodata)
+        one = np.full((N, N), np.nan, 'f4')
+        reproject(a[0], one, src_transform=t, src_crs=ds[0].crs, src_nodata=ds[0].nodata, dst_nodata=np.nan, dst_transform=from_origin(m.E - HALF, m.N + HALF, RES, RES), dst_crs=m.crs, resampling=Resampling.bilinear)
+        o = np.where(np.isfinite(o), o, one)
+    print('  finer heights cover %.0f%%' % (100 * np.isfinite(o).mean()))
+    return o
+
+
+def apart(z, o):
+    """how much to add to the finer heights so that they start from the same sea level as the coarse ones. The two are measured from different ones, some tens of metres apart. Taken on gentle ground, where neither is far wrong"""
+    dy, dx = np.gradient(G(z, 2), RES)
+    ok = np.isfinite(o) & (np.hypot(dx, dy) < .3)
+    add = float(np.median((z - o)[ok]))
+    print(f'  finer heights raised by {add:.1f} m to meet the others')
+    return add
 
 
 def blend(z, o):

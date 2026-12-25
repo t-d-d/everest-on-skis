@@ -1,5 +1,7 @@
-"""Download what the ground is made from: heights (Copernicus, 30 m) and satellite pictures (Sentinel-2, 10 m). Both are free to use and need no login.
+"""Download what the ground is made from: heights (Copernicus, 30 m) and satellite pictures (Sentinel-2, 10 m). Both are free to use and need no login. Finer heights do need one: see finer.
     python tools/fetch.py k2          heights and pictures
+    python tools/fetch.py k2 finer    FIRST: which finer heights NASA has here. They need a login, so ask the owner for them before building
+    python tools/fetch.py k2 cut a.tif b.tif    cut the big files down to what the map needs, to keep
     python tools/fetch.py k2 list     which pictures there are between the dates in build.json, clearest first
     python tools/fetch.py k2 look     the twelve clearest of the middle of the map, on one sheet: data/k2/look.png
 In build.json, picture.near and picture.far may name the pictures to use, best first. Left out, the clearest ones are taken, but clear over the whole picture is not clear over the summit, so look. Snow is blue in the sheet, rock is brown and cloud is white: cloud comes out as rock. Fresh snow hides the rock, and low sun hides half the mountain."""
@@ -30,6 +32,53 @@ def heights(m):
     with cf.ThreadPoolExecutor(4) as p:
         for r in p.map(get, tiles(m)):
             print(' ', r)
+
+
+def finer(m):
+    """the 8 m heights NASA has for the near map (High Mountain Asia only), with where to get them. Anyone may ask what there is; the files need a login"""
+    e = np.linspace(-HALF, HALF, 5)
+    lon, lat = (a.ravel() for a in m.lonlat(*(g.ravel() for g in np.meshgrid(e, e))))
+    found = {}
+    for x, y in zip(lon, lat):
+        url = f'https://cmr.earthdata.nasa.gov/search/granules.json?short_name=HMA_DEM8m_MOS&point={x:.4f},{y:.4f}'
+        for i in json.load(urllib.request.urlopen(url, timeout=60))['feed']['entry']:
+            links = [k['href'] for k in i['links'] if k['href'].startswith('http')]
+            found.setdefault(i['title'], dict(mb=float(i['granule_size']), file=next(k for k in links if k.endswith('.tif')), see=next((k for k in links if k.endswith('.png')), ''), on=0))['on'] += 1
+    return found
+
+
+def say_finer(m):
+    got = finer(m)
+    if not got:
+        return print('NASA has no 8 m heights here. Look for a national survey (Alps, US, Norway, New Zealand and others).\nTell the owner what there is before building.')
+    print('NASA has 8 m heights here. ASK THE OWNER TO DOWNLOAD THEM before building: they need a free Earthdata login.')
+    for k, i in got.items():
+        print(f"  {k}  {i['mb']:.0f} MB, covers {100 * i['on'] // 25}% of the near map\n    file: {i['file']}\n    small picture, open to all: {i['see']}")
+    print(f"Then: python tools/fetch.py {m.k} cut <the files>, and name the small ones in build.json:\n  \"finer\": {json.dumps({'files': [k[:-4] + '_cut.tif' for k in got]})}")
+
+
+def cut(m, files):
+    """the part of each big file that the near map needs, a few MB in place of hundreds, with not a number changed"""
+    import rasterio
+    from rasterio.warp import transform
+    from rasterio.windows import Window
+    e = np.linspace(-HALF - 200, HALF + 200, 60)
+    x, z = (a.ravel() for a in np.meshgrid(e, e))
+    for f in files:
+        with rasterio.open(f) as d:
+            px, py = transform(m.crs, d.crs, m.E + x, m.N - z)
+            col, row = ~d.transform * (np.array(px), np.array(py))
+            c0, c1 = np.clip([col.min(), col.max() + 1], 0, d.width).astype(int)
+            r0, r1 = np.clip([row.min(), row.max() + 1], 0, d.height).astype(int)
+            if c1 <= c0 or r1 <= r0:
+                print(f'  {f} does not reach this map')
+                continue
+            w = Window(c0, r0, c1 - c0, r1 - r0)
+            how = {**d.profile, 'width': w.width, 'height': w.height, 'transform': d.window_transform(w), 'compress': 'deflate', 'predictor': 3 if d.dtypes[0].startswith('float') else 2, 'tiled': True, 'blockxsize': 256, 'blockysize': 256}
+            to = m.data / (f.rsplit('/', 1)[-1].rsplit('.', 1)[0] + '_cut.tif')
+            with rasterio.open(to, 'w', **how) as o:
+                o.write(d.read(1, window=w), 1)
+        print(f'  {to}  {to.stat().st_size / 1e6:.1f} MB')
 
 
 def scenes(m):
@@ -126,7 +175,11 @@ def look(m, half=5000, n=400):
 
 if __name__ == '__main__':
     m = Mountain(sys.argv[1])
-    if 'look' in sys.argv:
+    if 'finer' in sys.argv:
+        say_finer(m)
+    elif 'cut' in sys.argv:
+        cut(m, sys.argv[3:])
+    elif 'look' in sys.argv:
         look(m)
     elif 'list' in sys.argv:
         for s in scenes(m):

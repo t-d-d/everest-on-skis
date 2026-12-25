@@ -97,7 +97,7 @@ pip install -r tools/requirements.txt
 python tools/build.py k2
 ```
 
-That fetches what it needs and takes two to three minutes. Everest also needs the 8 m elevation tile, which takes a free [NASA Earthdata login](https://urs.earthdata.nasa.gov/users/new). Download [tile 677](https://data.nsidc.earthdatacloud.nasa.gov/nsidc-cumulus-prod-protected/HMA/HMA_DEM8m_MOS/1/2002/01/28/HMA_DEM8m_MOS_20170716_tile-677.tif), save it as `data/everest/hma.tif`, and run `python tools/build.py everest`. To compare with what is there first, add `--to` and a new folder.
+That fetches what it needs and takes two to three minutes. Everest also needs the 8 m elevation tile, which takes a free [NASA Earthdata login](https://urs.earthdata.nasa.gov/users/new). Download [tile 677](https://data.nsidc.earthdatacloud.nasa.gov/nsidc-cumulus-prod-protected/HMA/HMA_DEM8m_MOS/1/2002/01/28/HMA_DEM8m_MOS_20170716_tile-677.tif), cut it down to the map with `python tools/fetch.py everest cut <the file>`, and run `python tools/build.py everest`. To compare with what is there first, add `--to` and a new folder.
 
 Everest has more on top of that, all of it in `tools/everest/`:
 

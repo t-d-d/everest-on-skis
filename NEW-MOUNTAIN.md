@@ -112,6 +112,8 @@ The drone always follows him. A shot only says which side of him it is on, how h
 
 You need its name, the surveyed height of the top, and the day somebody skied it.
 
+**Before building, find out what data there is, and tell the owner.** Some of the best needs a login or a download that only they can do. List what we have, what exists but is missing, where to get it, and what the mountain will lack without it. Then wait for the answer. K2 was first built from 30 m heights without anyone being told that NASA has 8 m ones. The build now stops until somebody has decided.
+
 1. **Make `mountains/<name>/build.json`.** K2's is a good one to copy:
 
    | Name | What |
@@ -121,15 +123,16 @@ You need its name, the surveyed height of the top, and the day somebody skied it
    | `picture.dates` | From when to when to look for a clear satellite picture. Choose the season you want to ski |
    | `picture.near`, `picture.far` | The pictures to use, best first. Leave these out at first |
    | `trees` | Where trees thin out, and where there are none |
-   | `finer` | A file with finer heights than 30 m, if you have one (optional) |
+   | `finer` | Finer heights than 30 m: `{ "files": ["one.tif", "two.tif"] }`, kept in `data/<name>/`. `false` if the owner said to go on without. Left out, the build stops. `add` is how far to raise them to the same sea level as the 30 m ones; left out, it is worked out |
    | `glaciers` | Outlines of smooth and broken glacier (optional). Left out, they are found by themselves |
    | `lines` | The ways down, as above |
 
-2. **Choose the picture**: `python tools/fetch.py <name> look` puts the twelve clearest on one sheet. Clear over the whole picture is not the same as clear over the summit. Cloud comes out as rock. Name the best in `picture.near`.
-3. **Make the ground**: `python tools/build.py <name>`. Two to three minutes. It fetches everything and writes `mountains/<name>/ground/`. It says LOOK if the top of the mountain is not where you put it.
-4. **Write `mountain.js`.** K2's has all that is needed: `lat`, `lon`, `top`, `wind`, `thaw`, and rock colours. `wind` is the way the main winter wind blows. In pictures the cornices show it: they grow downwind. `thaw` is how high the surface melts on a fine afternoon in the warmest and in the coldest week: below that, ice comes from melting and freezing, and from 600 m above it, it is old glacier ice.
-5. **Add it to `mountains/index.js`**, and add a descent as above. The page address `#<descent>` opens it.
-6. **Then tweak**, only where it looks or skis wrong:
+2. **Get the finer heights**: `python tools/fetch.py <name> finer` lists what NASA has for the area, with links and a small picture of each. Look at the picture for gaps over the summit. Ask the owner to download them. Then `python tools/fetch.py <name> cut <the files>` keeps just the part the map needs, about 10 MB in place of hundreds, with no number changed. Keep those small files somewhere safe, as the big ones need a login. A summit near the edge of a tile needs two. Elsewhere than High Mountain Asia, look for a national survey.
+3. **Choose the picture**: `python tools/fetch.py <name> look` puts the twelve clearest on one sheet. Clear over the whole picture is not the same as clear over the summit. Cloud comes out as rock. Name the best in `picture.near`.
+4. **Make the ground**: `python tools/build.py <name>`. Two to three minutes. It fetches everything and writes `mountains/<name>/ground/`. It says LOOK if the top of the mountain is not where you put it.
+5. **Write `mountain.js`.** K2's has all that is needed: `lat`, `lon`, `top`, `wind`, `thaw`, and rock colours. `wind` is the way the main winter wind blows. In pictures the cornices show it: they grow downwind. `thaw` is how high the surface melts on a fine afternoon in the warmest and in the coldest week: below that, ice comes from melting and freezing, and from 600 m above it, it is old glacier ice.
+6. **Add it to `mountains/index.js`**, and add a descent as above. The page address `#<descent>` opens it.
+7. **Then tweak**, only where it looks or skis wrong:
    - a number: `mountain.js` or `build.json`
    - the ground: a function in `tools/<name>/tweaks.py`, called just after the step it is named for: `heights`, `rock`, `glaciers`, `lines` or `finish`. It gets what was worked out and changes it, so it survives when the ground is made again
    - never the files in `ground/` by hand: the next build overwrites them

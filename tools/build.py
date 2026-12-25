@@ -14,6 +14,16 @@ def rock_of(m):
     return np.asarray(Image.open(m.ground / 'near_m.webp').convert('RGB'))[..., 0] / 255.
 
 
+def decided(m):
+    """Building without finer heights must be somebody's decision, not something nobody noticed"""
+    fine = m.build.get('finer')
+    if fine is None:
+        raise SystemExit(f"STOP: build.json does not say anything about finer heights than 30 m.\nRun: python tools/fetch.py {m.k} finer\nThen tell the owner what there is and what is missing. If they say to go on without, put \"finer\": false in build.json")
+    gone = [f for f in (fine or {}).get('files', []) if not (m.data / f).exists()]
+    if gone:
+        raise SystemExit(f"STOP: {', '.join(gone)} is not in data/{m.k}/. It needs a login, so ask the owner for it. Where from: python tools/fetch.py {m.k} finer")
+
+
 def fetch(m):
     import fetch as f
     f.heights(m)
@@ -53,5 +63,6 @@ if __name__ == '__main__':
     a.add_argument('--to')
     a = a.parse_args()
     m = Mountain(a.mountain, a.to)
+    decided(m)
     for p in a.parts:
         {'fetch': fetch, 'ground': ground, 'ice': ice}[p](m)
