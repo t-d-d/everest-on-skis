@@ -128,7 +128,7 @@ Or one part:
 | `node test/run.js` | The scripts in `test/inside/`, each run in the game. Add names for just those: `node test/run.js soft ice` |
 | `node test/run.js --day bargiel2018` | What a new descent has to pass |
 | `node test/shots.js sheet.png` | Every planned drone shot on one sheet. `DAY=morrison` in front for another descent |
-| `node test/touch.js`, `playing.js`, `back.js`, `menu.js`, `map.js`, `settings.js`, `switch.js`, `install.js` | Real touches and clicks: skiing and looking around on phones, the buttons, going back, the start screen, the map, the settings, changing descent, the home screen button and the edges of an iPhone |
+| `node test/touch.js`, `playing.js`, `back.js`, `menu.js`, `map.js`, `settings.js`, `switch.js`, `install.js`, `opening.js` | Real touches and clicks: skiing and looking around on phones, the buttons, going back, the start screen, the map, the settings, changing descent, the home screen button and the edges of an iPhone, the opening flight |
 | `node test/view.mjs` | Where the view points in turns, traverses and climbs |
 
 The first line of each script in `test/inside/` says what it checks.

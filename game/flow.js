@@ -3,7 +3,7 @@ import { MOUNTAIN, DAY } from './day.js';
 import { along, T, hudAlt } from './core.js';
 import { G, tilt, drone } from './state.js';
 import { guard, look } from './input.js';
-import { PLACES, MORNING, START, place } from './places.js';
+import { PLACES, MORNING, START, place, stageEnd, nextStage, nameOf, GRADES, END } from './places.js';
 import { tiltAsk } from './phone.js';
 import { snd, radio, arrive } from './voice.js';
 import { fade, hud, note } from './hud.js';
@@ -34,6 +34,8 @@ export async function begin(k) {
   homeOff();
   snd.on ? snd.again() : snd.start();
   await Promise.all([fade(0), Promise.race([snd.c.resume().catch(() => {}), new Promise(r => setTimeout(r, 800))])]);
+  G.from = p;
+  G.to = stageEnd(p);
   G.morning = k in MORNING;
   G.maxD = p.d;
   G.hours = START[k];
@@ -61,7 +63,7 @@ export async function begin(k) {
   sunStep(true);
   settle(60);
   if (G.shots ?? (!G.manual && !matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-    const s = shotStart(p);
+    const s = shotStart(p, nameOf(G.to));
     settle(60);
     fade(1, 1200);
     await s;
@@ -81,7 +83,7 @@ export async function begin(k) {
   radio.on = G.talk;
   await fade(1, 1400);
   G.seen.add(k);
-  if (G.state === 'play') arrive({ ...p, n: p.asStart ?? p.n });
+  if (G.state === 'play') arrive({ ...p, n: p.asStart ?? p.n, to: nameOf(G.to) });
 }
 export function recover() {
   if (G.state !== 'play' || G.home) return;
@@ -162,12 +164,19 @@ export function homeOff() {
     G.cam = G.camWas;
     G.home = 0;
   }
-  G.arr = 0;
+  G.arr = G.there = 0;
 }
 export function finish() {
   mapHome();
   G.state = 'done';
   mine();
+  const next = nextStage(G.from, G.to);
+  $('end').textContent = G.to === END ? DAY.done : G.to.n.split(',')[0];
+  $('next').hidden = !next;
+  $('again').classList.toggle('main', !next);
+  if (next)
+    $('next').innerHTML =
+      `<b>${G.to === END ? 'All the way from the ' + next.n.toLowerCase() : 'On to ' + nameOf(stageEnd(next))}</b><span class="grade ${next.grade}">${GRADES[next.grade]}</span>`;
   const s = G.stats,
     m = Math.floor(s.t0 / 60),
     f = (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`;

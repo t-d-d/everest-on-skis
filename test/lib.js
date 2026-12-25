@@ -28,6 +28,7 @@ const browser = (...more) => chromium.launch({ args: [...GL, ...more] });
 // use the local three.js, and never wait for the web fonts
 async function offline(page) {
   if (process.env.THREE_JS) await page.route('**/three.module.js', r => r.fulfill({ path: process.env.THREE_JS, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }));
+  await page.addInitScript(() => sessionStorage.setItem('chosen', '1')); // straight to the start screen, without the opening flight
   await page.route('**/fonts.g*/**', r => r.abort());
 }
 

@@ -47,6 +47,28 @@ function homeStep(dt) {
     });
   }
 }
+// The end of a stage: he pulls up by himself where the next one starts, and then come the figures. The last stage ends as the whole run does
+function stageStep(dt) {
+  const q = G.to,
+    s = G.skier;
+  if (!G.stages || !q || q === END) return;
+  if (!G.there) {
+    if (Math.hypot(q.x - s.p.x, q.z - s.p.z) > 110 && G.maxD < q.d + 40) return;
+    G.seen.add(q.k);
+    radio.stop();
+    note(q.n, q.alt.toLocaleString('en-GB') + ' m');
+  }
+  G.there = (G.there || 0) + dt;
+  if (s.fall || s.lost || G.busy || G.there < 3 || (!s.held && G.there < 9)) return;
+  G.busy = true;
+  fade(0, 900).then(() => {
+    homeOff();
+    finish();
+    note();
+    G.busy = false;
+    fade(1, 900);
+  });
+}
 const noises = () => {
   for (const [k, f] of G.skier.fx) snd.hit(k, f);
   G.skier.fx.length = 0;
@@ -70,7 +92,7 @@ export function game(dt) {
     }
     return;
   }
-  if (G.home) {
+  if (G.home || G.there) {
     inp.stop = G.skier.speed > 0.3;
     inp.steer = inp.back = 0;
     inp.go = false;
@@ -86,7 +108,8 @@ export function game(dt) {
   }
   if (!G.skier.fall && !G.skier.air) s.max = Math.max(s.max, G.skier.speed);
   homeStep(dt);
-  if (!G.busy && !G.arr) radio.update(dt, G.skier, G.bank * (1 - (G.top || 0)), G.crew);
+  stageStep(dt);
+  if (!G.busy && !G.arr && !G.there) radio.update(dt, G.skier, G.bank * (1 - (G.top || 0)), G.crew);
   noises();
   if (G.skier.said) {
     toast(G.skier.said);

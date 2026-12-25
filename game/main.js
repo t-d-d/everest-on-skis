@@ -14,6 +14,7 @@ import { radio, snd } from './voice.js';
 import { pace, game } from './run.js';
 import { camera, setCam, snap, shotList } from './cameras.js';
 import { scoutCam, shotCam, shot, SHOT, scout, shotSkip } from './shots.js';
+import { opening, flyCam, flySkip, flight } from './fly.js';
 import { overview, labels, zoomBy, mapZoom, mapSlide } from './overview.js';
 import { weather } from './weather.js';
 import { ribbonStep, ribbonInit } from './path.js';
@@ -82,6 +83,7 @@ function frame(dt) {
   } else if (G.state === 'scout') scoutCam(dt);
   else if (G.state === 'intro')
     shotCam(G.manual ? dt : Math.min(0.25, G.raw || dt)); /* true time, so a slow phone does not get a slow shot */
+  else if (G.state === 'fly' || G.state === 'wait') flyCam(G.manual ? dt : Math.min(0.25, G.raw || dt));
   else if (G.state !== 'pause') overview(dt);
   const ran = G.crew.step(dt, G.skier, cam.position, U.uSun.value, G.state === 'play' && !G.busy);
   for (const v of G.crew.claps.splice(0)) if (v > 0.02 && G.state !== 'pause') snd.clap(v);
@@ -98,7 +100,7 @@ function frame(dt) {
     $('keys').classList.toggle('on', G.keysT > 0);
   }
   const s = G.skier,
-    near = G.state === 'menu' ? 0 : G.state === 'intro' && shot ? ss(0.45, 1, shot.t / SHOT) : 1; // how near to him you are: in the opening shot his breath comes up as the camera closes in
+    near = ['wait', 'fly', 'menu'].includes(G.state) ? 0 : G.state === 'intro' && shot ? ss(0.45, 1, shot.t / SHOT) : 1; // how near to him you are: in the opening shot his breath comes up as the camera closes in
   snd.watch(G.state !== 'pause');
   snd.update({
     near,
@@ -113,7 +115,7 @@ function frame(dt) {
     under: Math.min(1, s.dive),
     slick: s.air ? 0 : s.slick,
     crust: s.air || s.fall ? 0 : s.crust * (1 - s.gone),
-    high: howl(G.state === 'play' || G.state === 'intro' ? s.p.y : null),
+    high: howl(G.state === 'play' || G.state === 'intro' ? s.p.y : G.state === 'fly' ? cam.position.y : null),
     exert: s.exert,
     cloud: G.bank * (1 - (G.top || 0)),
     held: s.held || G.state !== 'play',
@@ -194,6 +196,7 @@ Object.assign(G, {
   chunks,
   live: () => live,
   finish,
+  flight,
   clockFor,
   camSnap: () => {
     snap();
@@ -210,7 +213,7 @@ Object.assign(act, {
   zoomBy,
   mapZoom,
   mapSlide,
-  skip: shotSkip,
+  skip: () => (G.state === 'fly' ? flySkip() : shotSkip()),
   again: () => radio.again(G.skier),
 });
 async function boot() {
@@ -268,12 +271,26 @@ async function boot() {
   menu();
   overview(0.016);
   settle(60);
-  $('load').classList.add('gone');
+  const fly = opens();
+  if (!fly) $('load').classList.add('gone');
   G.ready = true;
   requestAnimationFrame(t => {
     last = t;
     loop(t);
   });
+  if (!fly) return;
+  await opening(() => snd.start());
+  $('load').classList.add('gone');
+  menu();
+}
+// the flight comes each time the game is opened, but not when he goes from one descent to another, or has asked for less movement
+function opens() {
+  let again = false;
+  try {
+    again = sessionStorage.getItem('chosen');
+    sessionStorage.removeItem('chosen');
+  } catch {}
+  return !again && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 boot().catch(e => {
   console.error(e);

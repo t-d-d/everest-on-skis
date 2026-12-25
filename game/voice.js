@@ -16,7 +16,7 @@ export const radio = (G.radio = new Radio(snd, t => {
 export const arrive = p => {
   {
     const w = G.show && !G.talk;
-    note(p.n, w ? p.say : p.alt.toLocaleString('en-GB') + ' m', w ? 9500 : 4500);
+    note(p.n, w ? p.say : p.alt.toLocaleString('en-GB') + ' m' + (p.to ? ', down to ' + p.to : ''), w ? 9500 : 4500);
   }
   radio.last = radio.t;
   radio.place(p);

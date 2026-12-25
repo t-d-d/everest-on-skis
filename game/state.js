@@ -12,9 +12,12 @@ export const G = (window.__g = {
   bankT: 0,
   stats: {},
   manual: false,
+  stages: true, // a start ends at the next one down. The tests turn it off to ski on
   wands: true,
   opt: { lean: false, half: true, samples: 0 },
 });
+// the pictures that look at the mountain from far away, not at him: the opening flight, the start screen, the map, the figures at the end
+export const afar = () => ['wait', 'fly', 'menu', 'map', 'done'].includes(G.state);
 export const dbg = location.hash === '#debug';
 // the three things that decide which way the view points (view.js)
 export const centre = (G.centre = new Centre());

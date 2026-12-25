@@ -1,7 +1,7 @@
 // The words and the buttons on the screens.
 import { MOUNTAIN, DAY, CHOICE, dateText } from './day.js';
 import { $ } from './dom.js';
-import { PLACES, START, GRADES } from './places.js';
+import { PLACES, START, GRADES, EASIEST, nextStage } from './places.js';
 import { G, tilt } from './state.js';
 import { begin, map, pause, menu, recover } from './flow.js';
 import { setCam } from './cameras.js';
@@ -32,7 +32,6 @@ export function buttons() {
 function descents() {
   $('blurb').textContent = DAY.blurb;
   $('whose').textContent = DAY.line;
-  $('end').textContent = DAY.done;
   $('which').innerHTML = CHOICE.map(
     d =>
       `<label for="d-${d.k}"><input type="radio" name="which" id="d-${d.k}"${d.k === DAY.k ? ' checked' : ''}><span><b>${d.mountain}${d.stage ? `<em class="stage">${d.stage}</em>` : ''}</b><i>${d.route}<u>, ${d.year}</u></i></span></label>`,
@@ -42,6 +41,7 @@ function descents() {
       $('load').classList.remove('gone');
       $('msg').textContent = d.mountain === MOUNTAIN.name ? 'Going round to the ' + d.route.toLowerCase() : 'Off to ' + d.mountain;
       try {
+        sessionStorage.setItem('chosen', '1');
         history.replaceState(null, '', '#' + d.k);
       } catch {
         location.hash = d.k;
@@ -60,19 +60,28 @@ function descents() {
     a.after(` (${f.by})`);
   }
 }
-// where to start
+// where to start, from the top down. Until he has skied once, the easiest is marked
+const SKIED = 'skied';
 function starts() {
-  $('picks').innerHTML = PLACES.filter(p => START[p.k])
+  const all = PLACES.filter(p => START[p.k]);
+  $('picks').innerHTML = all
     .map(
       (p, i) =>
-        `<button type="button" id="go-${p.k}" data-k="${p.k}"${i ? '' : ' class="main"'}><b>${i ? p.n.split(',')[0] : 'Ski from the ' + p.n.toLowerCase()}</b><i>${p.alt.toLocaleString('en-GB')} m<span class="grade ${p.grade}">${GRADES[p.grade]}</span></i></button>`,
+        `<button type="button" id="go-${p.k}" data-k="${p.k}"><b>${p.n.split(',')[0]}${i ? '' : ', full run'}</b><i>${p.alt.toLocaleString('en-GB')} m<span class="grade ${p.grade}">${GRADES[p.grade]}</span></i></button>`,
     )
     .join('');
+  try {
+    if (EASIEST !== all[0] && !localStorage.getItem(SKIED)) $('go-' + EASIEST.k).classList.add('first');
+  } catch {}
   $('picks').onclick = e => {
     const b = e.target.closest('button');
     if (b && !G.busy) {
       b.blur();
       begin(b.dataset.k);
+      try {
+        localStorage.setItem(SKIED, '1');
+      } catch {}
+      document.querySelector('#picks .first')?.classList.remove('first');
     }
   };
 }
@@ -91,7 +100,9 @@ function screens() {
     guard();
   });
   click('tomenu', menu);
-  click('again', menu);
+  click('again', () => begin(G.from.k));
+  click('next', () => begin(nextStage(G.from, G.to).k));
+  click('other', menu);
   click('mapback', () => map(false));
   click('zin', () => zoomBy(-0.55));
   click('zout', () => zoomBy(0.55));

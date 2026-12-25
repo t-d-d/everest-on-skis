@@ -4,7 +4,7 @@ import { V3, tex, mk, val, scene, R, pass } from './render.js';
 import { ss, clamp, lerp } from './math.js';
 import { T, FAR, NEAR, sunDir, base } from './core.js';
 import { QUAD_V, SHADOW_F, SKY_V, SKY_F } from './shaders.js';
-import { G } from './state.js';
+import { G, afar } from './state.js';
 import { VIEW } from './overview.js';
 import { MOUNTAIN } from './day.js';
 import { terr } from './tiles.js';
@@ -98,7 +98,7 @@ export function lampsInit() {
   sunL.shadow.radius = 2.5; // the skier's shadow on himself
 }
 export function sunStep(force) {
-  const d = sunDir(['map', 'done', 'menu'].includes(G.state) ? VIEW.hours : G.hours);
+  const d = sunDir(afar() ? VIEW.hours : G.hours);
   U.uSun.value.set(...d).normalize();
   lightC();
   const u = shMat.uniforms;

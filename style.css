@@ -10,7 +10,7 @@ button{font:500 16px/1.2 var(--sans);color:var(--ink);background:rgba(7,26,58,.5
 #menu,#pause,#done,#hud,#btns,#bpause,#mapback,#keys,#bstop,#credit{display:none}
 [data-state=menu] #menu{display:block;position:fixed;left:max(4vw,16px);bottom:max(7vh,44px);width:min(430px,calc(100vw - 32px));max-height:calc(var(--high) - 60px);overflow-y:auto;text-shadow:0 1px 14px rgba(4,14,34,.75)}
 #menu h1{font-size:clamp(40px,6vw,66px);margin-bottom:10px}#menu>p{max-width:36ch}
-#picks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:18px 0 12px}#picks button{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;text-shadow:none;padding:10px 12px}#picks .main{grid-column:1/-1;font-size:18px;min-height:56px}#picks b{font-weight:600}#picks i{font-style:normal;opacity:.8;font-size:14px;white-space:nowrap}
+#picks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:18px 0 12px}#picks button{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;text-shadow:none;padding:10px 12px}#picks b{font-weight:600}#picks i{font-style:normal;opacity:.8;font-size:14px;white-space:nowrap}
 fieldset{border:0;margin:0 0 4px;padding:0}legend{font-size:14px;padding:0;margin-bottom:6px}.seg{display:grid;grid-template-columns:1fr 1.5fr;gap:6px;font-size:14px;white-space:nowrap}.seg input{position:absolute;opacity:0}.seg span{display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:44px;border-radius:4px;background:rgba(7,26,58,.55);cursor:pointer;text-shadow:none}.seg input:checked+span{background:#f6f9fc;color:#071a3a;font-weight:600}.seg input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
 #cap{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:min(620px,86vw);padding:8px 16px;border-radius:4px;background:rgba(7,26,58,.72);font-size:18px;text-align:center;opacity:0;transition:.25s;pointer-events:none}#cap.on{opacity:1}[data-state=menu] #cap,[data-state=map] #cap{display:none}
 .opts{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:15px}.opts label{display:flex;align-items:center;gap:8px;min-height:44px}input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}input[type=range]{width:110px;accent-color:var(--red)}
@@ -27,7 +27,7 @@ dl{margin:6px 0 10px;display:grid;gap:4px}dl div{display:flex;justify-content:sp
 #stick{display:none;position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:rgba(7,26,58,.35);pointer-events:none}#nub{position:absolute;left:33px;top:33px;width:44px;height:44px;border-radius:50%;background:rgba(246,249,252,.85)}
 .clean #hud,.clean #btns,.clean #bpause,.clean #note,.clean #keys{opacity:0!important}
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:linear-gradient(#071a3a,#2b5f9e);padding:24px;transition:opacity 1.2s}#load.gone{opacity:0;pointer-events:none}#load h1{font-size:clamp(44px,8vw,84px)}#track{height:3px;width:min(320px,70vw);background:rgba(255,255,255,.25);margin:auto}#bar{height:100%;width:0;background:#fff;transition:width .3s}
-@media(max-height:640px){#menu h1{font-size:38px}#picks{margin:10px 0 8px}#picks .main{min-height:48px}#picks button{padding:6px 12px}#menu .small,#menu .key{font-size:13px}[data-state=menu] #menu{bottom:44px}}
+@media(max-height:640px){#menu h1{font-size:38px}#picks{margin:10px 0 8px}#picks button{padding:6px 12px}#menu .small,#menu .key{font-size:13px}[data-state=menu] #menu{bottom:44px}}
 @media(max-width:700px){#menu h1{font-size:40px}.touch #keys{bottom:150px}#picks button{font-size:14px}[data-state=menu] #menu{bottom:76px}}
 @media(prefers-reduced-motion:reduce){#note,#toast,#card,#load{transition:none}}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0}#labels{z-index:1}#menu,#hud,#btns,#bpause,#note,#cap,#toast,#card,#keys,#pause,#done,#credit,#mapback,#bstop,#stick{z-index:2}#load{z-index:9}
@@ -42,8 +42,7 @@ body:not([data-guide~=radio]) :is(#bradio, .kr), body[data-guide=own] :is(#bscou
 body[data-guide=own] .key { display: none; }
 @media (max-width: 700px) {
   #picks { margin: 12px 0 10px; }
-  #picks .main { min-height: 50px; }
-  #menu h1 { margin-bottom: 4px; }
+    #menu h1 { margin-bottom: 4px; }
   #menu .key, #menu > .small { display: none; }
   [data-state=menu] #menu { bottom: 14px; max-height: calc(var(--high) - 28px); }
 }
@@ -71,14 +70,14 @@ body[data-guide=own] .key { display: none; }
 [hidden] { display: none !important; }
 @media (max-height: 500px) and (min-width: 560px) { [data-state=menu] #menu { grid-template-rows: none; } #menu #picks { grid-row: 3 / 6; align-self: start; } #menu .big { grid-column: 2; grid-row: 4; } #menu .opts { grid-row: 5; } #menu .cred { grid-row: 6; } }
 /* starts: name, then height and how hard it is, marked like a ski run */
-#picks button:not(.main) { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
+#picks button { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
 #picks i { display: inline-flex; align-items: center; opacity: .95; }
 .grade { display: inline-flex; align-items: center; margin-left: 10px; }
 .grade::before { content: ""; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; border: 1.5px solid #fff; box-sizing: border-box; background: #2fb457; }
 .grade.red::before { background: #ff3b30; } .grade.black::before { background: #000; border-radius: 1px; transform: rotate(45deg); }
-@media (max-width: 700px), (max-height: 500px) { #picks button:not(.main) { padding: 5px 10px; } #picks i { font-size: 13px; } }
+@media (max-width: 700px), (max-height: 500px) { #picks button { padding: 5px 10px; } #picks i { font-size: 13px; } }
 .grade::before { flex: none; }
-@media (max-width: 370px), (max-height: 500px) and (max-width: 780px) { #picks .main { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 6px 10px; } #picks button:not(.main) { padding: 5px 8px; } #picks i { font-size: 12.5px; } .grade { margin-left: 7px; } .grade::before { width: 9px; height: 9px; margin-right: 5px; } }
+@media (max-width: 370px), (max-height: 500px) and (max-width: 780px) { #picks button { padding: 5px 8px; } #picks i { font-size: 12.5px; } .grade { margin-left: 7px; } .grade::before { width: 9px; height: 9px; margin-right: 5px; } }
 #title { display: none; }
 [data-state=intro] #title { display: block; position: fixed; left: max(24px, 4vw); bottom: max(26px, 6vh); text-shadow: 0 1px 16px rgba(4, 14, 34, .8); pointer-events: none; }
 #title strong { display: block; font: italic 400 clamp(38px, 7vw, 76px)/1.05 var(--serif); } #title span { font-size: clamp(17px, 2vw, 22px); } #title small { display: block; margin-top: 8px; font-size: 14px; opacity: .8; }
@@ -150,4 +149,17 @@ body[data-guide=own] .key { display: none; }
 @media (max-height: 420px) { #how { padding: 14px 20px; } #how ol { gap: 5px; margin: 8px 0 12px; } #how h2 { font-size: 26px; } }
 /* with a notch each side the left half is narrow, however wide the screen is */
 #which, #picks { container-type: inline-size; }
-@container (max-width: 356px) { #which u { display: none; } #picks .main { font-size: 16px; } #picks .main i { font-size: 12.5px; } }
+@container (max-width: 356px) { #which u { display: none; } }
+/* the opening: a tap, then the flight to the start screen */
+#tap { display: none; font-size: 20px; } #load.ready { align-content: end; padding-bottom: calc(16vh + var(--b)); background: linear-gradient(180deg, rgba(5, 20, 50, .3), rgba(5, 20, 50, .05) 40%, rgba(5, 20, 50, .45)); cursor: pointer; text-shadow: 0 1px 16px rgba(4, 14, 34, .8); } #load.ready :is(#track, #msg) { display: none; } #load.ready #tap { display: block; animation: glow 2.2s ease-in-out infinite; }
+@keyframes glow { 50% { opacity: .55; } }
+[data-state=menu] :is(#menu, #credit) { animation: come .7s; } [data-state=menu]::before { animation: come .7s; } @keyframes come { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #load.ready #tap, [data-state=menu] :is(#menu, #credit), [data-state=menu]::before { animation: none; } }
+#next { display: flex; justify-content: space-between; align-items: center; } #next b { font-weight: 600; } #next .grade { font-size: 14px; }
+[data-state=done] #done { max-height: calc(var(--high) - 24px); overflow-y: auto; scrollbar-width: none; }
+@media (max-height: 640px) { [data-state=done] #done { bottom: 12px; gap: 6px; } #done h2 { font-size: 38px; } #done dl { margin: 2px 0 6px; gap: 0; font-size: 15px; } }
+@media (max-height: 500px) and (min-width: 560px) { [data-state=done] #done { grid-template-columns: 1fr 1fr; column-gap: 28px; align-content: end; width: min(700px, calc(100vw - 2 * max(4vw, 16px))); } #done > :is(h2, p) { grid-column: 1 / -1; } #done dl { grid-column: 1; grid-row: 3 / 7; } #done button { grid-column: 2; } }
+[data-state=done] :is(#cap, #credit) { display: none; } /* the credits are on the start screen */
+@media (max-width: 700px), (max-height: 500px) { [data-state=done] #done { bottom: 16px; } [data-state=done] #labels { display: none !important; } [data-state=done] #zoom { top: max(10px, var(--t)); right: 10px; transform: none; grid-auto-flow: column; } }
+@media (max-height: 500px) and (min-width: 560px) { [data-state=done]::before { background: rgba(5, 20, 50, .6); } }
+#picks .first { box-shadow: inset 0 0 0 2px var(--red); } /* a hint, where to begin */

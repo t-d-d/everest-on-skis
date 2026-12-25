@@ -21,7 +21,7 @@ The ground is made the same way. `tools/ground.py` works out a whole mountain fr
 | descent | One person's way down on one day. The page address picks it: `#morrison` |
 | line | The way down itself, a list of points in `ground/routes.json`. A descent names its line in `road` |
 | place | A named spot on the line: a camp, a gully, the finish |
-| start | A place with a `grade`. You can begin there |
+| start | A place with a `grade`. You can begin there, and you ski down to the next start. From the top you go all the way |
 | tweak | Something changed by hand on top of what was worked out |
 | x, z | Metres east and metres **south** of the middle of the map |
 
@@ -64,12 +64,13 @@ Then: `node test/run.js soft ice crust --day <descent>`. They check that each st
 ### What a descent says
 
 - `route`: the side of the mountain. The start screen shows it with the mountain's name and the year. `stage`: a word beside that, such as `Alpha`, for one that is not finished. Leave it out otherwise.
+- `view.fly`: only if the opening flight needs help. It is worked out from the mountain and the line (`game/fly.js`), so try it first. `node test/opening.js pictures` checks it.
 - `film`: the film it is inspired by, linked at the bottom of the start screen: `name`, `by` (whose channel) and `at` (its address). Link only what the makers put up themselves, not somebody's copy. Leave it out if there is none.
 - `basis`: what it rests on. It is shown on the start screen, so say so if there was no film.
 - `times`: the hour at each place. `morning`: the same for the next day, for places after a `night`. `zone`: hours ahead of Greenwich.
 - `places`: in order down the line. The last one is the finish.
   - `k` a short name, `n` its name on the screen, `alt` its height as surveyed, `x`, `z`
-  - `grade`: `green`, `red` or `black`. Only a place with a grade is on the start screen
+  - `grade`: `green`, `red` or `black`. Only a place with a grade is on the start screen, and the easiest is outlined until the player has skied once
   - `say`: the hint shown when he gets there. `radio`: what the crew says
   - `fly`: the drone's shots from there on. `shot`: the opening shot: `{ turn, far, up, look }`. Left out, it is one that looks at the summit
   - `minor`: a small one, not named on the map. `quiet`: a big one, but not named there either. `rope: { to, text }`: bare rock from here, passed on a rope

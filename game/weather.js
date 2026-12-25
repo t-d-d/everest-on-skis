@@ -1,7 +1,7 @@
 // Cloud: it rolls in and lifts again.
 import { MOUNTAIN, DAY } from './day.js';
 import { place } from './places.js';
-import { G } from './state.js';
+import { G, afar } from './state.js';
 import { ss, clamp, lerp } from './math.js';
 import { clouds } from './picture.js';
 import { terr } from './tiles.js';
@@ -31,7 +31,7 @@ export function weather(dt) {
   clouds.uniforms.uBankY.value = G.by || HIGH;
   clouds.uniforms.uDark.value = G.top || 0;
   const c = clouds.uniforms,
-    o2 = G.state === 'menu' || G.state === 'map' || G.state === 'done';
+    o2 = afar();
   c.uSeaOut.value = WX.sea[G.morning ? 1 : 0];
   c.uSeaIn.value = valley ? (o2 ? valley.onMap : valley.cloud) : c.uSeaOut.value;
   terr.uniforms.uCloudSh.value = o2 ? 0.35 : clamp(0.35 + G.bank * (1 - (G.top || 0)), 0, 0.9);

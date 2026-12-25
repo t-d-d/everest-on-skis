@@ -53,7 +53,7 @@ export function scoutCam(dt) {
 export const SHOT = 8.5;
 export let shot = null;
 const SOME_SHOT = { turn: 140, far: 1200, up: 12, look: [MOUNTAIN.top.x, MOUNTAIN.top.alt, MOUNTAIN.top.z] }; // for a place that has none of its own
-export function shotStart(p) {
+export function shotStart(p, to) {
   // the end of the shot is wherever the chosen camera would stand
   const c = G.skier.p.clone();
   c.y += 1;
@@ -76,7 +76,7 @@ export function shotStart(p) {
   };
   G.state = 'intro';
   $('tn').textContent = p.n;
-  $('th').textContent = p.alt.toLocaleString('en-GB') + ' m';
+  $('th').textContent = p.alt.toLocaleString('en-GB') + ' m' + (to ? ', down to ' + to : '');
   hud();
   shotCam(0);
   shot.lift = shot.need;

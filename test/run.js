@@ -23,7 +23,7 @@ async function everything() {
 }
 
 function start() {
-  const id = setInterval(() => { if (window.__g) { window.__g.manual = true; clearInterval(id); } }, 1);
+  const id = setInterval(() => { if (window.__g) { window.__g.manual = true; window.__g.stages = false; clearInterval(id); } }, 1);
   let sd = 12345; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647; window.__seed = v => (sd = v);
 }
 async function one([name, day], site) {

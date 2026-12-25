@@ -11,7 +11,7 @@ const seeded = () => {
   let n = 12345;
   Math.random = () => (n = (n * 16807) % 2147483647) / 2147483647;
   window.__seed = v => (n = v);
-  const id = setInterval(() => { if (window.__g) { window.__g.manual = true; clearInterval(id); } }, 1);
+  const id = setInterval(() => { if (window.__g) { window.__g.manual = true; window.__g.stages = false; clearInterval(id); } }, 1);
 };
 
 async function measure([pics, engine]) {

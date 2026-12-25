@@ -12,7 +12,7 @@ export const clock = raw => {
   fps += (Math.min(120, raw) - fps) * 0.04;
 };
 export function tune(dt) {
-  if (G.state !== 'play' && G.state !== 'intro') return;
+  if (!['play', 'intro', 'fly'].includes(G.state)) return;
   if (finer(dt)) return;
   Q.up += dt;
   Q.good = fps < 19 ? Q.good + dt : 0;

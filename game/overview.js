@@ -2,7 +2,7 @@
 import { DAY, MOUNTAIN } from './day.js';
 import { V3, cam, setFov } from './render.js';
 import { G } from './state.js';
-import { clamp } from './math.js';
+import { clamp, ss } from './math.js';
 import { base, T } from './core.js';
 import { dragging, look, pinchStep } from './input.js';
 import { lineS } from './maplines.js';
@@ -72,7 +72,7 @@ export function mapSlide(dx, dy) {
 export const zoomBy = n => (zoomTo += n);
 export function overview(dt) {
   ov.t += dt;
-  if (!dragging()) ov.a += dt * 0.022;
+  if (!dragging()) ov.a += dt * 0.022 * ss(0, 4, ov.t); // it starts to turn gently, as the opening flight ends here at rest
   ov.a -= look.x;
   ov.el = clamp(ov.el + look.y * 0.8, 0.12, 1.25);
   look.x = look.y = 0;
