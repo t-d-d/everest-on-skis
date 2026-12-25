@@ -1,14 +1,12 @@
 // What the snow is like at each place on a mountain. These are the general rules: they know about wind, height, steepness and shelter, and nothing about any one mountain, or any one day, whose own numbers come in as M (the files in mountains/).
 // The answer is one map, a number from 0 to 255 for each square of ground: 0 bare ice, FIRM firm wind-packed snow, 255 deep soft snow. It is one scale so that ice and soft snow can never lie on the same spot, and there is always some firm between them.
 // It is both drawn and skied from this map. Nothing here touches the page or the game, so it also runs by itself (test/snow.mjs).
+// The numbers in the rules themselves are in settings.js, and come in as M.set.
+import { SETTINGS } from './settings.js';
+import { ss, clamp as lim } from './math.js';
 export const FIRM = 128;
 export const softOf = k => Math.max(0, (k * 255 - FIRM) / (255 - FIRM)),
   iceOf = k => Math.max(0, (FIRM - k * 255) / FIRM); // from a map value, 0 to 1
-const ss = (a, b, x) => {
-    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
-    return t * t * (3 - 2 * t);
-  },
-  lim = (x, a, b) => Math.max(a, Math.min(b, x));
 export const along = (P, y) => {
   let i = 1;
   while (i < P.length - 1 && P[i][0] < y) i++;
@@ -36,7 +34,8 @@ export function snowMap(G, M) {
 // The wind packs a skin on the side it blows at, around the edges of the scoured ground, and lower down the sun and the night's frost do it. It is only ever read together with the soft snow (crustOf): none where there is no soft snow to cover, and none where it lies deep and sheltered
 export function crustMap(G, M, map, size = 32) {
   const { n, res, x0, h, rock, line } = G,
-    { wind: W, from, glaze, crust: S } = M,
+    { wind: W, from, glaze, crust: S, set = SETTINGS } = M,
+    C = set.crust,
     q = Math.round(size / res),
     N = Math.floor(n / q),
     out = new Uint8Array(N * N);
@@ -60,13 +59,13 @@ export function crustMap(G, M, map, size = 32) {
         st = Math.sqrt(s2),
         face = (gx * W[0] + gz * W[1]) / Math.sqrt(1 + s2),
         old = ss(glaze[0], glaze[1], y);
-      let v = along(S.heights, y) + face * 0.45 + (1 - old) * (sun ? (sun(a, b) - 0.5) * 0.5 : 0);
+      let v = along(S.heights, y) + face * C.wind + (1 - old) * (sun ? (sun(a, b) - 0.5) * C.sun : 0);
       if (line) v *= S.line.keep + (1 - S.line.keep) * ss(S.line.near * 0.5, S.line.near * 1.5, line(k));
-      out[j * N + i] = 255 * lim(v, 0, 1) * (1 - ss(1.0, 1.4, st));
+      out[j * N + i] = 255 * lim(v, 0, 1) * (1 - ss(C.steep[0], C.steep[1], st));
     }
   return out;
 }
-export const crustOf = (likely, soft) => likely * ss(0.03, 0.16, soft) * (1 - ss(0.56, 0.82, soft));
+export const crustOf = (likely, soft, { depth: d } = SETTINGS.crust) => likely * ss(d[0], d[1], soft) * (1 - ss(d[2], d[3], soft));
 function most(a, n) {
   // the highest of each square and the eight round it
   const b = a.slice();
@@ -114,7 +113,9 @@ function box(a, n, r) {
   return c;
 }
 // How deep the soft snow lies, 0 to 1. The wind strips ridges and bulges, and fills hollows and the sheltered side; the steepest ground sheds it. It changes only as fast as the shape of the ground does: there are no edges
-function softSnow({ n, res, x0, h, vn, rock, broken, flat, fine }, { wind: W, from, soft: S }, near) {
+function softSnow({ n, res, x0, h, vn, rock, broken, flat, fine }, { wind: W, from, soft: S, set = SETTINGS }, near) {
+  const R = set.soft,
+    most = (R.patches[0] + R.patches[1]) / 2; // that chance can add
   const wide = box(h, n, 11),
     d = new Float32Array(n * n),
     mid = x0 + res / 2;
@@ -129,7 +130,7 @@ function softSnow({ n, res, x0, h, vn, rock, broken, flat, fine }, { wind: W, fr
         gz = (near[k + n] - near[k - n]) / (2 * res),
         s2 = gx * gx + gz * gz,
         st = Math.sqrt(s2);
-      if (st > 1.75) continue;
+      if (st > R.steep[1]) continue;
       let cap = 0;
       for (const q of S.stripped)
         if (y > q[0]) {
@@ -138,19 +139,19 @@ function softSnow({ n, res, x0, h, vn, rock, broken, flat, fine }, { wind: W, fr
         }
       let v =
         along(S.heights, y) +
-        lim((near[k] - y) * 0.16, -cap, 0.5) +
-        lim((wide[k] - y) * 0.022, -0.4, 0.4) -
-        ((gx * W[0] + gz * W[1]) / Math.sqrt(1 + s2)) * 0.38;
-      if (v < -0.47) continue; // too little for the noise to make up
+        lim((near[k] - y) * R.hollow, -cap, 0.5) +
+        lim((wide[k] - y) * R.basin, -0.4, 0.4) -
+        ((gx * W[0] + gz * W[1]) / Math.sqrt(1 + s2)) * R.wind;
+      if (v < 0.095 - most) continue; // too little for the noise to make up
       const x = i * res + mid,
         z = j * res + mid,
         a = x * W[0] + z * W[1],
         b = z * W[0] - x * W[1];
-      v += (vn(a / 210 + 31, b / 90) - 0.5) * 0.75 + (vn(a / 64, b / 34 + 8) - 0.5) * 0.38;
+      v += (vn(a / 210 + 31, b / 90) - 0.5) * R.patches[0] + (vn(a / 64, b / 34 + 8) - 0.5) * R.patches[1];
       if (v < 0.096) continue;
       d[k] =
         lim(v * 1.25 - 0.12, 0, 1) *
-        (1 - ss(1.15, 1.75, st)) *
+        (1 - ss(R.steep[0], R.steep[1], st)) *
         (1 - ss(0.294, 0.549, rk)) *
         (1 - 0.8 * broken(x, z)) *
         (1 - 0.35 * flat(x, z));
@@ -238,7 +239,8 @@ function sunned({ n, res, x0, h, sun }, { from, glaze, when }, near) {
   };
 }
 // Where bare ice shows, 0 to 1. Wind bares it on bulges and on the side it blows at; steep glacier holds little snow; lower down the sun melts the surface and the night freezes it. How likely it is comes first, and noise then breaks that up into patches, drawn out along the wind
-function iceOn({ n, res, x0, h, vn, rock, broken, seen, line, fine }, { wind: W, from, glaze, ice: S }, near, soft, sun) {
+function iceOn({ n, res, x0, h, vn, rock, broken, seen, line, fine }, { wind: W, from, glaze, ice: S, set = SETTINGS }, near, soft, sun) {
+  const R = set.ice;
   const d = new Float32Array(n * n),
     mid = x0 + res / 2;
   if (!S) return d;
@@ -262,9 +264,9 @@ function iceOn({ n, res, x0, h, vn, rock, broken, seen, line, fine }, { wind: W,
         old = ss(glaze[0], glaze[1], y),
         sn = seen(x, z);
       let v = along(S.heights, y) + S.seen * sn - 0.55 * soft[k] * (1 - sn);
-      if (old > 0) v += old * (lim((y - near[k]) * 0.1, -0.3, 0.3) + ((gx * W[0] + gz * W[1]) / q) * 0.25 + 0.22 * ss(0.45, 0.9, st));
+      if (old > 0) v += old * (lim((y - near[k]) * R.bulge, -0.3, 0.3) + ((gx * W[0] + gz * W[1]) / q) * R.wind + R.steep * ss(0.45, 0.9, st));
       if (old < 1 && sun)
-        v += (1 - old) * (sun(i, j) * (line ? 0.85 + 0.15 * ss(S.line.near * 0.5, S.line.near * 2, line(k)) : 1) - 0.88) * 0.7; // less right by the way down
+        v += (1 - old) * (sun(i, j) * (line ? 0.85 + 0.15 * ss(S.line.near * 0.5, S.line.near * 2, line(k)) : 1) - 0.88) * R.sun; // less right by the way down
       if (v <= 0) continue;
       v *= (1 - ss(1.4, 2, st)) * (1 - ss(0.2, 0.45, rk)) * (1 - 0.6 * broken(x, z));
       if (line) v *= S.line.keep + (1 - S.line.keep) * ss(S.line.near * 0.5, S.line.near * 1.5, line(k));

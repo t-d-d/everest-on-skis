@@ -4,7 +4,7 @@ export default {
   route: 'South side',
   line: 'Andrzej Bargiel’s line',
   short: 'Bargiel, Sept 2025',
-  road: 'couloir', // which line in assets/routes.json
+  road: 'couloir', // which line in ground/routes.json
   blurb: 'Summit to Base Camp, 3,500 metres down. Nobody marks the piste. Find the way.',
   done: 'Base Camp',
   view: { from: -2.0, menu: [-300, 6900, 900], map: [-1500, 6300, 1000], far: 9800, hours: 15.9 }, // the start screen and the map: which way round they look from, what at, how far off, and the time of day
@@ -192,7 +192,7 @@ export default {
         [8420, -0.4],
         [8850, -0.6],
       ], // most on the wind-blown South Col and the Lhotse Face, none on the summit ridge or around the Balcony
-      seen: 0.75, // how far to trust the satellite (assets/near_i.webp)
+      seen: 0.75, // how far to trust the satellite (ground/near_i.webp)
       line: { near: 25, keep: 0.62 }, // within so many metres of the way down there is less, so that there is always a way round
     },
     crust: {

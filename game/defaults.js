@@ -1,0 +1,56 @@
+// What a mountain is taken to be like until its own file says otherwise, and the list of everything that file may say.
+// Whatever is null here is something a mountain may simply not have: then there is none of it, and nothing else changes.
+// Heights are in metres. A pair of heights [a, b] is where something begins and where it is complete.
+export const defaults = ({ top, thaw }) => {
+  const below = m => top.alt - m; // so many metres below the summit
+  return {
+    // --- must be given: k (the name of its folder), name, descents, lat, lon, top { x, z, alt }, wind [x, z] (the way it blows, length 1), thaw { warm, cold } (how high the sun melts the surface on a fine afternoon, in the warmest and the coldest week)
+    from: 0, // no snow map below this height
+    surveyed: [
+      [0, 0],
+      [below(2000), below(2000)],
+    ], // [height in the game, surveyed height], from low to high, where the satellite model is off. The summit is added by itself
+    peaks: [], // other names on the map: { n, alt, x, z }, and on: a descent, if only there
+    map: null, // how far the map can be slid: { x: [west, east], z: [north, south] }. null: a little past the line all round
+    settings: {}, // changes to game/settings.js for this mountain
+
+    // Shapes measured finer than the satellite's, laid over it, each if there is one: a ridge with its overhanging edge and footpath, steep walls, and patches of ground
+    measured: { ridge: false, walls: [], patches: false },
+
+    glacier: {
+      flow: { broken: [0, 1], smooth: [0, 1] }, // which way the ice moves, as x and z. Crevasses lie across it
+      broken: [2e4, 3e4], // above this the glacier is smooth, whatever the satellite says
+      walls: [2e4, 3e4], // above this steep ground is not the side of a block of ice
+      ribs: null, // { x, z, w, h }: a corner and a size in 8 m squares, where the satellite saw crevasses, but blurred, and they are sharpened
+      schrunds: [], // cracks along the foot of a face, each a list of [x, z]
+      creaks: null, // between these heights the ice is heard to creak and fall. null: wherever it is broken
+    },
+
+    valley: null, // where the sea of cloud hangs lower: { x, z, clear: [near, far], cloud, onMap }
+
+    // The colour of the bare rock, 0 to 1 in red, green, blue. The layers are painted on in turn.
+    // from [a, b]: comes in from height a to b (a may be the higher one). to: goes out again. much: how strongly. patchy: only in places. on: only on 'patches', 'first patch', 'ridge' (measured ground) or 'low walls'; above: [colour, a, b]: another colour higher up
+    rock: { base: [0.165, 0.15, 0.14], layers: [] },
+
+    // Blown snow and wind, which are strongest near the top
+    heights: {
+      wisps: [below(2849), below(549)],
+      drift: [below(2949), below(549)],
+      howl: [below(2849), below(249)],
+      flakes: [below(2549), below(-51)],
+      plumes: { least: below(1849), often: [below(1949), below(849)], long: [below(1949), below(349)] }, // snow streaming off the crests
+      frost: [below(1249), below(49)], // on his goggles
+      glare: [below(949), below(249)], // the camera stops down for sunlit snow and a thin, dark sky
+    },
+    plume: { x: top.x, z: top.z, along: [0, 1], length: 0 }, // the great one off the summit: the stretch of crest it streams from, and which way that runs. No length: none
+
+    // How the film was graded: greener and warmer low on the mountain
+    tint: { haze: [below(1549), below(549)], low: [below(2249), below(1049)], walls: [below(2349), below(1549)] },
+    trees: [thaw.cold - 1000, thaw.cold - 200],
+
+    climb: null, // the usual climbing route, if there is one: { line: its name in routes.json, places: the descent whose places lie along it }
+    camps: [], // game/camps.js
+    people: { walking: [], standing: [], trail: null }, // game/people.js
+    download: 6e6, // about how many bytes are fetched, for the loading bar
+  };
+};

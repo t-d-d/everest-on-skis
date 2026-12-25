@@ -1,7 +1,7 @@
 // The maps the shaders read, worked out from the heights: which way the ground faces, fine detail, cloud noise. Slow sums, so a second thread does them while loading (helper.js).
-import { T, base } from './core.js';
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
-  lerp = (a, b, t) => a + (b - a) * t;
+import { T, NEAR, FAR, HALF } from './map.js';
+import { base } from './core.js';
+import { clamp, lerp } from './math.js';
 
 export function normals(h, n, res) {
   const d = new Uint8Array(n * n * 2);
@@ -171,20 +171,26 @@ export function low(l) {
 }
 export function shade() {
   // the ground that casts shadows, with the measured patches worked in
-  const a = T.near.slice();
+  const a = T.near.slice(),
+    R = NEAR.res,
+    at = v => (v + HALF) / R; // which square of the map
   for (const l of T.low)
-    for (let j = Math.ceil((l.z + 8192) / 8); j < (l.Z + 8192) / 8 - 1; j++)
-      for (let i = Math.ceil((l.x + 8192) / 8); i < (l.X + 8192) / 8 - 1; i++) {
+    for (let j = Math.ceil(at(l.z)); j < at(l.Z) - 1; j++)
+      for (let i = Math.ceil(at(l.x)); i < at(l.X) - 1; i++) {
         let s = 0;
         for (let v = 1; v < 8; v += 2)
           for (let u = 1; u < 8; u += 2)
-            s += l.dl[Math.round((j * 8 - 8192 + v - l.z) / l.step) * l.w + Math.round((i * 8 - 8192 + u - l.x) / l.step)] || 0;
-        a[j * 2048 + i] += s / 16;
+            s += l.dl[Math.round((j * R - HALF + v - l.z) / l.step) * l.w + Math.round((i * R - HALF + u - l.x) / l.step)] || 0;
+        a[j * NEAR.n + i] += s / 16;
       }
   return a;
 }
-export const all = () => {
-  const l = T.low;
-  return { shade: shade(), p0: low(l[0]), p1: l[1] && low(l[1]), nn: normals(T.near, 2048, 8), fn: normals(T.far, 1536, 64), ice: ice() };
-};
+// p0, p1: the measured patches, if there are any. The picture has room for two (shaders.js)
+export const all = () => ({
+  shade: shade(),
+  ...Object.fromEntries(T.low.slice(0, 2).map((l, i) => ['p' + i, low(l)])),
+  nn: normals(T.near, NEAR.n, NEAR.res),
+  fn: normals(T.far, FAR.n, FAR.res),
+  ice: ice(),
+});
 export const plain = () => ({ noise: noise3(), detail: detail() }); // these need no heights
