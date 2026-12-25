@@ -154,6 +154,7 @@ export default {
   date: [2025, 9, 22],
   zone: 5.75, // Nepal time
   basis: 'Matched to film of that day', // or: 'Worked out from satellite data and weather records'
+  film: { name: 'I Skied Down Mount Everest', by: 'Red Bull', at: 'https://www.youtube.com/watch?v=cjZvFY6__qw' },
   // clock times on the way down, as reported: on top at 15:17, below Camp 4 by 17:20, dark at Camp 2, off again at 7, Base Camp at 8:45
   times: { summit: 15.3, step: 15.45, ssummit: 15.7, balcony: 16.35, col: 17.33, schrund: 17.75, camp2: 18.05 },
   morning: { camp2: 7, camp1: 7.6, buttress: 8.1, bc: 8.75 },

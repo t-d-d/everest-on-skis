@@ -50,6 +50,15 @@ function descents() {
     }; // each day has its own snow, light and ground, so the mountain is made again
   $('day').textContent = `${DAY.line}, ${dateText(DAY.date)}.`;
   $('basis').textContent = DAY.basis + '.';
+  const f = DAY.film,
+    a = $('film').querySelector('a');
+  $('film').hidden = !f;
+  if (f) {
+    a.href = f.at;
+    a.textContent = f.name;
+    a.title = 'Opens YouTube';
+    a.after(` (${f.by})`);
+  }
 }
 // where to start
 function starts() {

@@ -64,6 +64,7 @@ Then: `node test/run.js soft ice crust --day <descent>`. They check that each st
 ### What a descent says
 
 - `route`: the side of the mountain. The start screen shows it with the mountain's name and the year. `stage`: a word beside that, such as `Alpha`, for one that is not finished. Leave it out otherwise.
+- `film`: the film it is inspired by, linked at the bottom of the start screen: `name`, `by` (whose channel) and `at` (its address). Link only what the makers put up themselves, not somebody's copy. Leave it out if there is none.
 - `basis`: what it rests on. It is shown on the start screen, so say so if there was no film.
 - `times`: the hour at each place. `morning`: the same for the next day, for places after a `night`. `zone`: hours ahead of Greenwich.
 - `places`: in order down the line. The last one is the finish.

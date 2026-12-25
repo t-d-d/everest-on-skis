@@ -135,3 +135,5 @@ body[data-guide=own] .key { display: none; }
 @media (max-width: 420px), (max-height: 500px) { #which span { padding: 6px 8px; } #which i { font-size: 12px; } }
 @media (max-width: 370px), (max-height: 500px) and (max-width: 780px) { #which u { display: none; } #which b { gap: 5px; } } /* no room for the year */
 @media (max-width: 370px), (max-height: 500px) and (max-width: 780px) { #help .seg { font-size: 14px; } #help .seg span { padding: 8px 9px; gap: 7px; } }
+#menu #film { max-width: none; margin-top: 8px; font-size: 14px; line-height: 1.5; } #film a { color: inherit; text-underline-offset: 3px; padding: 10px 0; } #film a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-height: 500px) and (min-width: 560px) { #menu #film { display: block; grid-column: 1 / -1; max-width: none; margin-top: 10px; } #menu #film[hidden] { display: none; } #menu .cred { grid-row: auto; margin-top: 4px; } }

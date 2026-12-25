@@ -10,6 +10,7 @@ export default {
   date: [2018, 7, 22],
   zone: 5, // Pakistan
   basis: 'The ground is NASA’s 8 metre survey. The line is worked out from maps and reports. Nothing measured from film yet',
+  film: { name: 'First ski descent of K2', by: 'Red Bull Snow', at: 'https://www.youtube.com/watch?v=TiGkU_eXJa8' },
   blurb: 'Summit to the Godwin-Austen Glacier, 3,600 metres down. Three routes joined into one, with a traverse under the serac.',
   done: 'The glacier',
   view: { from: 0.25, menu: [200, 6900, 1300], map: [200, 6500, 2100], far: 8600, hours: 15.5 },

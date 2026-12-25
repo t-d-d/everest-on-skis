@@ -7,6 +7,11 @@ export default {
   date: [2025, 10, 15],
   zone: 5.75, // the expedition's reported times are Nepal's, as far as anyone says
   basis: 'Worked out from satellite data and reports. No film matched yet',
+  film: {
+    name: 'First Look: Everest’s North Face',
+    by: 'Nat Geo',
+    at: 'https://www.youtube.com/watch?v=mvlCLhBpsMc',
+  },
   blurb: 'Summit to the Rongbuk Glacier, 2,760 metres down, by the Hornbein Couloir. Steep all the way.',
   done: 'Camp 1',
   view: { from: -2.75, menu: [700, 7300, -500], map: [600, 7100, -700], far: 7600, hours: 16.4 },
