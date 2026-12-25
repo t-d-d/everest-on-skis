@@ -9,6 +9,8 @@ There are two descents, each set on the day it was skied, with that day's date, 
 
 You can still ski anywhere on the mountain on either day.
 
+There is also a first try at **K2**, made from satellite data alone: Andrzej Bargiel's line of 22 July 2018, from the summit to the Godwin-Austen Glacier. It is not on the start screen yet. Add `#bargiel2018` to the address.
+
 **[Play it here](https://t-d-d.github.io/everest-on-skis/)**
 
 ## Run it yourself
@@ -51,7 +53,7 @@ The snow is not the same everywhere. It lies deep on the high ridge, around the 
 
 Here and there the wind has stripped the snow down to bare ice, most of all on the Lhotse Face and by the South Col, and lower down there is thin glaze from yesterday's melting. Edges do not hold on it. Run straight over with flat skis and turn once you are back on snow. A hard turn slides his skis out from under him. Stop will not make him fall, but on steep ice he keeps sliding until he reaches snow. Old ice is grey-blue. Glaze only shows by its shine, and is hardest to spot in shade.
 
-Around the edges of the soft snow the wind has made a crust: a thin hard skin, smooth and a little greyer than the snow beside it, with a dull shine when the sun is on it. There is a little on the south side and more on the north face. It holds while he runs straight or turns gently, and it is quick. A hard turn, a hard brake or a landing makes it creak, and then he is through, into the soft snow under it. Ease off and he rides up onto it again; go on forcing it at speed and he goes over the front. Stop always works. Where it lies is a guess, as it cannot be told from firm snow on film.
+Where the soft snow is thin the wind has made a crust: a thin hard skin, smooth and a little greyer than the snow beside it, with a dull shine when the sun is on it. There is a little on the south side and more on the north face. It holds while he runs straight or turns gently, and it is quick. A hard turn, a hard brake or a landing makes it creak, and then he is through, into the soft snow under it. Ease off and he rides up onto it again; go on forcing it at speed and he goes over the front. Stop always works. Where it lies is a guess, as it cannot be told from firm snow on film.
 
 The snow on the summit ridge hangs out over the east side. It holds him near the ridge, but further out it cracks, and then breaks off and takes him with it. Some stretches are weaker than others.
 
@@ -63,23 +65,19 @@ On the south side, other climbers are out at the times they would be. In the aft
 
 Tick **Radio** for directions by voice, **Path on the snow** to have the line marked, or both. With neither you are on your own: no voice, no markers, no drone and no line on the map. These, the captions and the music volume are on the pause screen too.
 
-## Files
+## How it is put together
 
-- `main.js`: game loop, cameras, menu, weather
-- `core.js`: terrain height and chunks
-- `maps.js`: the maps the shaders read, worked out from the heights
-- `helper.js`, `worker.js`: load the mountain and make those maps on a second thread, or on the main one where the browser will not start another
-- `ridge.js`: the summit ridge up close: overhanging snow, the footpath, the west face and the fluted east face
-- `cornice.js`: the overhanging snow as something to stand on, and how it cracks, breaks off and falls
-- `view.js`: where the view points, and looking around by moving the phone
-- `skier.js`: skier physics and model
-- `shaders.js`: snow, sky, clouds, shadows
-- `audio.js`, `radio.js`: recorded sounds (see Credits) and music, crew directions
-- `snow.js`, `sun.js`: general rules for where deep snow, bare ice and crust lie, and where the sun is on any date
-- `everest.js`, `descents.js`: the numbers for this mountain, and for one real day on it. [NEW-MOUNTAIN.md](NEW-MOUNTAIN.md) says how to add another descent or another mountain
-- `assets/`: baked terrain, routes and radio clips
-- `tools/`: scripts that make `assets/`
-- `test/`: headless browser checks
+| Folder | What is in it |
+| --- | --- |
+| `game/` | The engine. It knows no mountain by name. `main.js` starts it, `settings.js` has the numbers for snow and skiing, `defaults.js` lists everything a mountain can say about itself |
+| `mountains/` | One folder for each mountain: `mountain.js`, a file for each descent, `build.json` (what its ground is made from), the radio's words, and `ground/`, the finished maps |
+| `tools/` | Makes the ground from satellite data, finds the lines, speaks the radio. `tools/everest/` is what was measured from film of Everest and is laid on top |
+| `assets/` | Sounds, music and pictures used on every mountain |
+| `test/` | Checks |
+
+**[NEW-MOUNTAIN.md](NEW-MOUNTAIN.md)** says how to change a number, add a descent, or add a mountain.
+
+Three things run beside the picture: `game/worker.js` loads the mountain and makes its maps on a second thread, `game/snow.js` and `game/sun.js` are the general rules for where soft snow, ice and crust lie, and `game/tiles.js` draws only the ground that can be seen.
 
 ## Trying out new versions
 
@@ -87,131 +85,53 @@ The website is built from two branches. `main` is the live game. `next` is the v
 
 This needs Source set to GitHub Actions in the repository's settings, under Pages.
 
-## Rebuild the assets
+## Make the ground again
 
-Only needed to change the terrain, route or radio lines. Run from the top folder:
+Only needed to change the terrain, a line or the radio's words:
 
 ```bash
 pip install -r tools/requirements.txt
 ```
 
 ```bash
-tools/fetch.sh && python tools/dem.py && python tools/s2.py && python tools/fars2.py && python tools/bake.py && python tools/ice.py
+python tools/build.py k2
 ```
 
-You also need the 8 m elevation tile, which takes a free [NASA Earthdata login](https://urs.earthdata.nasa.gov/users/new). Download [tile 677](https://data.nsidc.earthdatacloud.nasa.gov/nsidc-cumulus-prod-protected/HMA/HMA_DEM8m_MOS/1/2002/01/28/HMA_DEM8m_MOS_20170716_tile-677.tif) and save it as `data/hma.tif` before running `bake.py`.
+That fetches what it needs and takes two to three minutes. Everest also needs the 8 m elevation tile, which takes a free [NASA Earthdata login](https://urs.earthdata.nasa.gov/users/new). Download [tile 677](https://data.nsidc.earthdatacloud.nasa.gov/nsidc-cumulus-prod-protected/HMA/HMA_DEM8m_MOS/1/2002/01/28/HMA_DEM8m_MOS_20170716_tile-677.tif), save it as `data/everest/hma.tif`, and run `python tools/build.py everest`. To compare with what is there first, add `--to` and a new folder.
 
-`data/route.json` is the climbing route already extracted from OpenStreetMap. To extract it again, run `tools/osm.py` then `tools/route.py` before `tools/bake.py`.
+Everest has more on top of that, all of it in `tools/everest/`:
 
-The summit ridge (`assets/ridge.png`, `assets/ridge.json`) is a 1 m patch on top of the 8 m satellite terrain, shaped to match drone film of the real ridge. `data/ridge/` has the list of shots used, where the camera was in each frame, and the footpath and edge marked in them. Three finer surfaces lie on top of it: `assets/wall.*` (0.3 m, the steep west side by the Hillary Step), `assets/face.*` (0.6 m, the west face below it, down past the South Summit) and `assets/east.*` (the snow flutes of the east face, made up to match the look of film, not measured). `python tools/ridge.py cloud.npz relief.npz face.npz` rebuilds all of these from those lists, a cloud of 3D points, a close relief of the west side and a rock map of the west face, all taken from the film. No film, frames, points, relief or rock map are in this repo.
+- `tweaks.py`: the lines down, a buttress in the icefall, and what film showed of the bare rock (`film_rock.npz`). The build puts these on by itself.
+- `ridge.py`: the summit ridge as a 1 m patch, shaped to match drone film of the real one, with three finer surfaces on top: `wall` (0.3 m, the steep west side by the Hillary Step), `face` (0.6 m, the west face below it) and `east` (the snow flutes of the east face, made up to match the look of film, not measured). `ridge/` has the list of shots used, where the camera was in each frame, and the footpath and edge marked in them. It also needs a cloud of 3D points, a close relief and a rock map, all taken from the film. No film, frames, points, relief or rock map are in this repo.
+- `hornbein.py`: the Hornbein Couloir at 0.6 m, from written descriptions, not measured.
+- `climbers.json`: the climbing route, from OpenStreetMap (`tools/osm.py`).
 
-Lower down, `assets/up.png` (0.5 m, the Balcony and the face above the South Col) and `assets/fall.png` (0.6 m, the rock buttress and avalanche slope in the icefall) are ground measured from the same drone film. `assets/low.json` says where they go. `assets/horn.png` (0.6 m, the Hornbein Couloir) is made by `tools/hornbein.py` around the line from `tools/north.py`, from written descriptions, not measured. `assets/ice.png` is a repeating sheet of broken ice with measured block shapes, spread over the rest of the icefall. The rock on the walls of the Western Cwm, the couloir and the col (part of `assets/near_m.webp`) and the film line through the icefall (in `assets/routes.json`) were also corrected against the film, so running `bake.py` again would undo those corrections. The crevasse ribs on the glacier are sharpened from the satellite heights when the game loads.
+`up.webp` (0.5 m, the Balcony and the face above the South Col) and `fall.webp` (0.6 m, the rock buttress and avalanche slope in the icefall) in `mountains/everest/ground/` are ground measured from the same drone film. `low.json` says where they go. `assets/ice.png` is a repeating sheet of broken ice with measured block shapes.
 
-For the radio, put the Piper voice `northern_english_male` (`.onnx` and `.onnx.json`) in `voice/`, make a `vo/` folder, and run `python tools/say.py`. It needs ffmpeg.
-
-The `.png` height pictures in `assets/` are the masters. The game loads the `.webp` files next to them, which hold the same numbers in about half the space. After changing a `.png`, run `python tools/pack.py`.
+For the radio, put the Piper voice `northern_english_male` (`.onnx` and `.onnx.json`) in `data/voice/` and run `python tools/say.py`. It needs ffmpeg.
 
 ## Test
 
-Needs Node and Playwright. This plays the game flow, then skis from Camp 2 to Base Camp by itself:
+Needs Node and Playwright. All of it, in about five minutes:
 
 ```bash
-test/run.sh flow.png "$(cat test/flow.txt)"
+node test/all.js
 ```
 
-```bash
-test/run.sh bot.png "$(cat test/bot.txt) return bot(g.PLACES.find(p => p.k === 'camp2').d, true, 11340, 50000)"
-```
+Or one part:
 
-This one checks that the radio is well above the wind and music:
+| Command | Checks |
+| --- | --- |
+| `node test/rules.mjs` | Without a browser, in a second: the parts are kept apart, and every descent is whole |
+| `node test/snow.mjs` | The snow rules on a made-up cone. The quickest place to try new numbers |
+| `node test/pin.js` | That nothing has changed that was not meant to: the ground, how it skis, what stands on it. For the Everest descents |
+| `node test/run.js` | The scripts in `test/inside/`, each run in the game. Add names for just those: `node test/run.js soft ice` |
+| `node test/run.js --day bargiel2018` | What a new descent has to pass |
+| `node test/shots.js sheet.png` | Every planned drone shot on one sheet. `DAY=morrison` in front for another descent |
+| `node test/touch.js`, `playing.js`, `back.js`, `menu.js`, `map.js`, `settings.js`, `switch.js` | Real touches and clicks: skiing and looking around on phones, the buttons, going back, the start screen, the map, the settings, changing descent |
+| `node test/view.mjs` | Where the view points in turns, traverses and climbs |
 
-```bash
-test/run.sh radio.png "$(cat test/radio.txt)"
-```
-
-This one checks that the picture size settles at the right level on fast and slow devices, and recovers after a busy moment:
-
-```bash
-test/run.sh tune.png "$(cat test/tune.txt)"
-```
-
-This one checks the same past full size, where a fast phone may go up to one point for each dot of its screen, and must come straight back if frames are late:
-
-```bash
-test/run.sh sharp.png "$(cat test/sharp.txt)"
-```
-
-This one checks climbing on slopes of each steepness:
-
-```bash
-test/run.sh climb.png "$(cat test/climb.txt)"
-```
-
-This one checks who is on the route at each start, and what happens when you meet them:
-
-```bash
-test/run.sh people.png "$(cat test/people.txt)"
-```
-
-This one checks what each way of finding the route gives away (`own`, `radio`, `path` or `both`):
-
-```bash
-test/run.sh own.png "const M='own'; $(cat test/own.txt)"
-```
-
-This one checks that every sound loads, plays when it should, and at about what loudness:
-
-```bash
-test/run.sh sound.png "$(cat test/sound.txt)"
-```
-
-This one takes the sound away in every way a browser is known to, and checks that it comes back by itself:
-
-```bash
-test/run.sh lost.png "$(cat test/lost.txt)"
-```
-
-This one checks that he never stands still with his skis pointing down a slope, and that he stays put at every start and after a crash:
-
-```bash
-test/run.sh still.png "$(cat test/still.txt)"
-```
-
-This one checks his limbs in a bad fall: they bend at the joints only, and a broken bone stays set where it broke:
-
-```bash
-test/run.sh legs.png "$(cat test/legs.txt)"
-```
-
-This one checks his breathing: it comes up as the opening shot closes in, stops in a fall, and comes back afterwards:
-
-```bash
-test/run.sh breath.png "$(cat test/breath.txt)"
-```
-
-This one checks the overhanging snow on the summit ridge: he stands on just the snow that is drawn, falls off its edge and not through it, and it breaks if he stays too far out:
-
-```
-test/run.sh cornice.png "$(cat test/cornice.txt)"
-```
-
-This one checks how he stands across a slope: body upright, hips in towards the hill, the uphill knee bent more than the downhill one, and no sudden jumps in linked turns:
-
-```
-test/run.sh traverse.png "$(cat test/traverse.txt)"
-```
-
-This one checks that the people walking down the ridge keep to the trodden path, with their boots on the snow:
-
-```
-test/run.sh footpath.png "$(cat test/footpath.txt)"
-```
-
-This one measures how he skis in deep snow against firm: speed, stopping, how far he sinks, and when his tips go under:
-
-```
-test/run.sh soft.png "$(cat test/soft.txt)"
-```
+The first line of each script in `test/inside/` says what it checks.
 
 ## What is approximate
 
@@ -221,9 +141,9 @@ Elevation detail is 8 m near the route (images from 2002 to 2016) and 30 m furth
 
 - Elevation near the route: Shean, D. (2017). High Mountain Asia 8-meter DEM Mosaics Derived from Optical Imagery, Version 1. NASA NSIDC DAAC. [doi:10.5067/KXOVQ9L172S2](https://doi.org/10.5067/KXOVQ9L172S2). Modified.
 - Elevation elsewhere: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA; all rights reserved. Modified.
-- Snow and rock: contains modified Copernicus Sentinel data 2025.
-- Climbing route (`assets/routes.json`, `data/route.json`): © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/).
-- Radio voice (`assets/radio.mp3`): made with [Piper](https://github.com/OHF-Voice/piper1-gpl), trained on [OpenSLR 83](https://www.openslr.org/83/), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- Snow and rock: contains modified Copernicus Sentinel data 2018 and 2025.
+- Climbing route (`mountains/everest/ground/routes.json`, `tools/everest/climbers.json`): © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/).
+- Radio voice (`assets/radio.mp3`, `mountains/*/radio.mp3`): made with [Piper](https://github.com/OHF-Voice/piper1-gpl), trained on [OpenSLR 83](https://www.openslr.org/83/), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - Sound effects (`assets/hits.mp3`, `assets/beds.mp3`): recordings from [Freesound](https://freesound.org), cut, layered, filtered and changed in pitch. These need credit:
   - "Hiihto, sukset, luisteluhiihto / Cross-country skiing, freestyle, fibreglass skis" by [YleArkisto](https://freesound.org/s/251504/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
   - "SKI_WALKING.wav" by [neilraouf](https://freesound.org/s/413198/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
@@ -233,58 +153,3 @@ Elevation detail is 8 m near the route (images from 2002 to 2016) and 30 m furth
 - [three.js](https://threejs.org), MIT.
 
 Inspired by the 2025 ski descents by Andrzej Bargiel and Jim Morrison. Not connected with them, Red Bull or National Geographic, and contains no film material.
-
-This one measures how he skis on bare ice against firm snow, and checks that there is always a way round it on the line:
-
-```bash
-test/run.sh ice.png "$(cat test/ice.txt)"
-```
-
-This one does the same for breakable crust: gentle turns never break it, hard ones do after a creak, easing off always saves him, and the radio warns in time:
-
-```bash
-test/run.sh crust.png "$(cat test/crust.txt)"
-```
-
-This one runs the snow rules by themselves, on a made-up mountain:
-
-```bash
-node test/snow.mjs
-```
-
-These check the north face, and changing between the two descents. `DAY=morrison` in front runs a test on the north face. `home`, `intro` and `radio` work there too; the rest look for places on the south side:
-
-```bash
-DAY=morrison test/run.sh north.png "$(cat test/north.txt)"
-```
-
-```bash
-node test/switch.js
-```
-
-These check the view and the phone controls: where the view points in turns, traverses and climbs, then skiing and looking around with real touches and phone movement, on an Android phone and on an iPhone that does and does not give permission:
-
-```
-node test/view.mjs
-node test/touch.js
-node test/playing.js
-```
-
-This one checks that his head points where the player looks, seated and through sitting down, getting up and setting off:
-
-```
-test/run.sh head.png "$(cat test/head.txt)"
-```
-
-And this one flies the drone in different places down the mountain. He must stay in the picture and in sight, and it must stay off the snow:
-
-```
-test/run.sh drone.png "$(cat test/drone.txt)"
-```
-
-This puts a picture of every planned drone shot on one sheet, and warns about any that would be hard to ski from. [NEW-MOUNTAIN.md](NEW-MOUNTAIN.md#the-drones-shots) says how to choose them:
-
-```
-node test/shots.js sheet.png
-DAY=morrison node test/shots.js sheet.png
-```

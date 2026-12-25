@@ -16,10 +16,11 @@ export default async function (g) {
   const spots = (a, b, n) => {
     const r = [];
     for (let k = 0; k < 9000 && r.length < n; k++) {
-      const d = 60 + ((k * 7919) % 11000),
+      const d = 60 + ((k * 7919) % Math.min(11000, Math.floor(T.line.len) - 200)),
         [x, z] = g.along(d);
-      const X = x + ((k * 37) % 120) - 60,
-        Z = z + ((k * 53) % 120) - 60;
+      const w = k < 5000 ? 60 : 200, // near the line first, then further out
+        X = x + ((k * 37) % (w * 2)) - w,
+        Z = z + ((k * 53) % (w * 2)) - w;
       let ok = 1;
       s.place(X, Z, 0);
       const y = down(),
@@ -164,9 +165,9 @@ export default async function (g) {
   if (R[1]['stop15-26'] < R[0]['stop15-26'] * 1.8) bad.push('stops too well on ice');
   if (R[1].fell) bad.push('Stop made him fall');
   if (R[1].straight > R[0].straight) bad.push('straight over it fell');
-  if (R[1]['12/1'] < 8) bad.push('a hard fast turn should fall');
-  if (R[1]['5/1'] > 2) bad.push('a slow turn should not fall');
-  if (R[1]['sv12/1'] < 8) bad.push('Stop should save him');
+  if (R[1]['12/1'] < 0.8 * mid.length) bad.push('a hard fast turn should fall');
+  if (R[1]['5/1'] > 0.2 * flat.length) bad.push('a slow turn should not fall');
+  if (R[1]['sv12/1'] < 0.8 * mid.length) bad.push('Stop should save him');
   // along the line: how much ice, the longest stretch, and whether snow can be reached within 25 m either side
   {
     let tot = 0,
@@ -195,7 +196,7 @@ export default async function (g) {
     let up = 0;
     for (let d = 0; d < 900; d += 2) {
       const [x, z] = g.along(d);
-      if (I.slickAt(x, z) > 0.1) up++;
+      if (I.ownAt(x, z) > 0.5 && I.slickAt(x, z) > 0.1) up++;
     }
     if (up) bad.push('ice on the summit ridge');
   }

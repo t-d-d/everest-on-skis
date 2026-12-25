@@ -13,7 +13,7 @@ export default async function (g) {
     for (let i = 0; i < 6; i++) s.step(0.011, g.inp);
     if (s.slope > 24 && s.slope < 40 && !s.lost) spots.push(a);
   }
-  const start = (a, v) => {
+  const set = (a, v) => {
     s.place(a[0], a[1], 0);
     for (let i = 0; i < 6; i++) s.step(0.011, g.inp);
     s.yaw = Math.atan2(s.n.x, -s.n.z);

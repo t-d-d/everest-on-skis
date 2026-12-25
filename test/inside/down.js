@@ -1,6 +1,7 @@
 // skis a descent all the way, whichever it is: its places are in order and at their heights, every start can be skied away from down to the next, bare rock is passed on the rope, and the headlamp comes on after dark.
 // Run it on every new descent: node test/run.js down --day <its name>
 import { DAY } from '/game/day.js';
+import { hudAlt } from '/game/ground.js';
 
 export default async function (g) {
   const o = [],
@@ -15,7 +16,7 @@ export default async function (g) {
     ok = ok && good;
     o.push((good ? 'ok   ' : 'BAD  ') + text);
   };
-  const high = p => g.height(p.x, p.z, 1);
+  const high = p => hudAlt(g.height(p.x, p.z, 1)); // as the player reads it
   say(`the line is ${DAY.road}, ${Math.round(end.d)} m long`, g.T.line.name === DAY.road);
   say(
     'places in order down the line: ' + P.map(p => `${p.k} ${Math.round(p.d)}`).join(', '),

@@ -85,7 +85,7 @@ export default {
       k: 'schrund',
       radio: "Bergschrund below, at the foot of the couloir. There's one good snow bridge. I'll talk you onto it.",
       n: 'Bergschrund',
-      alt: 6900,
+      alt: 6730,
       x: 790,
       z: 2560,
       minor: 1,

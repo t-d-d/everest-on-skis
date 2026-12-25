@@ -42,15 +42,15 @@ def heights(m, g):
         o += fine['add']
         z = blend(z, o)
     g.base = z.copy()
-    for x, zz, h in m.build['peaks']:
+    for k, (x, zz, h) in enumerate(m.build['peaks']):  # the first is the top of the mountain
         d = np.hypot(g.X - x, g.Z - zz)
         top = z[d < 45].max()
         need = h - top if h - top < 60 else 0
         i = np.argmax(np.where(d < 120, z, 0))
-        off = np.hypot(g.X.flat[i] - x, g.Z.flat[i] - zz)
-        print(f'  peak {h}: was {top:.0f}' + (f'. LOOK: the ground is highest at x {g.X.flat[i]:.0f}, z {g.Z.flat[i]:.0f}, so give that as the place of the peak' if off > 24 else ''))
+        print(f'  peak {h}: was {top:.0f}' + (f'. LOOK: the ground is highest at x {g.X.flat[i]:.0f}, z {g.Z.flat[i]:.0f}, so give that as the place of the peak' if k == 0 and z.flat[i] > top + 5 else ''))
         z = z + np.clip(need, -60, 90) * np.exp(-d * d / (2 * (45 + abs(need)) ** 2))
     g.z = z
+    m.tweak('heights', g)
 
 
 def blend(z, o):

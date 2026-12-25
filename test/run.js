@@ -34,7 +34,7 @@ async function one([name, day], site) {
   try {
     await offline(p); await p.addInitScript(start); await p.goto(site.url + '#' + (day || 'any') + '&debug'); await ready(p);
     const r = await p.evaluate(async ([n, v]) => (await import(`/test/inside/${n}.js`)).default(window.__g, v), [name, values]);
-    if (/\bFAILED\b/.test(JSON.stringify(r))) bad = true;
+    if (/FAILED/.test(JSON.stringify(r))) bad = true;
     if (r !== undefined) out.push(typeof r === 'string' ? r : JSON.stringify(r).replace(/","/g, '"\n"').replace(/\},\{/g, '}\n{'));
     if (opt.png) { fs.mkdirSync(opt.png, { recursive: true }); await p.screenshot({ path: path.join(opt.png, `${name}${day && '-' + day}.png`) }); }
   } catch (e) { if (!bad) out.push('ERROR ' + e.message.slice(0, 600)); bad = true; }

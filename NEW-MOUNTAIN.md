@@ -1,38 +1,88 @@
-# Another descent, or another mountain
+# Changing a number, adding a descent, adding a mountain
 
-The game is split into general rules, a mountain, and a day on it. Choosing a descent on the start screen should give the day it was skied, as close to the footage as we can get. Skiing off somewhere else on that day gives something reasonable, worked out from the same rules.
+The game is built in layers. Each one sits on top of the one before and only says what is different.
 
-| Part | File | Knows about Everest? |
+| Layer | Where | What is in it |
 | --- | --- | --- |
-| Rules: where wind, height, steepness and shelter put deep snow and bare ice | `snow.js` | No |
-| Where the sun is, for any place, date and time | `sun.js` | No |
-| What is true of the mountain on any day: where it is, the usual wind, how high it thaws. The measured ground, such as the summit ridge, belongs here too | `everest.js`, `assets/` | Only this |
-| One day on it: date, clock times on the way down, cloud, how much soft snow and ice at each height | `descents.js` | One entry for each descent |
-| What it is like to ski, look at and hear | `skier.js`, `shaders.js`, `audio.js`, `radio.js` | They read the finished map. They never ask what height it is or where |
+| 1. The engine | `game/` | How snow, light, people and skiing work. It knows no mountain by name |
+| 2. Settings | `game/settings.js` | Every number for what the snow is like and how it skis, with what each one does |
+| 3. A mountain | `mountains/<name>/mountain.js` | What is true there on any day: where it is, the usual wind, rock colours, camps. Anything left out comes from `game/defaults.js`, which lists and explains everything it can say |
+| 4. A descent | `mountains/<name>/<descent>.js` | One real day: date, times, cloud, how much soft snow, ice and crust at each height, the places on the way, what the radio says there, the drone's shots |
 
-The one exception is that `shaders.js` also reads the `glaze` heights, to choose between blue ice and thin glaze.
+The ground is made the same way. `tools/ground.py` works out a whole mountain from satellite data. What is known better goes on top, in `tools/<name>/tweaks.py`, and so do shapes measured finer than the satellite sees. Both can be left out: K2 has neither.
 
-`node test/snow.mjs` runs the rules on a plain made-up cone with no game attached. It is the quickest place to try new numbers.
+`node test/rules.mjs` takes a second. It says when a mountain's name has got into the engine, or when a descent is missing something. Run it after every change, and `node test/all.js` (five minutes) before anything goes on the website.
 
-## Adding a descent
+## Words
 
-Copy the entry in `descents.js` and change it. The numbers come from these places, best first:
+| Word | Means |
+| --- | --- |
+| mountain | One map and everything on it. It has a folder in `mountains/` |
+| descent | One person's way down on one day. The page address picks it: `#morrison` |
+| line | The way down itself, a list of points in `ground/routes.json`. A descent names its line in `road` |
+| place | A named spot on the line: a camp, a gully, the finish |
+| start | A place with a `grade`. You can begin there |
+| tweak | Something changed by hand on top of what was worked out |
+| x, z | Metres east and metres **south** of the middle of the map |
 
-1. **Film or photographs of that descent.** They settle the light (match the shadows to find the clock time), the cloud, and how deep the skis sink. Then compare the same views in the game and adjust the entry until they agree.
-2. **What was reported**: date, time on top, time at each camp.
-3. **Records**: [ERA5](https://cds.climate.copernicus.eu/) for wind and temperature on that day, and the nearest clear Sentinel-2 picture for where the snow and bare ice were.
-4. **The rules.** Leave `thaw` out and it is worked out from the date.
+Directions: `[x, z]` pairs of length 1. The skier's left and right are always his own.
 
-`basis` says on the start screen which of these it rests on, so say so if there was no film.
+## Change a number
 
-It also needs:
+| To change it | Put it in |
+| --- | --- |
+| everywhere | `game/settings.js` |
+| on one mountain | `settings: { crust: { ragged: [0.3, 0.3] } }` in `mountain.js` |
+| on one day | the same, in the descent's file |
 
-- **A line** in `assets/routes.json`, named in the entry's `road`. `tools/north.py` made the north one: it finds the easiest way over snow through points read off the satellite pictures.
-- **Places** on that line, with a start grade and an opening shot for those you can start from. The last one is the finish. `fly` on a place is where the drone films him from: see [The drone's shots](#the-drones-shots). `rope` on a place marks rock that is passed on a rope.
-- **Radio clips** called `p_` and the place's name, in `tools/say.py`.
-- **Finer ground**, if the 8 m heights are too coarse. Add it to `assets/low.json` with `on` set to the descent, so it does not change the others. `tools/hornbein.py` builds the couloir this way. It is not measured. Replace it once there is film to measure from.
+The same number is used for the skiing and for the picture, so they cannot disagree. A name that does not exist is refused, so a typing mistake shows at once.
 
-### The drone's shots
+Common ones:
+
+| I want | Change |
+| --- | --- |
+| more or less soft snow, ice or crust at some height | `snow.soft.heights`, `snow.ice.heights`, `snow.crust.heights` in the descent: pairs of `[height, amount]` |
+| less of it on the way down | `line: { near, keep }` beside those: within `near` metres of the line, only `keep` of it |
+| bigger or raggeder patches | `patches` and `ragged` in the settings |
+| crust that breaks later | `crust.strain` in the settings, smaller |
+| tips that go under less easily | `soft.tips`, smaller |
+| to change what the radio says | `radio` at the place, or `tools/phrases.json` for what it says anywhere. Then `python tools/say.py` |
+
+Then: `node test/run.js soft ice crust --day <descent>`. They check that each still skis as it should and that there is always a way round. `node test/pin.js` compares the two Everest descents with how they were measured before and lists every difference. If the differences are what you wanted, `node test/pin.js record` keeps them as the new measure.
+
+## Add a descent
+
+1. **Find out about it**, best first: film or photographs of that day; what was reported (date, time on top, times at camps, where he waited, what the snow was like); [ERA5](https://cds.climate.copernicus.eu/) for wind and temperature that day, and the nearest clear Sentinel-2 picture.
+2. **Read the way off a map.** `python tools/look.py k2 -1500 -300 2500 5000` draws one with contours and x and z on it. `python tools/osm.py k2` lists camps and paths that are known.
+3. **Put a few points** of it in `lines` in the mountain's `build.json`, top first: `{ "name": "bargiel2018", "via": [["summit", -26, 142], ...] }`. They only have to be roughly right. `python tools/build.py k2 ground` finds the easiest way over snow through them, and prints how steep it is after each. Move or add points where it says LOOK, or where it goes somewhere he did not.
+4. **Copy a descent's file** and change it. `mountains/k2/bargiel2018.js` is the shortest. Add it to `descents` in `mountain.js`. What each part means is below.
+5. **Speak the words**: `python tools/say.py k2`.
+6. **Check it**: `node test/rules.mjs`, then `node test/run.js --day <its name>`. This skis it from every start to the next, and tries the snow, the ice, the crust and the drone.
+7. **Choose the drone's shots**: see below.
+8. **Look at it, and ski it on a phone.** If there is film, compare the same views side by side.
+
+### What a descent says
+
+- `basis`: what it rests on. It is shown on the start screen, so say so if there was no film.
+- `times`: the hour at each place. `morning`: the same for the next day, for places after a `night`. `zone`: hours ahead of Greenwich.
+- `places`: in order down the line. The last one is the finish.
+  - `k` a short name, `n` its name on the screen, `alt` its height as surveyed, `x`, `z`
+  - `grade`: `green`, `red` or `black`. Only a place with a grade is on the start screen
+  - `say`: the hint shown when he gets there. `radio`: what the crew says
+  - `fly`: the drone's shots from there on. `shot`: the opening shot: `{ turn, far, up, look }`. Left out, it is one that looks at the summit
+  - `minor`: a small one, not named on the map. `quiet`: a big one, but not named there either. `rope: { to, text }`: bare rock from here, passed on a rope
+- `weather`: cloud, 0 to 1. `ridge` below the top, down to the height `top`; `band` between two places; `passing` drifting through; `sea` the top of the cloud in the valleys, afternoon and morning
+- `snow.when`: the hour he is at each height, from low to high. Slopes that had sun the day before and none yet that morning are icy. This works itself out on both sides of the equator.
+- `snow.soft.heights`: read it off film: how deep do skis and boots sink? With no film, start with 0.4 all the way, 0 on passes that the wind blows through, and less where people tread it down. `stripped`: how hard the wind scours bulges.
+- `snow.ice.heights`: guide books and trip reports say where it is icy. On a lower, warmer mountain most of it is glaze rather than old ice.
+- `snow.crust.heights`: go by what the skier says about the snow, as it hardly shows on film. Leave `crust` out for none.
+- `thaw`: left out, it is worked out from the date.
+
+### Finer ground
+
+If the 8 m heights are too coarse for a gully or a ridge, make a patch: a picture of heights at half a metre, laid over the ground by the game. `tools/everest/hornbein.py` makes one from written descriptions, `tools/everest/ridge.py` from measured film. List it in `ground/low.json`, with `on` set to the descent if only that one should have it, and set `measured: { patches: true }` in `mountain.js`.
+
+## The drone's shots
 
 The drone always follows him. A shot only says which side of him it is on, how high and how far away, from one point on the line to the next. The side is counted from the way the route runs, evened out over a few hundred metres, so the drone keeps pointing one way while he turns, circles or stands. Leave `fly` out and it stays behind his left shoulder all the way, which works but is dull. To choose shots for a descent:
 
@@ -53,67 +103,56 @@ The drone always follows him. A shot only says which side of him it is on, how h
    - On steep ground keep `high` between .1 and .3. It is measured from the slope up, so more than that looks straight down on bare snow. He is kept in the lower part of the picture, which brings in the horizon.
    - Go from near to far and back again, so that no two in a row look alike.
    - At least 150 m each. The drone takes 5 to 14 seconds to get to the next one.
-5. **Write them down** as `fly` on the places in `descents.js`. The note at the top of that file says what the numbers mean.
+5. **Write them down** as `fly` on the places: `[metres past the place, degrees round from behind him, how high (0 to 1), metres away]`. 0 degrees is straight behind, 90 is off his left and -90 off his right, counted from the way the line runs.
 6. **Look at them all on one sheet**: run `test/shots.js` again. It says LOOK beside any that break the rules. `ONLY=3,4` takes just those again. Add `phone` at the end to see them on an upright phone.
-7. **Ride through them**: `test/drone.txt` (with `DAY=` in front) skis through every change of shot. He must stay in the picture and in sight, and the drone off the snow.
+7. **Ride through them**: `node test/run.js drone --day <its name>` skis through every change of shot. He must stay in the picture and in sight, and the drone off the snow.
 8. **Ski it on a phone.** The sheet shows whether a shot looks good, but not whether it is pleasant to steer from.
 
-Both descents so far have been done this way.
+## Add a mountain
 
-### Choosing a descent
+You need its name, the surveyed height of the top, and the day somebody skied it.
 
-The start screen makes a button for every entry. The choice goes in the page address (`#morrison`) and the mountain loads again, because snow, ice and light all depend on the day. `DAY=morrison` in front of a test runs it on that descent (`north`, `home`, `intro` and `radio`). Tents, climbers and the footpath on the south side belong to the first entry.
+1. **Make `mountains/<name>/build.json`.** K2's is a good one to copy:
 
-The snow maps in `assets/` (`near_i.webp` and the ground pictures) come from autumn pictures.
+   | Name | What |
+   | --- | --- |
+   | `centre`, `epsg` | The middle of the map in metres east and north on a UTM grid, and the number of that grid (32600 + the zone, or 32700 + the zone in the south). Put it within a few kilometres of the top: the detailed square is 16.4 km across at 8 m, the distant one 98 km at 64 m |
+   | `peaks` | `[x, z, surveyed height]`, because the satellite rounds the tops off |
+   | `picture.dates` | From when to when to look for a clear satellite picture. Choose the season you want to ski |
+   | `picture.near`, `picture.far` | The pictures to use, best first. Leave these out at first |
+   | `trees` | Where trees thin out, and where there are none |
+   | `finer` | A file with finer heights than 30 m, if you have one (optional) |
+   | `glaciers` | Outlines of smooth and broken glacier (optional). Left out, they are found by themselves |
+   | `lines` | The ways down, as above |
+
+2. **Choose the picture**: `python tools/fetch.py <name> look` puts the twelve clearest on one sheet. Clear over the whole picture is not the same as clear over the summit. Cloud comes out as rock. Name the best in `picture.near`.
+3. **Make the ground**: `python tools/build.py <name>`. Two to three minutes. It fetches everything and writes `mountains/<name>/ground/`. It says LOOK if the top of the mountain is not where you put it.
+4. **Write `mountain.js`.** K2's has all that is needed: `lat`, `lon`, `top`, `wind`, `thaw`, and rock colours. `wind` is the way the main winter wind blows. In pictures the cornices show it: they grow downwind. `thaw` is how high the surface melts on a fine afternoon in the warmest and in the coldest week: below that, ice comes from melting and freezing, and from 600 m above it, it is old glacier ice.
+5. **Add it to `mountains/index.js`**, and add a descent as above. The page address `#<descent>` opens it.
+6. **Then tweak**, only where it looks or skis wrong:
+   - a number: `mountain.js` or `build.json`
+   - the ground: a function in `tools/<name>/tweaks.py`, called just after the step it is named for: `heights`, `rock`, `glaciers`, `lines` or `finish`. It gets what was worked out and changes it, so it survives when the ground is made again
+   - never the files in `ground/` by hand: the next build overwrites them
+
+Where the data comes from:
+
+| What | Where from | Free? |
+| --- | --- | --- |
+| Heights, 30 m, the whole world | Copernicus GLO-30, fetched by the tools | Yes |
+| Heights, 8 m or better, if there are any | Himalaya and Karakoram: NASA HMA. Alps, US, Norway, New Zealand and others: the national survey, often 1 to 2 m | Mostly, some with a login |
+| Satellite picture, 10 m, with near infrared | Sentinel-2, fetched by the tools | Yes |
+| Paths, camps, names | OpenStreetMap: `tools/osm.py`. Credit it if used | Yes |
+| What the snow is really like | Film and photographs of a descent. Check the licence before putting anything made from them in the game | |
+
+### What satellite data alone does not give
+
+K2 shows how far it goes: the shape of the mountain, its faces, gullies, glaciers, rock and light are right, and the line can be skied. What is missing is anything smaller than about 30 metres. A serac is a bulge and not a cliff, a narrow gully is a shallow dent, and a ridge has no overhang. Everest has 8 m heights and shapes measured from film for that.
 
 ## The snow map
 
 One picture covers the ground: a number from 0 to 255 for each 8 m square. 0 is bare ice, 128 is firm snow, 255 is deep soft snow. Being one scale, ice and soft snow can never lie on the same spot, and there is firm snow between them. It is made while the game loads, on the second thread, and kept in the spare channel of the ground picture.
 
-Breakable crust is a second map beside it, not a stretch of the same scale, because there is soft snow under it all the same. It holds how likely crust is, for each 32 m square (`crustMap`), and is only ever read together with the soft snow: a thin cover of soft snow can have a crust, bare ground and deep sheltered snow cannot. So it always lies around the edges of the soft areas.
-
-## What you need
-
-| What | Where from | Free? |
-| --- | --- | --- |
-| Heights, 30 m, the whole world | Copernicus GLO-30 (`tools/fetch.sh`) | Yes |
-| Heights, 8 m or better, if there are any | Himalaya and Karakoram: NASA HMA. Alps, US, Norway, New Zealand and others: the national survey, often 1 to 2 m | Mostly, some with a login |
-| Satellite picture, 10 m, with near infrared | Sentinel-2 (`tools/s2.py`). Pick a clear day in the season you want to ski, with the sun high | Yes |
-| Paths, camps, names | OpenStreetMap (`tools/osm.py`) | Yes |
-| What the snow is really like | Film and photographs of a descent. Check the licence before putting anything made from them in the game | |
-
-## Step by step
-
-1. **Choose the middle of the map** in UTM metres (Everest: zone 45N, 490692 E, 3096692 N). The detailed square is 16.4 km across at 8 m, the distant one 98 km at 64 m. In the game x is metres east and z metres south of the middle. The middle, corners, UTM zone, tile names and picture names are typed into the scripts in `tools/`, so change them in every one.
-2. **Heights and satellite**: `tools/fetch.sh`, `tools/dem.py`, `tools/s2.py`, `tools/fars2.py`. `s2.py` lists the clear days and prints where the sun was. Two pictures are joined if one does not cover the square.
-3. **Rock, shade and glacier**: `tools/bake.py`. It works out rock by itself, from colour and steepness. By hand, it needs:
-   - surveyed heights of the main peaks, because the height data rounds them off
-   - outlines of the broken glacier (`ice`, where crevasses open) and the smooth glacier (`cwm`)
-   - where the sun was in the picture
-   - the line to ski, or the points it has to pass through
-4. **Ice the satellite can see**: `tools/ice.py`. Nothing to set but the sun position. It is only a hint: it cannot judge shade, and leaves it blank.
-5. **Settings files**: copy `everest.js` for the mountain, point `descents.js` at the copy, and add an entry there for the day.
-   - `wind`: the main winter wind, as x and z. [ERA5](https://cds.climate.copernicus.eu/) or a nearby weather station has it. In pictures, look which way the cornices hang: they grow downwind.
-   - `soft.heights`: how much soft snow at each height. Read it off film: how deep do skis and boots sink? With no film, start with 0.4 all the way, 0 on passes that the wind blows through, and less where people tread it down.
-   - `soft.stripped`: how hard the wind scours bulges.
-   - `ice.heights`: guide books and trip reports say where it is icy. On a lower, warmer mountain most of it will be glaze rather than old ice.
-   - `thaw`: how high it thaws on a fine afternoon in the warmest and coldest week. Below that ice comes from melting and freezing, and from 600 m above it, it is old glacier ice.
-   - `snow.when`: what time he is at each height. Slopes that had sun the day before and none yet that morning are the icy ones. This works itself out on both sides of the equator.
-   - `ice.line`: how far to spare the way down.
-   - `crust.heights` and `crust.line`: how likely a breakable crust is, and how far to spare the way down. The wind makes it on the side it blows at; below `glaze`, the sun does. It is hard to see on film: go by what the skier says about the snow. Leave `crust` out for none.
-6. **Look at it**: ski it, and run `test/ice.txt`, `test/soft.txt` and `test/crust.txt`. They check that each still skis as it should, and that there is always a way round the ice and the crust.
-
-`tools/pack.py` then makes the files that the game loads.
-
-## What is still Everest only
-
-The snow is ready to move. These are not, and would need the same treatment first:
-
-- **The height readout** (`hudAlt`) in `core.js`
-- **Measured patches**: the summit ridge, its overhang and wall, the west and east faces, the Balcony, the icefall buttress. They come from drone film of Everest. The loader expects them, so another mountain needs either its own or a way to go without
-- **Crevasses and the icefall**: the shapes and `RY`, `RX`, `RZ` in `core.js`
-- **Rock colours by height**, such as the Yellow Band: `shaders.js`
-- **People, tents, the crowd at Base Camp, radio lines that name places**
+Breakable crust is a second map beside it, not a stretch of the same scale, because there is soft snow under it all the same. It holds how likely crust is, for each 32 m square (`crustMap`), and is only ever read together with the soft snow: a thin cover of soft snow can have a crust, bare ground and deep sheltered snow cannot. So it can only lie where the soft snow is fairly thin: on the edges of soft areas, and on open slopes with a thin cover.
 
 ## The sun and the ice
 

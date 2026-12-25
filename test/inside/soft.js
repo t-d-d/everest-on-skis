@@ -17,13 +17,15 @@ export default async function (g) {
     },
     wr = a => Math.atan2(Math.sin(a), Math.cos(a)),
     down = () => Math.atan2(s.n.x, -s.n.z);
+  const long = Math.min(11000, Math.floor(g.PLACES.at(-1).d) - 60);
   const spots = (a, b, n) => {
     const r = [];
     for (let k = 0; k < 9000 && r.length < n; k++) {
-      const d = 60 + ((k * 7919) % 11000),
+      const d = 60 + ((k * 7919) % long),
         [x, z] = g.along(d);
-      const X = x + ((k * 37) % 120) - 60,
-        Z = z + ((k * 53) % 120) - 60;
+      const w = k < 5000 ? 60 : 200, // near the line first, then further out
+        X = x + ((k * 37) % (w * 2)) - w,
+        Z = z + ((k * 53) % (w * 2)) - w;
       let ok = 1;
       s.place(X, Z, 0);
       const y = down(),

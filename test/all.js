@@ -4,7 +4,7 @@ const FIRST = [['rules.mjs'], ['snow.mjs'], ['view.mjs']], REST = ['pin', 'back'
 const run = job => new Promise(done => {
   const t = Date.now(), p = spawn('node', [path.join(__dirname, job[0]), ...job.slice(1)]); let out = '';
   for (const s of [p.stdout, p.stderr]) s.on('data', d => (out += d));
-  p.on('close', code => { console.log(`${code ? 'FAILED' : 'ok    '} ${job.join(' ')}  (${Math.round((Date.now() - t) / 1000)} s)`); if (code) console.log(out.split('\n').filter(l => !/^ok/.test(l)).slice(-40).join('\n')); done(code ? 1 : 0); });
+  p.on('close', code => { console.log(`${code ? 'FAILED' : 'ok    '} ${job.join(' ')}  (${Math.round((Date.now() - t) / 1000)} s)`); if (code) console.log(job[0] === 'run.js' ? out.split(/^(?=== )/m).filter(b => /^== .* {2}FAILED/.test(b)).join('') : out.split('\n').filter(l => !/^ok/.test(l)).join('\n')); done(code ? 1 : 0); });
 });
 (async () => {
   let bad = 0; for (const j of FIRST) bad += await run(j);
