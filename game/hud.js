@@ -26,8 +26,8 @@ export function hud() {
   document.body.dataset.guide = own ? 'own' : (G.talk ? 'radio ' : '') + (G.show ? 'path' : '');
   if (G.state === 'pause') $('tomenu').before($('help'), $('opts'));
   else if (G.state === 'menu') {
-    $('menu').querySelector('.fs').before($('help'));
-    $('menu').querySelector('.fs').after($('opts'));
+    $('menu').querySelector('.big').before($('help'));
+    $('menu').querySelector('.big').after($('opts'));
   }
   /* one set of settings, on whichever screen is up */ G.routeM?.forEach(
     m => (m.visible = G.state === 'done' || (!own && (G.state === 'menu' || G.state === 'map'))),
