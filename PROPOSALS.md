@@ -15,7 +15,7 @@ Ideas from the testers. At most one is built an hour, on the test version (`next
 - Opened 26 December, 03:48. Closes 04:03. 1 is clearer snow warnings, 2 is ramps, 3 is super rare surprises, 4 is the speed boost, joined at 03:50 by skiing backwards. Replaced before anyone voted, because the list had changed.
 - Opened 26 December, 03:56. Closes 04:12. 1 is clearer snow warnings, 2 is ramps, 3 is super rare surprises, 4 is new moves (speed boost and skiing backwards), 5 is a harder Mars. Result: 1 won with two votes, the others had none. The details are being agreed with the testers before it is built.
 - Opened 26 December, 05:07. Closes 05:47, when the next build is allowed. 1 is ramps, 2 is super rare surprises, 3 is new moves (speed boost and skiing backwards), 4 is a harder Mars. Result: 2 won with two votes, the others had none. They may be on every mountain, unrealistic or not, because they are so rare. Agreed since: about once in 500 jumps for any of them, and only by luck, with no secret way to set one off.
-- Opened 26 December, 06:55. Closes 07:20, when the next build is allowed. 1 is ramps on Mars, 2 is new moves (speed boost and skiing backwards), 3 is a harder Mars.
+- Opened 26 December, 06:55. Closes 07:20, when the next build is allowed. 1 is ramps on Mars, 2 is new moves (speed boost and skiing backwards), 3 is a harder Mars. Result: nobody voted, so 1, the oldest, is next. The details are to be agreed with the testers before it is built.
 
 ## Builds
 
