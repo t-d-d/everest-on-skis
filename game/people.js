@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { T, along, progress, height, base } from './core.js';
 import { MOUNTAIN, DESCENTS, DAY } from './day.js';
 import { tents, ends } from './camps.js';
-import { END } from './places.js';
+import { END, PLACES } from './places.js';
 import { clamp } from './math.js';
 const V3 = THREE.Vector3,
   UP = new V3(0, 1, 0),
@@ -882,7 +882,7 @@ export class People {
 // the trodden trail down from the summit: a line of boot prints in the snow
 export function bootTrack(scene, crew) {
   const L = crew.trail ? T.climb : T.line, // with no trail of others, only his own steps, up the last of the way to the top
-    n = Math.floor((crew.trail || 45) / 0.42),
+    n = !crew.trail && PLACES[0].foot ? 0 : Math.floor((crew.trail || 45) / 0.42), // along a crest nobody went before him
     g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     mat = new THREE.ShaderMaterial({
       transparent: true,

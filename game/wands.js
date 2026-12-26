@@ -1,4 +1,5 @@
 // Bamboo wands beside the line, for those who want the way shown. Beside marked pistes they are in the piste's colour.
+import { PLACES } from './places.js';
 import * as THREE from 'three';
 import { T, along, cwmAt, height } from './core.js';
 import { G } from './state.js';
@@ -7,13 +8,14 @@ import { TONE, marked } from './pistes.js';
 
 const CLOTH = { roughness: 0.8, side: THREE.DoubleSide };
 export function wands() {
-  const pts = [];
+  const pts = [],
+    walk = PLACES[0].foot ? PLACES[1].d : 0;
   for (const r of T.pistes ? marked() : [T.line])
     for (let d = 45; d < r.len - (T.pistes ? 20 : 60); d += 62) {
       const a = along(d, r),
         b = along(d + 4, r),
         l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
-        s = (pts.length % 2 ? 1 : -1) * (T.pistes ? 7 : 2.6); // a piste has a pole at each side
+        s = (pts.length % 2 ? 1 : -1) * (T.pistes ? 7 : d < walk ? 1 : 2.6); // a piste has a pole at each side, and a crest no room for one further out
       const x = a[0] - ((b[1] - a[1]) / l) * s,
         z = a[1] + ((b[0] - a[0]) / l) * s;
       pts.push(cwmAt(x, z) > 0.5 && pts.length % 2 ? null : [x, height(x, z, 1), z, TONE[r.grade] ?? 0xff4a1c]); // half as many on the smooth glacier

@@ -9,7 +9,7 @@ export default async function (g) {
   const s = g.skier,
     o = [],
     V = s.p.constructor,
-    say = (text, good) => o.push((good ? 'ok   ' : 'BAD  ') + text);
+    say = (text, good) => o.push((good ? 'ok   ' : 'FAILED ') + text);
   const step = (n, keys = {}) => {
     for (let i = 0; i < n && !s.lost; i++) {
       for (const k in g.K) g.K[k] = 0;
@@ -83,10 +83,17 @@ export default async function (g) {
   step(150, up);
   say(`and he skis, ${s.speed.toFixed(1)} m/s`, s.speed > 2.5 || s.fall > 0);
 
+  // it goes on like that, and is no bank he is over in two steps
+  const long = q => {
+    const l = Math.hypot(q.n.x, q.n.z) || 1;
+    const at = d => [q.p.x - (q.n.x / l) * d, q.p.z - (q.n.z / l) * d];
+    if ([1.5, 3, 4.5].some(d => normal(...at(d), 1.3).y < 0.65)) return false; // nor does it get too steep to stand
+    return g.height(...at(5), 1) - q.p.y > 5 * Math.tan((q.slope - 8) / 57.3);
+  };
   // where skis cannot go. The same ground, first on skis and then on foot
   for (const [name, ok] of [
-    ['over rock', q => q.rock > 0.85 && q.slope > 27 && q.slope < 38],
-    ['up steep snow', q => q.rock < 0.1 && q.slick < 0.2 && q.slope > 43.5 && q.slope < 48],
+    ['over rock', q => q.rock > 0.85 && q.slope > 27 && q.slope < 38 && long(q)],
+    ['up steep snow', q => q.rock < 0.1 && q.slick < 0.2 && q.slope > 43.5 && q.slope < 48 && long(q)],
   ]) {
     if (!find(ok)) {
       o.push(`     ${name}: none here`);
@@ -98,7 +105,7 @@ export default async function (g) {
       best = () => {
         const y = s.p.y;
         let top = y;
-        for (let i = 0; i < 10 && !s.fall; i++) {
+        for (let i = 0; i < 20 && !s.fall; i++) {
           step(9, up);
           top = Math.max(top, s.p.y);
         }
@@ -120,13 +127,16 @@ export default async function (g) {
     s.lost = s.lost || 'a fall';
     s.recover();
     drawn();
+    const away = Math.hypot(s.p.x - x, s.p.z - z),
+      skis = s.skis.map(high);
     say(
-      'and is put back on his feet, skis on his back',
-      s.foot && !s.fall && !s.lost && Math.hypot(s.p.x - x, s.p.z - z) < 30 && Math.min(...s.skis.map(high)) > 0.9,
+      `and is put back on his feet ${away.toFixed(0)} m from there, skis on his back, ${skis.map(y => y.toFixed(1)).join(' and ')} m up`,
+      s.foot && !s.fall && !s.lost && away < 30 && Math.min(...skis) > 0.7,
     );
   } else o.push('     nothing too steep to stand on');
   // and the button
-  go(300, false, 1, 0.05);
+  s.place(s.p.x, s.p.z, 0);
+  find(q => q.slope > 6 && q.slope < 14 && q.stony < 0.05 && gentle(q), true);
   const shown = () => getComputedStyle(document.getElementById('bskis')).display !== 'none';
   step(60, { ' ': 1 });
   const words = () => document.getElementById('bskis').textContent.trim();

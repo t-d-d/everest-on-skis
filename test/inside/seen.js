@@ -61,7 +61,8 @@ export default async function (g, { every = 300, w = 160, only = '' } = {}) {
     await g.begin(p.k);
     still();
     const [b, k, n] = look();
-    ok(n > w / 2 && b > 0.9 && k > 0.6, `${p.n}: ${pc(b)} of him in sight, and ${pc(k)} of his skis`);
+    // on foot his own skis, on his back, are in front of some of him
+    ok(n > w / 2 && b > (p.foot ? 0.8 : 0.9) && k > 0.6, `${p.n}: ${pc(b)} of him in sight, and ${pc(k)} of his skis`);
   }
   o.push(Math.round((performance.now() - t0) / 1000) + ' s');
   if (only) return o.join('\n');
