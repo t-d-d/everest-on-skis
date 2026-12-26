@@ -41,7 +41,7 @@ export default async function (g) {
       g.sim(1 / 30);
     }
   };
-  // places on the way down, however short it is, and one steep enough that he sits down there
+  // places on the way down, however short it is, and a stop across the hill, where he sits down
   const end = g.T.line.len - 300,
     on = d => (d < end ? d : Math.round(d % end));
   const stop = (d, c) => {
@@ -52,12 +52,6 @@ export default async function (g) {
     steps(60, { arrowup: 1 });
     steps(30, { ' ': 1 });
   };
-  let slope = on(1900);
-  for (let i = 0; i < 60; i++, slope = on(slope + 20)) {
-    stop(slope, 1);
-    steps(60);
-    if (s.slope > 18 && s.slope < 40 && s.speed < 0.1) break; // where he comes to a stop, not where he sets off
-  }
   for (const c of [0, 1, 3]) {
     const where = ['from his helmet', 'from behind', , 'from his goggles'][c];
     go(on(1900), false, c, 0);
@@ -76,7 +70,11 @@ export default async function (g) {
       look(`${where}, ${name}`, !y);
     }
     [g.tilt.x, g.tilt.y] = [0, 0];
-    stop(slope, c);
+    // he comes to a stop on a slope he can sit on
+    for (let i = 0, d = 1900; i < 60; i++, d += 20) {
+      stop(on(d), c);
+      if (s.held && s.slope > 21 && s.slope < 45) break;
+    }
     for (let i = 0; i < 25 && s.sit < 0.95; i++) steps(10); // as long as he takes to stop, up to eight seconds
     look(`${where}, stopped`);
     if (s.sit < 0.9) o.push('FAILED he should be sitting by now, on ' + s.slope.toFixed(0) + ' degrees, at ' + s.speed.toFixed(1) + ' m/s');
