@@ -22,8 +22,8 @@ export class Radio {
       ['assets/', `mountains/${MOUNTAIN.k}/`].map(async (from, i) => {
         all[i] = {};
         const [j, b] = await Promise.all([
-          fetch(from + 'radio.json').then(r => r.json()),
-          fetch(from + 'radio.mp3').then(r => r.arrayBuffer()),
+          fetch(from + 'radio.json', { cache: 'no-cache' }).then(r => r.json()),
+          fetch(from + 'radio.mp3', { cache: 'no-cache' }).then(r => r.arrayBuffer()),
         ]);
         let buf;
         try {

@@ -100,6 +100,8 @@ The website is built from two branches. `main` is the live game. `next` is the v
 
 This needs Source set to GitHub Actions in the repository's settings, under Pages.
 
+A browser keeps each file for up to ten minutes without asking, so after an update it could have new and old files at once. `game/start.js` prevents that: before the game starts it asks for the date of the site, and if that is new it asks for every file again.
+
 ## Make the ground again
 
 Only needed to change the terrain, a line or the radio's words:
@@ -143,7 +145,7 @@ Or one part:
 | `node test/run.js` | The scripts in `test/inside/`, each run in the game. Add names for just those: `node test/run.js soft ice` |
 | `node test/run.js --day bargiel2018` | What a new descent has to pass |
 | `node test/shots.js sheet.png` | Every planned drone shot on one sheet. `DAY=morrison` in front for another descent |
-| `node test/touch.js`, `playing.js`, `back.js`, `menu.js`, `map.js`, `settings.js`, `switch.js`, `install.js`, `opening.js` | Real touches and clicks: skiing and looking around on phones, the buttons, going back, the start screen, the map, the settings, changing descent, the home screen button and the edges of an iPhone, the opening flight |
+| `node test/touch.js`, `playing.js`, `back.js`, `menu.js`, `map.js`, `settings.js`, `switch.js`, `install.js`, `opening.js`, `fresh.js` | Real touches and clicks: skiing and looking around on phones, the buttons, going back, the start screen, the map, the settings, changing descent, the home screen button and the edges of an iPhone, the opening flight, and that an update leaves no old files behind |
 | `node test/view.mjs` | Where the view points in turns, traverses and climbs |
 
 The first line of each script in `test/inside/` says what it checks.

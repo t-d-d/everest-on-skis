@@ -7,8 +7,9 @@ import { iceAt, cwmAt } from './cover.js';
 import { index, measure } from './lines.js';
 import { take } from './pistes.js';
 
+const ASK = { cache: 'no-cache' }; // the browser asks whether the one it has is still right, so that no map is older than the game (start.js)
 async function pixels(url, tick) {
-  const r = await fetch(url);
+  const r = await fetch(url, ASK);
   if (!r.ok) throw new Error(url + ' ' + r.status);
   const b = await r.blob();
   tick(b.size);
@@ -43,7 +44,7 @@ function unpack(d, w, k, o) {
 
 export async function load(tick) {
   const { measured } = MOUNTAIN,
-    json = f => fetch(GROUND + f).then(r => r.json()),
+    json = f => fetch(GROUND + f, ASK).then(r => r.json()),
     pic = f => pixels(GROUND + f, tick),
     both = f => Promise.all([pic(f + '.webp'), json(f + '.json')]);
   const patches = measured.patches ? (await json('low.json')).filter(p => !p.on || p.on === DAY.k) : [];
@@ -62,7 +63,7 @@ export async function load(tick) {
     Promise.all(patches.map(l => pic(l.f))),
     MOUNTAIN.pistes ? json('pistes.json') : null,
     MOUNTAIN.woods
-      ? Promise.all([json('trees.json'), fetch(GROUND + 'trees.bin').then(r => r.arrayBuffer())]).then(([w, bin]) => ({ ...w, bin }))
+      ? Promise.all([json('trees.json'), fetch(GROUND + 'trees.bin', ASK).then(r => r.arrayBuffer())]).then(([w, bin]) => ({ ...w, bin }))
       : null,
   ]);
   T.ice = unpack(ice, 1024, 100, -16);

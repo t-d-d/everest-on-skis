@@ -59,6 +59,18 @@ export default async function (g) {
   drawn();
   const back = s.skis.map(high),
     boots = s.boots.map(high);
+  // how far anything on a ski stands up from it, its curled tip aside
+  const tall = Math.max(
+    ...s.skis.flatMap(k =>
+      k.children.map(m => {
+        const p = m.geometry.attributes.position;
+        let y = 0;
+        for (let i = 0; i < p.count; i++) if (Math.abs(p.getZ(i)) < 0.5) y = Math.max(y, m.position.y + p.getY(i));
+        return y;
+      }),
+    ),
+  );
+  say(`with nothing of his boots left on them, ${(tall * 100).toFixed(0)} cm high`, tall < 0.12);
   say(`skis on his back, ${back.map(y => y.toFixed(1)).join(' and ')} m up`, Math.min(...back) > 0.9);
   say(`boots on the snow, ${boots.map(y => y.toFixed(2)).join(' and ')} m`, Math.max(...boots.map(Math.abs)) < 0.35);
   let a = s.p.clone();

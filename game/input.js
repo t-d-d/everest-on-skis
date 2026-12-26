@@ -184,31 +184,39 @@ cv.addEventListener('pointerdown', press);
       hop.style.transform = '';
     });
 }
-// the buttons are where a thumb may come down to steer. A tap there presses the button; a drag from there skis
+// the buttons are where a thumb may come down to steer. A tap there presses the button, a drag from there skis.
+// A browser sends no click for a second finger, so while he plays, taps are told apart here: they work with the other thumb down, and if they slide a little
 {
-  let on = null,
-    slid = false;
+  const TAP = { slide: 12, quick: 300, far: 30 }, // pixels, ms, and pixels for a quick one
+    at = new Map();
+  let ours = false; // this touch is dealt with here, and the browser's own click is not wanted
   $('btns').addEventListener('pointerdown', e => {
-    slid = false;
-    on = e.pointerType === 'mouse' || G.state !== 'play' ? null : { id: e.pointerId, x: e.clientX, y: e.clientY };
+    ours = e.pointerType === 'touch' && G.state === 'play';
+    const b = e.target.closest('button');
+    if (ours && b) at.set(e.pointerId, { b, x: e.clientX, y: e.clientY, t: e.timeStamp, slid: false });
   });
   $('btns').addEventListener('pointermove', e => {
-    if (on?.id !== e.pointerId || Math.hypot(e.clientX - on.x, e.clientY - on.y) < 12) return;
-    slid = true;
-    press({ pointerType: e.pointerType, pointerId: e.pointerId, clientX: on.x, clientY: on.y, timeStamp: e.timeStamp });
-    on = null;
+    const a = at.get(e.pointerId);
+    if (!a || a.slid || Math.hypot(e.clientX - a.x, e.clientY - a.y) < TAP.slide) return;
+    a.slid = true;
+    press({ pointerType: e.pointerType, pointerId: e.pointerId, clientX: a.x, clientY: a.y, timeStamp: e.timeStamp });
   });
-  for (const n of ['pointerup', 'pointercancel']) $('btns').addEventListener(n, () => (on = null));
-  $('btns').addEventListener(
-    'click',
+  addEventListener(
+    'pointerup',
     e => {
-      if (slid) {
-        e.stopPropagation();
-        e.preventDefault();
-        slid = false;
-      }
+      const a = at.get(e.pointerId);
+      at.delete(e.pointerId);
+      if (a && (!a.slid || (e.timeStamp - a.t < TAP.quick && Math.hypot(e.clientX - a.x, e.clientY - a.y) < TAP.far))) a.b.click();
     },
     true,
+  );
+  addEventListener('pointercancel', e => at.delete(e.pointerId), true);
+  $('btns').addEventListener(
+    'touchend',
+    e => {
+      if (ours && e.cancelable) e.preventDefault();
+    },
+    { passive: false },
   );
 }
 
