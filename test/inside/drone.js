@@ -19,7 +19,8 @@ export default async function (g) {
       ['overhead', 0, 1, 40],
     ])
       RIDES.push([at, ...w]);
-  for (const q of g.SHOTS.slice(1)) RIDES.push([q.d - 25, 'planned, into ' + q.at]);
+  // from further off than the 40 m for which a shot is kept (shotAt), or he would begin with the one the last ride left
+  for (const q of g.SHOTS.slice(1)) RIDES.push([q.d - 45, 'planned, into ' + q.at]);
   const end = g.PLACES[g.PLACES.length - 1].d - 300; // a shorter descent has no more to try
   RIDES.splice(0, RIDES.length, ...RIDES.filter(r => r[0] < end));
   for (const [at, name, side, high, far] of RIDES) {
