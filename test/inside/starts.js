@@ -6,7 +6,7 @@ export default async function (g) {
   const o = [],
     s = g.skier,
     ok = (good, t) => o.push((good ? '' : 'FAILED ') + t),
-    starts = g.PLACES.filter(p => p.grade);
+    starts = g.STARTS;
   const steep = (x, z) => Math.hypot(height(x + 2, z, 1) - height(x - 2, z, 1), height(x, z + 2, 1) - height(x, z - 2, 1)) / 4;
   // how far the surfaces laid over the ground (ridge.js) are above what he skis on, at their points within r metres of a place, on ground gentle enough to stand on
   const over = (x, z, r) => {
@@ -49,7 +49,7 @@ export default async function (g) {
       up = Math.max(up, a[q + 1] - s.p.y);
     }
     const roped = g.PLACES.some(q => q.rope?.to === p.k);
-    if (i && !roped)
+    if (i && !roped && p.d > 10) // at the very beginning of his way nobody has come down before him
       ok(
         n === 0 ? soft(s.p.x, s.p.z) < 0.05 : near < 3 && n > 60,
         `  ${(n * 0.6).toFixed(0)} m of tracks, from ${up.toFixed(0)} m above, to ${near.toFixed(1)} m from him`,

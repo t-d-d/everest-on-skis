@@ -24,7 +24,11 @@ export default async function (g) {
     });
     say(
       `${p.n}: ${T.way.map(w => w.p.k).join(' > ')}, ${Math.round(T.line.len)} m to ${end.n}, ${up.toFixed(0)} m of it up`,
-      end.end && gap < 25 && up < 25 && Math.hypot(end.x - T.line.pts.at(-1)[0], end.z - T.line.pts.at(-1)[1]) < 40 && Math.abs(T.line.len / 1000 - parseFloat(p.about)) < 0.12,
+      end.end &&
+        gap < 25 &&
+        up < 25 &&
+        Math.hypot(end.x - T.line.pts.at(-1)[0], end.z - T.line.pts.at(-1)[1]) < 40 &&
+        Math.abs(T.line.len / 1000 - parseFloat(p.about)) < 0.12,
     );
   }
   // every fork, both ways
@@ -63,10 +67,34 @@ export default async function (g) {
         if (s.lost) break;
       }
       for (const q in g.K) g.K[q] = 0;
-      say(`from ${a.k} to ${k}: ${both ? 'both ways are shown' : 'NOT both ways shown'}, he is on ${went}${went ? '' : ` (${JSON.stringify([i, s.p.x | 0, s.p.z | 0, +s.speed.toFixed(1), !!s.held, s.fall, s.lost, g.arr, g.home, g.state, +g.progress(s.p.x, s.p.z, way).d.toFixed(0), +g.progress(s.p.x, s.p.z, way).off.toFixed(0)])})`}, the end is ${g.PLACES.at(-1).n}, the name reads ${document.getElementById('place').textContent}`, both && went === k && document.getElementById('place').textContent === way.n);
+      say(
+        `from ${a.k} to ${k}: ${both ? 'both ways are shown' : 'NOT both ways shown'}, he is on ${went}${went ? '' : ` (${JSON.stringify([i, s.p.x | 0, s.p.z | 0, +s.speed.toFixed(1), !!s.held, s.fall, s.lost, g.arr, g.home, g.state, +g.progress(s.p.x, s.p.z, way).d.toFixed(0), +g.progress(s.p.x, s.p.z, way).off.toFixed(0)])})`}, the end is ${g.PLACES.at(-1).n}, the name reads ${document.getElementById('place').textContent}`,
+        both && went === k && document.getElementById('place').textContent === way.n,
+      );
       g.home = g.arr = 0;
     }
-  // off the pistes nobody nags
+  // well off the pistes he is left alone: no piste is named, no distance shown, and the radio is silent until he asks
+  await g.begin('summit');
+  const said = [],
+    speak = g.radio.say;
+  g.radio.say = k => said.push(k);
+  g.home = g.arr = g.there = 0;
+  s.place(-2150, -5000, 0);
   g.radio.on = true;
+  for (let t = 0; t < 40; t += 0.1) {
+    s.place(-2150, -5000, 0);
+    g.busy = false;
+    g.stats.t0 = 20 + t;
+    g.sim(0.1);
+  }
+  const off = Math.round(g.progress(s.p.x, s.p.z).off),
+    text = i => document.getElementById(i).textContent;
+  say(
+    `${off} m off: it reads "${text('place')}" and "${text('line')}", the radio says ${said.length ? said.join() : 'nothing'}`,
+    off > 150 && text('place') === 'Off piste' && !text('line') && !said.length,
+  );
+  g.radio.again(s);
+  say(`asked, it says ${said.join() || 'nothing'}`, said.length);
+  g.radio.say = speak;
   return o.join('\n') + (o.some(l => l.startsWith('BAD')) ? '\nFAILED' : '');
 }

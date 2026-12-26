@@ -18,8 +18,28 @@ const NAMES = new RegExp(
   '\\b(' +
     [
       ...new Set([
-        ...MOUNTAINS.flatMap(m => [m.name, ...(m.k.length > 3 ? [m.k] : []), ...(m.peaks ?? []).map(p => p.n), ...m.descents.flatMap(d => [d.k, ...d.line.split(/[^A-Za-zÀ-ž]+/).filter(w => /^[A-ZÀ-Ž].{4}/.test(w))])]),
-        ...['Dawa', 'Khumbu', 'Cwm', 'cwm', 'Icefall', 'Hillary', 'Balcony', 'Hornbein', 'Kangshung', 'Khumbutse', 'Yellow Band', 'Base Camp', 'camp1', 'camp2'],
+        ...MOUNTAINS.flatMap(m => [
+          m.name,
+          ...(m.k.length > 3 ? [m.k] : []),
+          ...(m.peaks ?? []).map(p => p.n),
+          ...m.descents.flatMap(d => [d.k, ...d.line.split(/[^A-Za-zÀ-ž]+/).filter(w => /^[A-ZÀ-Ž].{4}/.test(w))]),
+        ]),
+        ...[
+          'Dawa',
+          'Khumbu',
+          'Cwm',
+          'cwm',
+          'Icefall',
+          'Hillary',
+          'Balcony',
+          'Hornbein',
+          'Kangshung',
+          'Khumbutse',
+          'Yellow Band',
+          'Base Camp',
+          'camp1',
+          'camp2',
+        ],
       ]),
     ].join('|') +
     ')\\b',
@@ -31,7 +51,9 @@ for (const f of fs.readdirSync(at('game'))) {
   if (f !== 'day.js' && /from '[^']*mountains\//.test(s)) bad.push(`game/${f} reads a mountain itself. Ask day.js`);
 }
 for (const f of fs.readdirSync(at('tools')).filter(f => f.endsWith('.py'))) {
-  const s = read('tools', f).replace(/"""[\s\S]*?"""/g, '').replace(/#.*$/gm, '');
+  const s = read('tools', f)
+    .replace(/"""[\s\S]*?"""/g, '')
+    .replace(/#.*$/gm, '');
   s.split('\n').forEach((l, i) => NAMES.test(l) && bad.push(`tools/${f}:${i + 1} names ${l.match(NAMES)[0]}`));
 }
 
@@ -47,11 +69,24 @@ for (const m of MOUNTAINS) {
   const home = `mountains/${m.k}`;
   for (const f of ['near_h.webp', 'far_h.webp', 'near_m.webp', 'far_m.webp', 'near_c.png', 'near_i.webp', 'routes.json'])
     if (!fs.existsSync(at(home, 'ground', f))) bad.push(`${home}/ground/${f} is missing. Run tools/build.py ${m.k}`);
-  if (m.measured?.patches) for (const p of json(home, 'ground/low.json')) if (!fs.existsSync(at(home, 'ground', p.f))) bad.push(`${home}/ground/${p.f} is missing, and low.json asks for it`);
-  if (!!m.built !== fs.existsSync(at(home, 'ground/built.json'))) bad.push(`${home}: built in mountain.js and ground/built.json go together`);
+  if (m.measured?.patches)
+    for (const p of json(home, 'ground/low.json'))
+      if (!fs.existsSync(at(home, 'ground', p.f))) bad.push(`${home}/ground/${p.f} is missing, and low.json asks for it`);
+  if (!!m.built !== fs.existsSync(at(home, 'ground/built.json')))
+    bad.push(`${home}: built in mountain.js and ground/built.json go together`);
   const lines = json(home, 'ground/routes.json'),
     radio = json(home, 'radio.json');
   if (Math.abs(Math.hypot(...m.wind) - 1) > 0.02) bad.push(`${home}: wind must have length 1`);
+  const net = m.pistes ? json(home, 'ground/pistes.json') : null;
+  for (const p of net ?? []) {
+    if (!lines.some(l => l.name === p.k)) bad.push(`${home}: the piste ${p.k} has no line in routes.json`);
+    for (const k of p.next) {
+      const [a, b] = [p.k, k].map(n => lines.find(l => l.name === n)?.pts);
+      if (!a || !b || Math.hypot(a.at(-1)[0] - b[0][0], a.at(-1)[1] - b[0][1]) > 2)
+        bad.push(`${home}: ${k} does not begin where ${p.k} ends`);
+    }
+    if (p.next.length > 2) bad.push(`${home}: more than two ways on from ${p.k}`);
+  }
   for (const d of m.descents) {
     const from = `${home}/${d.k}.js`,
       say = t => bad.push(`${from}: ${t}`);
@@ -82,10 +117,24 @@ for (const m of MOUNTAINS) {
       if (!((d.times?.[p.k] ?? d.morning?.[p.k]) >= 0)) say(`${p.k} has no time`);
       if (p.rope && !d.places.some(q => q.k === p.rope.to)) say(`the rope at ${p.k} goes to ${p.rope.to}, which is not a place`);
     }
+    if (net)
+      for (const p of [...d.places, ...(d.more ?? [])]) {
+        const near = k => Math.min(...(lines.find(l => l.name === k)?.pts ?? []).map(([x, z]) => Math.hypot(x - p.x, z - p.z)));
+        if (!p.on?.length) say(`${p.k} is on no piste`);
+        for (const k of [...(p.on ?? []), ...(p.way ?? [])]) if (!(near(k) < 40)) say(`${p.k} is not beside the piste ${k}`);
+        if (!!p.grade !== !!p.way) say(`${p.k} needs both a grade and a way, or neither`);
+        if (!p.radio) say(`${p.k} has nothing for the radio to say`);
+        else same(radio, `${d.k}.${p.k}`, p.radio, from);
+        if (!(d.times?.[p.k] >= 0)) say(`${p.k} has no time`);
+      }
     if (!d.places[0].grade) say('the first place needs a grade, or nobody can start there');
     for (const [what, list] of [['when', d.snow.when], ...['soft', 'ice', 'crust'].map(k => [k, d.snow[k]?.heights])])
       if (list?.some((q, i) => i && q[0] <= list[i - 1][0])) say(`snow.${what} must run from low to high`);
   }
 }
-console.log(bad.length ? bad.join('\n') + `\n${bad.length} to put right` : `nothing out of place: ${MOUNTAINS.map(m => `${m.name}, ${m.descents.length} descent${m.descents.length > 1 ? 's' : ''}`).join('; ')}`);
+console.log(
+  bad.length
+    ? bad.join('\n') + `\n${bad.length} to put right`
+    : `nothing out of place: ${MOUNTAINS.map(m => `${m.name}, ${m.descents.length} descent${m.descents.length > 1 ? 's' : ''}`).join('; ')}`,
+);
 process.exit(bad.length ? 1 : 0);

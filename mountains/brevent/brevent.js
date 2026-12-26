@@ -12,7 +12,7 @@ export default {
   blurb:
     'Fresh snow and Mont Blanc across the valley. Pick a piste, and choose your way where they fork. Hop off the lips, and flick in the air for tricks.',
   done: 'The lifts',
-  view: { from: 2.8, menu: [-1900, 2150, -4500], map: [-1950, 2100, -4550], far: 1900, hours: 9.6 },
+  view: { from: 2.8, menu: [-1900, 2150, -4500], map: [-1500, 1950, -4950], far: 3000, hours: 9.6 },
   places: [
     {
       k: 'summit',
@@ -153,7 +153,7 @@ export default {
       on: ['nants'],
       way: ['nants'],
       about: '4.3 km',
-      radio: 'This is Nants, the home run. Narrow, with hairpins through the trees, right down to Chamonix. Watch your speed.',
+      radio: 'This is Nants, the home run. Narrow, with hairpins, right down to Chamonix. Watch your speed.',
       n: 'Nants',
       alt: 1815,
       x: -1141,

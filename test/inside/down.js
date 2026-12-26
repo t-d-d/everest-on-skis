@@ -35,7 +35,7 @@ export default async function (g) {
   }
   const off = P.filter(p => Math.abs(high(p) - p.alt) > 45);
   say('at the heights they are said to be' + off.map(p => `, but ${p.k} is at ${Math.round(high(p))}, not ${p.alt}`).join(''), !off.length);
-  const mute = P.filter(p => !g.radio.ix[`${DAY.k}.${p.k}`]);
+  const mute = [...new Set([...P, ...g.STARTS])].filter(p => !g.radio.ix[`${DAY.k}.${p.k}`]);
   say('the radio has something to say at each' + mute.map(p => ', but not at ' + p.k).join(''), !mute.length);
 
   // follows the line in short turns, and is set down a little further on when a fall takes him away
@@ -48,7 +48,10 @@ export default async function (g) {
       const a = g.along(d + 12 + s.speed * 1.2),
         e = turn(Math.atan2(a[0] - s.p.x, -(a[1] - s.p.z)) - s.yaw),
         ahead = Math.abs(e) < 1,
-        fast = s.slope > 38 ? 7 : s.slope > 25 ? 10 : 13;
+        c = g.along(d + 32),
+        f = g.along(d + 44),
+        bend = g.T.way ? Math.abs(turn(Math.atan2(f[0] - c[0], c[1] - f[1]) - s.yaw)) : 0, // marked pistes have hairpins
+        fast = bend > 0.9 ? 6 : s.slope > 38 ? 7 : s.slope > 25 ? 10 : 13;
       for (const k in g.K) g.K[k] = 0;
       if (s.speed > fast && ahead) g.K.arrowdown = 1;
       else if (s.speed < 5 && ahead) g.K.arrowup = 1;
@@ -70,14 +73,18 @@ export default async function (g) {
     };
   }
 
-  const starts = P.filter(p => p.grade);
+  const starts = g.STARTS;
   for (const [i, p] of starts.entries()) {
     await g.begin(p.k);
     const steep = Math.round(s.slope),
-      next = starts[i + 1]?.d ?? end.d - 90,
+      open = g.T.way, // a run of its own, all the way to a lift
+      next = open ? g.PLACES.at(-1).d - 90 : (starts[i + 1]?.d ?? end.d - 90),
       rope = P.find(q => q.rope && q.d > p.d && q.d < next);
-    let r = ski(rope ? 1e9 : next, 420);
-    say(`from ${p.k} (${steep} degrees) to ${r.text}`, r.d > (rope ? rope.d - 40 : Math.min(next - 20, p.d + 500)) && r.falls.length < 4);
+    let r = ski(rope ? 1e9 : next, open ? 700 : 420);
+    say(
+      `from ${p.k} (${steep} degrees) to ${r.text}`,
+      r.d > (rope ? rope.d - 40 : open ? next - 20 : Math.min(next - 20, p.d + 500)) && r.falls.length < 4,
+    );
     if (!rope) continue;
     const t0 = performance.now(),
       foot = at(rope.rope.to);

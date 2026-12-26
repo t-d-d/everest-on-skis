@@ -57,7 +57,7 @@ export default async function (g, { every = 300, w = 160, only = '' } = {}) {
   };
   const pc = v => Math.round(v * 100) + '%';
   g.cam = 1;
-  for (const p of g.PLACES.filter(q => q.grade && (!only || q.k === only))) {
+  for (const p of g.STARTS.filter(q => !only || q.k === only)) {
     await g.begin(p.k);
     still();
     const [b, k, n] = look();

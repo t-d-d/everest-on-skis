@@ -84,6 +84,23 @@ def dig(m, s):
     return s + (G(o, .8) - s) * w
 
 
+def dig_lifts(m, s):
+    """The ends of the lifts are dug out, so that the chairs clear the snow"""
+    b = m.build['run']
+    o = s.copy()
+    for x, z, y in ((q[0] - b['x'], q[1] - b['z'], q[2]) for l in m.json('built.json')['lifts'] if l['kind'] != 'tram' for q in l['at']):
+        if not (30 < x < s.shape[1] - 30 and 30 < z < s.shape[0] - 30):
+            continue
+        c = np.s_[int(z) - 28:int(z) + 29, int(x) - 28:int(x) + 29]
+        j, i = np.mgrid[c]
+        d = np.hypot(i - x, j - z)
+        deep = np.median(s[c][d < 3]) - (y - 3.2)
+        if deep > 0:
+            print(f'  dug out {deep:.1f} m round the lift at {x + b["x"]:.0f}, {z + b["z"]:.0f}')
+            o[c] -= deep * ss(20, 7, d)
+    return o
+
+
 def rough(s, on):
     """the sharpest bend in the snow from one metre to the next, where on"""
     return max(np.abs(np.diff(s, 2, axis=0))[on[1:-1]].max(), np.abs(np.diff(s, 2, axis=1))[on[:, 1:-1]].max())
@@ -154,6 +171,7 @@ if __name__ == '__main__':
     m = Mountain('brevent')
     b = m.build['run']
     s, rock = pistes(m, *groom(m, *winter(laser(m), b['step'])))
+    s = dig_lifts(m, s)
     # what the 8 m map has there, read as the game reads it: these pictures say how much to add to that
     near = read_heights(m.ground / 'near_h.webp', m.store)
     X, Z = np.meshgrid(b['x'] + np.arange(s.shape[1]) * b['step'], b['z'] + np.arange(s.shape[0]) * b['step'])

@@ -22,7 +22,10 @@ export default async function (g) {
   for (let i = 0; i < 60; i++) step();
   if (!MOUNTAIN.freestyle) {
     ok('no Hop button', !shown('bhop'));
-    ok('no word of it in the help', [...document.querySelectorAll('.tr')].every(e => getComputedStyle(e).display === 'none'));
+    ok(
+      'no word of it in the help',
+      [...document.querySelectorAll('.tr')].every(e => getComputedStyle(e).display === 'none'),
+    );
     ok('he will not hop', !s.hop());
     s.v.addScaledVector(s.n, 7);
     s.air = 0.001;

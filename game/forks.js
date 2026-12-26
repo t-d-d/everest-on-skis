@@ -79,7 +79,7 @@ export function forkStep(dt) {
     const [x, z] = along(Math.min(FAR, p.len * 0.5), p),
       y = height(x, z, 4),
       far = Math.hypot(x - s.p.x, z - s.p.z),
-      big = clamp(far * 0.16, 5, 26);
+      big = clamp(far * 0.21, 6, 34);
     m.material.map !== plate(p) && ((m.material.map = plate(p)), (m.material.needsUpdate = true));
     m.material.opacity = choice.clear;
     m.scale.set(big, big / 4, 1);

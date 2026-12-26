@@ -11,7 +11,7 @@ import { choice, forkStep } from './forks.js';
 
 const N = 90, // steps
   PLAIN = [2.2, 0.2, 0.05],
-  TINT = { green: [0.03, 1.1, 0.16], blue: [0.03, 0.42, 2.4], red: [2.2, 0.06, 0.03], black: [0.012, 0.014, 0.02] };
+  TINT = { green: [0.01, 0.42, 0.06], blue: [0.005, 0.09, 0.85], red: [0.95, 0.012, 0.01], black: [0.012, 0.014, 0.02] };
 export let ribbon, branch;
 function make() {
   const g = new THREE.BufferGeometry(),

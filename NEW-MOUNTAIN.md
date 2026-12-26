@@ -69,6 +69,7 @@ Then: `node test/run.js soft ice crust --day <descent>`. They check that each st
 - `basis`: what it rests on. It is shown on the start screen, so say so if there was no film.
 - `times`: the hour at each place. `morning`: the same for the next day, for places after a `night`. `zone`: hours ahead of Greenwich.
 - `places`: in order down the line. The last one is the finish.
+- `more`: only with [marked pistes](#marked-pistes): the other runs, and where they come out.
   - `k` a short name, `n` its name on the screen, `alt` its height as surveyed, `x`, `z`
   - `grade`: `green`, `red` or `black`. Only a place with a grade is on the start screen, and the easiest glows until the player has skied once
   - `say`: the hint shown when he gets there. `radio`: what the crew says
@@ -159,7 +160,18 @@ The Brévent is the example: `mountains/brevent/` and `tools/brevent/`.
 - `tools/brevent/fetch.py` gets the laser heights, `run.py` turns them into a snowy surface with bigger bumps and writes the two pictures, and `find.py` sends thousands of made-up skiers down it and keeps the way with the best jumps, in `line.json`. The order to run them all in is under Lifts and buildings
 - `node test/run.js play --day brevent` says how many jumps and falls there are to a kilometre
 
-### Lifts and buildings
+### Marked pistes
+
+A ski area is not one line but a net of them, and he may ski any of it. The Brévent is the example: `pistes: true` in `mountain.js`.
+
+- `ground/pistes.json` is the net, made by `tools/brevent/pistes.py` from OpenStreetMap. Each piece runs from where two pistes meet or part to the next such spot: `k` its line in `routes.json`, `n` its name, `grade` its colour, and `next` the one or two pieces that may follow it. The first of them is where he is led if he does not choose. `to` is what the sign at a fork says instead of the name.
+- `game/pistes.js` strings the pieces together into his way. When he skis onto another piste, that becomes his way. `game/forks.js` puts up the signs, and `game/path.js` draws both branches.
+- In the descent, each start is a run of its own. `way`: the pieces it begins with. `on`: the pieces a place is on. `about`: its length, for the start screen. `end: true`: a run can finish here. The first run stands in `places`, the others in `more`.
+- Off the pistes nobody tells him that he is wrong. The way back is shown, and the radio only speaks if asked.
+- `tools/brevent/run.py` rolls them flat from side to side and clears the stones, but leaves the lips of the first way alone.
+- `node test/run.js net --day brevent` skis every fork both ways, and `down` skis every run to its end.
+
+## Lifts and buildings
 
 A mountain with people on it looks wrong without them. Put them where they really stand, and make them look as they really do. The Brévent has them: `built: true` in `mountain.js`, and `ground/built.json`, which `tools/brevent/lifts.py` writes.
 
@@ -169,7 +181,7 @@ A mountain with people on it looks wrong without them. Put them where they reall
 4. **Write down what is a guess** in the table below, so that somebody who has been there can put it right.
 5. **Move the line off them.** `find.py` takes walls and pylons for rock. A rolled piste (`groomed` under `run` in `build.json`) must go round them too.
 
-In order, for the Brévent: `fetch.py`, `points.py`, `lifts.py`, `find.py`, all in `tools/brevent/`, then `python tools/build.py brevent`, then `tools/brevent/run.py`. If the line has moved, move the places in the descent's file with it.
+In order, for the Brévent: `fetch.py`, `points.py`, `lifts.py`, `find.py`, `pistes.py`, all in `tools/brevent/`, then `python tools/build.py brevent`, then `tools/brevent/run.py`. If the line has moved, move the places in the descent's file with it.
 
 6. **Check it**: `node test/run.js built`. Nothing may stand within 8 m of the line, every pylon must reach out of the snow, no cable may touch it, and he must not get through a wall or a pylon. Then look at each building from close by and from the piste.
 

@@ -7,7 +7,7 @@ import { along, base, T } from './core.js';
 import { dragging, look, pinchStep } from './input.js';
 import { lineS } from './maplines.js';
 import { $ } from './dom.js';
-import { PLACES, ENDS, GRADES } from './places.js';
+import { PLACES, ENDS } from './places.js';
 
 export const VIEW = DAY.view;
 let ov = { a: VIEW.from, el: 0.42, r: 11500, t: 0 }; // where the start screen and the map look from
@@ -117,7 +117,7 @@ const names = () => {
     ...ENDS,
     ...Object.values(by).map(p => {
       const [x, z] = along(p.len / 2, p);
-      return { n: p.n, sub: GRADES[p.grade], x, z };
+      return { n: p.n, sub: '', x, z };
     }),
   ];
 };
