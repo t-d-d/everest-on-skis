@@ -4,7 +4,7 @@ Ideas from the testers. At most one is built an hour, on the test version (`next
 
 ## Waiting
 
-1. **Ramps.** He can ski up ramps and rocks shaped like ramps, take off from them, and land without falling at the bottom. Added 26 December, 01:35, after the vote opened, so it waits for the next one. On Mars too.
+1. **Ramps.** He can ski up ramps and rocks shaped like ramps, take off from them, and land without falling at the bottom. Added 26 December, 01:35, after the vote opened, so it waits for the next one. On Mars too. A tester asks for Mars only, and nothing unrealistic on Everest: to be settled before it is built.
 2. **Super rare surprises.** About once in 500 jumps, one of these: a huge fart that blasts him upwards, an umbrella he floats down on, or a giant eagle that carries him a way and drops him back on the snow. Or, while he skis, a snowboarder who cuts across his line. Added 26 December, 02:58, the snowboarder at 03:10.
 3. **New moves: speed boost and skiing backwards.** Land facing backwards and he skis on backwards. And a boost: two fingers swiped down: he pushes hard with both poles and shoots forward, with the arms and poles to match. A key for it on a computer. Two fingers also move the view now, so how the two get along is to be settled first. Added 26 December, the boost at 03:40, backwards at 03:50.
 4. **A harder Mars.** Clusters of rocks and other things to steer round, as the run is too easy. Added 26 December, 03:56.
