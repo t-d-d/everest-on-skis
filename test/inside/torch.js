@@ -44,23 +44,19 @@ export default async function (g) {
   // places on the way down, however short it is, and one steep enough that he sits down there
   const end = g.T.line.len - 300,
     on = d => (d < end ? d : Math.round(d % end));
+  const stop = (d, c) => {
+    go(d, false, c, 0);
+    s.yaw = Math.atan2(s.n.x, -s.n.z) + 1.45; // across the hill, where he sits down once he has stopped
+    s.fresh = false;
+    s.held = true;
+    steps(60, { arrowup: 1 });
+    steps(30, { ' ': 1 });
+  };
   let slope = on(1900);
   for (let i = 0; i < 60; i++, slope = on(slope + 20)) {
-    go(slope, false, 1, 0);
-    const [x, z] = [s.p.x, s.p.z],
-      l = Math.hypot(s.n.x, s.n.z),
-      across = [s.n.z / l, -s.n.x / l],
-      steep = [-12, 0, 12].every(m => {
-        const a =
-          Math.atan(
-            Math.abs(
-              g.height(x + across[0] * m + (s.n.x / l) * 4, z + across[1] * m + (s.n.z / l) * 4, 1) -
-                g.height(x + across[0] * m, z + across[1] * m, 1),
-            ) / 4,
-          ) * D;
-        return a > 18 && a < 40;
-      });
-    if (steep) break; // and as steep to either side, where he slides before he stops
+    stop(slope, 1);
+    steps(60);
+    if (s.slope > 18 && s.slope < 40 && s.speed < 0.1) break; // where he comes to a stop, not where he sets off
   }
   for (const c of [0, 1, 3]) {
     const where = ['from his helmet', 'from behind', , 'from his goggles'][c];
@@ -80,12 +76,7 @@ export default async function (g) {
       look(`${where}, ${name}`, !y);
     }
     [g.tilt.x, g.tilt.y] = [0, 0];
-    go(slope, false, c, 0);
-    s.yaw = Math.atan2(s.n.x, -s.n.z) + 1.45; // across the hill, where he sits down once he has stopped
-    s.fresh = false;
-    s.held = true;
-    steps(60, { arrowup: 1 });
-    steps(30, { ' ': 1 });
+    stop(slope, c);
     for (let i = 0; i < 25 && s.sit < 0.95; i++) steps(10); // as long as he takes to stop, up to eight seconds
     look(`${where}, stopped`);
     if (s.sit < 0.9) o.push('FAILED he should be sitting by now, on ' + s.slope.toFixed(0) + ' degrees, at ' + s.speed.toFixed(1) + ' m/s');

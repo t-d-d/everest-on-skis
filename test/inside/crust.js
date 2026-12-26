@@ -93,8 +93,19 @@ export default async function (g) {
         through: s.through,
       };
     };
-    const mid = spots(15, 26, 10),
-      steep = spots(30, 42, 10),
+    // a mountain may have no slope that is so even for so long: then the nearest to it
+    const find = (a, b) => {
+        for (let k = 0; k < 6; k++) {
+          const r = spots(a - k, b + k, 10);
+          if (r.length) {
+            if (k) o.push(`no even slope of ${a} to ${b}°, so one of ${a - k} to ${b + k}°`);
+            return r;
+          }
+        }
+        return [];
+      },
+      mid = find(15, 26),
+      steep = find(30, 42),
       run = (S, v, t, f) => S.map(p => ski(p, v, t, f)),
       sum = (a, k) => a.filter(q => q[k]).length,
       say = (n, a) =>

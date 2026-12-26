@@ -489,7 +489,7 @@ export function railwayInit() {
   const o = spot(R.long / 2);
   coaches = coach().many(line.trains, o);
   engines = engine().many(line.trains, o);
-  trains = railway.trains = Array.from({ length: line.trains }, () => ({ p: new V3(), v: 0, far: 1e9 }));
+  trains = railway.trains = Array.from({ length: line.trains }, () => ({ p: new V3(1e9, 0, 1e9), v: 0, far: 1e9 }));
   steam = steamInit(line.trains);
   Object.assign(railway, { spot, line, R, hold: v => (clock = v), clock: () => clock, blocks });
   railwayReset();
