@@ -49,7 +49,8 @@ export default async function (g) {
       up = Math.max(up, a[q + 1] - s.p.y);
     }
     const roped = g.PLACES.some(q => q.rope?.to === p.k);
-    if (i && !roped && p.d > 10) // at the very beginning of his way nobody has come down before him
+    if (i && !roped && p.d > 10)
+      // at the very beginning of his way nobody has come down before him
       ok(
         n === 0 ? soft(s.p.x, s.p.z) < 0.05 : near < 3 && n > 60,
         `  ${(n * 0.6).toFixed(0)} m of tracks, from ${up.toFixed(0)} m above, to ${near.toFixed(1)} m from him`,

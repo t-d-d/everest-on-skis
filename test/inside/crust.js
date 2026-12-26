@@ -81,7 +81,17 @@ export default async function (g) {
         }
         s.fx.length = 0;
       }
-      return { br, creak, first, d, top, fell: !!s.fall, why: s.why, end: s.speed * 3.6, through: s.through };
+      return {
+        br,
+        creak,
+        first,
+        d,
+        top,
+        fell: !!s.fall && !/rocks/.test(s.why), // rocks have nothing to do with it
+        why: s.why,
+        end: s.speed * 3.6,
+        through: s.through,
+      };
     };
     const mid = spots(15, 26, 10),
       steep = spots(30, 42, 10),

@@ -52,7 +52,7 @@ function make() {
 }
 export function ribbonInit() {
   ribbon = make();
-  branch = make();
+  if (T.pistes) branch = make();
 }
 // lays one along at(d), from 0 to L metres. tint(d): its colour there
 function lay(m, at, L, tint) {
@@ -87,7 +87,7 @@ export function ribbonStep(dt) {
   forkStep(dt);
   const him = G.skier;
   ribbon.visible = G.show && !him.fall && !him.lost && (G.state === 'play' || G.state === 'pause' || G.state === 'scout');
-  branch.visible = ribbon.visible && !!choice;
+  if (branch) branch.visible = ribbon.visible && !!choice;
   if (!ribbon.visible || (rbT -= dt) > 0) return;
   rbT = 0.1;
   const s = G.skier.p,
@@ -105,7 +105,7 @@ export function ribbonStep(dt) {
     230 + pr.off,
     T.way ? d => TINT[on(pr.d + d * slow).p.grade] : () => PLAIN,
   );
-  if (!branch.visible) return;
+  if (!branch?.visible) return;
   const { other } = choice,
     L = Math.min(130, other.len);
   branch.material.uniforms.uClear.value = choice.clear;
