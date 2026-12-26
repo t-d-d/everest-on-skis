@@ -73,6 +73,8 @@ On the south side, other climbers are out at the times they would be. In the aft
 
 Under **Settings**, tick **Radio** for directions by voice, **Path on the ground** to have the line marked, or both. Both are on until you turn one off, and the game remembers. With neither you are on your own: no voice, no markers, no drone and no line on the map. These, the captions and the music volume are on the pause screen too.
 
+With either kind of help, a big coloured sign comes up at the top just before the snow changes, and says what to do: ice is blue, deep soft snow white, crust orange, and rocks and crevasses flash red. A small badge by your speed always shows what you are on, in the same colours.
+
 ## How it is put together
 
 | Folder | What is in it |

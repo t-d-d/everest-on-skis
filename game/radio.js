@@ -4,7 +4,9 @@ import { T, along, progress, height, out, rockAt, normal, softAt, slickAt, crust
 import { wrap } from './math.js';
 import { DAY, MOUNTAIN } from './day.js';
 export class Radio {
-  constructor(snd, show) {
+  // show(text) puts up a caption. sign(clip) says whether a coloured sign stands for it instead
+  constructor(snd, show, sign = () => false) {
+    this.sign = sign;
     this.snd = snd;
     this.show = show;
     this.q = [];
@@ -144,8 +146,8 @@ export class Radio {
       this.src = [s, h];
     }
     this.log = (this.log || []).concat(id).slice(-400);
-    this.show(first ? txt : this.cap + ' ' + txt);
-    this.cap = first ? txt : this.cap + ' ' + txt;
+    this.cap = this.sign(id) ? '' : first ? txt : (this.cap + ' ' + txt).trim();
+    this.show(this.cap);
     this.rem = d + lead + 0.05;
   }
   tick(dt) {

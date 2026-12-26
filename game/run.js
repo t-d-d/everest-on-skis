@@ -9,6 +9,7 @@ import { homeOff, finish, lost, hint, abseil, night } from './flow.js';
 import { sprayStep } from './snowfall.js';
 import { trackAdd } from './track.js';
 import { progress, T, hudAlt } from './core.js';
+import { signStep } from './signs.js';
 import { $ } from './dom.js';
 
 function homeStep(dt) {
@@ -128,6 +129,7 @@ export function game(dt) {
   homeStep(dt);
   stageStep(dt);
   if (!G.busy && !G.arr && !G.there) radio.update(dt, G.skier, G.bank * (1 - (G.top || 0)), G.crew);
+  signStep(dt);
   noises();
   hint();
   if (G.skier.said) {

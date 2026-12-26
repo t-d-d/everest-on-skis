@@ -1,5 +1,6 @@
 // From one screen to the next: setting off, falling, the night, the rope, the map, the pause, the end.
 import { MOUNTAIN, DAY } from './day.js';
+import { signOff } from './signs.js';
 import { along, T, hudAlt } from './core.js';
 import { G, tilt, drone } from './state.js';
 import { guard, look } from './input.js';
@@ -85,6 +86,7 @@ export async function begin(k) {
   G.busy = false;
   G.keysT = 16;
   radio.reset();
+  signOff();
   radio.on = G.talk;
   await fade(1, 1400);
   G.seen.add(k);

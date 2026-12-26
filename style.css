@@ -159,3 +159,19 @@ body[data-guide=own] .key { display: none; }
 @keyframes trick { from { transform: scale(.7); } } @keyframes shake { 10%, 50%, 90% { transform: translateX(-9px) rotate(-1.5deg); } 30%, 70% { transform: translateX(9px) rotate(1.5deg); } }
 @media (prefers-reduced-motion: reduce) { #trick.on { animation: none; } }
 .touch #keys { right: 108px; text-align: left; }
+/* the snow in colours (game/signs.js): a sign for what is coming, and a badge beside the slope for what he is on. Each kind has one colour on both */
+#sign, #snow { --bg: rgba(7, 26, 58, .55); --fg: #f6f9fc; } :is(#sign, #snow).ice { --bg: #1769e0; } :is(#sign, #snow).soft { --bg: #f4f8fd; --fg: #0a2146; } :is(#sign, #snow).crust { --bg: #ff9419; --fg: #2b1400; } :is(#sign, #snow).rock, #sign.crevasse { --bg: #d8201b; }
+:is(#sign, #snow) svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#sign { display: flex; align-items: center; gap: 12px; width: max-content; max-width: 100%; margin: 0 auto 10px; padding: 8px 20px 8px 14px; border-radius: 8px; background: var(--bg); color: var(--fg); box-shadow: 0 3px 18px rgba(4, 14, 34, .45); } #sign:not(.on), body:not([data-state=play]) #sign { display: none; } #sign svg { width: 44px; height: 44px; } #sign span { display: grid; } #sign b { font-size: 27px; line-height: 1.1; font-weight: 700; } #sign i { font-style: normal; font-size: 16px; line-height: 1.25; font-weight: 500; }
+#sign.on { animation: sign .22s ease-out; } #sign.on:is(.rock, .crevasse) { animation: sign .22s ease-out, flash .7s ease-in-out .22s infinite; }
+@keyframes sign { from { transform: translateY(-14px) scale(.92); opacity: 0; } } @keyframes flash { 50% { background: #7d0d0a; } }
+#nums #snow { align-self: center; align-items: center; gap: 5px; height: 28px; padding: 0 9px 0 6px; border-radius: 14px; background: var(--bg); color: var(--fg); font-size: 14px; font-weight: 600; text-shadow: none; } #snow svg { width: 20px; height: 20px; } #nums #snow span { display: inline; } #nums #snow:empty { display: none; }
+@media (max-width: 389px) { #nums #snow { padding: 0 5px; } #nums #snow span { display: none; } } /* no room for the name */
+[data-state=play] #sign.on ~ :is(#cap, #note) { display: none; } /* one thing to read at a time */
+@media (min-width: 560px) { /* sideways the middle of the top is for the sign, so the badge goes under his height */
+  #sign { position: fixed; top: max(8px, var(--t)); left: calc(230px + max(16px, var(--l))); right: calc(62px + max(10px, var(--r))); max-width: calc(100vw - 292px - max(16px, var(--l)) - max(10px, var(--r))); }
+  #nums #snow { position: absolute; left: 0; top: 73px; height: 24px; } #line { margin-top: 1px; } #line:not(:empty) { padding-left: 38px; } #hud:has(#line:not(:empty)) #nums #snow { padding: 0 5px; } #hud:has(#line:not(:empty)) #nums #snow span { display: none; }
+}
+@media (min-width: 1000px) { #sign { left: 290px; right: 290px; max-width: none; } }
+@media (min-width: 560px) and (max-width: 700px) { #sign { gap: 8px; padding: 5px 12px 5px 8px; } #sign svg { width: 32px; height: 32px; } #sign b { font-size: 21px; } #sign i { font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { #sign.on, #sign.on:is(.rock, .crevasse) { animation: none; } }
