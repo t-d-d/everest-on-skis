@@ -5,4 +5,5 @@ import json, pathlib
 def lines(m, g):
     """the way down is not the easiest one but the one with the best jumps: find.py looked for it"""
     import numpy as np
-    return {'brevent': np.array(json.loads((pathlib.Path(__file__).parent / 'line.json').read_text()), float)}
+    read = lambda f: json.loads((pathlib.Path(__file__).parent / f).read_text())
+    return {'brevent': np.array(read('line.json'), float)} | {k: np.array(p, float) for k, p in read('pistes.json').items()}  # and the marked pistes: pistes.py

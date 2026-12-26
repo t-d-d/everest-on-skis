@@ -96,15 +96,17 @@ function finish(b) {
 }
 
 const lineOf = d => T.routes.find(r => r.name === d.road);
+// where each descent can end
+export const ends = () => DESCENTS.flatMap(d => [d.places.at(-1), ...(d.more ?? []).filter(p => p.end)].map(e => [d, e]));
 // where the middle of each camp is: tx, tz of its place. And at the end of each descent, the way he comes in: ux, uz
 function settleOn() {
-  for (const d of DESCENTS) {
-    for (const p of d.places) {
+  for (const d of DESCENTS)
+    for (const p of [...d.places, ...(d.more ?? [])]) {
       p.tx = p.x;
       p.tz = p.z;
     }
-    const e = d.places.at(-1),
-      L = lineOf(d),
+  for (const [d, e] of ends()) {
+    const L = T.routes.find(r => r.name === e.on?.[0]) ?? lineOf(d),
       a = along(1e9, L),
       b = along(L.len - 20, L),
       l0 = Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -139,7 +141,7 @@ export function camps() {
     if (c.village) village(x, z, c.village);
     if (c.mess) mess(x + c.mess[0], z + c.mess[1], c.mess[2]);
   }
-  for (const d of DESCENTS) finish(d.places.at(-1));
+  for (const [, e] of ends()) finish(e);
   for (const [c, x, z] of all) for (const [a, b, h, n] of c.flags ?? []) flags([x + a[0], z + a[1]], [x + b[0], z + b[1]], h, n);
   join();
 }

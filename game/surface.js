@@ -64,19 +64,20 @@ export const bumpAt = (x, z) =>
 export function snowInit() {
   const { n, res } = NEAR,
     x0 = -HALF,
-    far = new Uint8Array(n * n).fill(99); // metres from the line he skis, up to 40
-  for (let q = 0; q < T.line.len; q += 4) {
-    const [x, z] = along(q),
-      at = v => v * res + x0 + res / 2,
-      i = Math.round((x - at(0)) / res),
-      j = Math.round((z - at(0)) / res);
-    for (let b = -5; b < 6; b++)
-      for (let a = -5; a < 6; a++) {
-        const k = (j + b) * n + i + a,
-          d = Math.hypot(at(i + a) - x, at(j + b) - z);
-        if (d < far[k]) far[k] = d;
-      }
-  }
+    far = new Uint8Array(n * n).fill(99); // metres from the line he skis, or from any piste, up to 40
+  for (const r of T.pistes ?? [T.line])
+    for (let q = 0; q < r.len; q += 4) {
+      const [x, z] = along(q, r),
+        at = v => v * res + x0 + res / 2,
+        i = Math.round((x - at(0)) / res),
+        j = Math.round((z - at(0)) / res);
+      for (let b = -5; b < 6; b++)
+        for (let a = -5; a < 6; a++) {
+          const k = (j + b) * n + i + a,
+            d = Math.hypot(at(i + a) - x, at(j + b) - z);
+          if (d < far[k]) far[k] = d;
+        }
+    }
   const m = T.nm,
     R = T.ridge,
     ni = T.ni,

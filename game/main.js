@@ -22,7 +22,7 @@ import { $ } from './dom.js';
 import { inp, readInput, look, K, act } from './input.js';
 import { clock, tune, Q } from './speed.js';
 import { begin, map, menu, finish, pause, recover, canHurry, hurry } from './flow.js';
-import { PLACES, clockFor, measurePlaces } from './places.js';
+import { PLACES, STARTS, clockFor, measurePlaces } from './places.js';
 import { titles, buttons } from './ui.js';
 import { loadGround } from './helper.js';
 import { ridgeInit } from './ridge.js';
@@ -148,6 +148,7 @@ function loop(t) {
   tune(Math.min(0.25, raw / 1000));
   frame(dt);
 }
+Object.defineProperty(G, 'PLACES', { get: () => PLACES }); // they change with his way
 Object.assign(G, {
   THREE,
   readInput,
@@ -192,7 +193,7 @@ Object.assign(G, {
   skier: null,
   cam3: cam,
   U,
-  PLACES,
+  STARTS,
   K,
   inp,
   height,

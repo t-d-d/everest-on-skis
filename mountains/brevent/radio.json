@@ -14,19 +14,49 @@
 6.307,
 "Morning. You're on top of the Brévent, and there's nobody else up here. Go left along the ridge, round the back, and drop in through the gap."
 ],
-"brevent.bozon": [
-12.373,
-5.069,
-"This is Charles Bozon. Let them run, and watch for the lips on the left. Big landings under all of them."
-],
 "brevent.planpraz": [
-17.742,
-6.995,
-"Planpraz. Keep your speed over the flat, because the Combe Vioz comes next, roll after roll of it. At the end, stay left of the gullies."
+12.373,
+5.184,
+"Planpraz. Straight on for the Combe Vioz, or left for Blanchots. Both go down to the lifts."
 ],
 "brevent.foot": [
-25.037,
+17.857,
 3.013,
 "That's the lifts. Top to bottom. Want to go again?"
+],
+"brevent.cornu": [
+21.17,
+6.327,
+"Top of the Cornu lift. This is Col Cornu. Red, wide, and it rolls. Keep right at the bottom for the lifts."
+],
+"brevent.charlanon": [
+27.797,
+6.093,
+"Top of the Cornu lift. Go round the shoulder for Charlanon. It splits further on. Right is the black, Bouquetins."
+],
+"brevent.bouquetins": [
+34.19,
+4.872,
+"Bouquetins. Short, steep and black. Make your turns, and it brings you back to Charlanon."
+],
+"brevent.vioz": [
+39.362,
+7.002,
+"Planpraz. Keep your speed over the flat, because the Combe Vioz comes next, roll after roll of it. At the end, stay left of the gullies."
+],
+"brevent.blanchots": [
+46.664,
+5.038,
+"Planpraz. Turn left for Blanchots. It goes the long way round, easy all the way to the lifts."
+],
+"brevent.nants": [
+52.001,
+5.549,
+"This is Nants, the home run. Narrow, with hairpins through the trees, right down to Chamonix. Watch your speed."
+],
+"brevent.valley": [
+57.85,
+3.184,
+"That's the valley. All the way home, and time for a hot chocolate."
 ]
 }

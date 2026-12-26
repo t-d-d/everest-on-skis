@@ -1,13 +1,14 @@
 """The ground he skis on, from laser heights: what lies under the snow in summer, made into winter.
-    python tools/brevent/run.py        after tools/build.py brevent
+    python tools/brevent/run.py        after pistes.py and tools/build.py brevent
 1. Snow fills the dips and buries the boulders. It lies deepest where the ground is hollow, as the wind leaves it there, and blown edges stay thin.
 2. The shapes 6 to 40 m long that are left, the lips, rolls and gullies, are made bigger by `more`: this mountain is for jumping. They are where they really are, and nothing is added where there is nothing.
 3. What is too steep or sticks out too sharply for snow is rock."""
-import pathlib, sys
+import json, pathlib, sys
 import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter as G, gaussian_filter1d, grey_closing, map_coordinates
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
 from mountain import HALF, RES, Mountain, lossless, read_heights, ss
 
 MORE = 1  # how much bigger
@@ -89,48 +90,70 @@ def rough(s, on):
 
 
 def groom(m, s, rock):
-    """The pistes that are rolled here in winter: along the ridge, through the gate and across Planpraz. Level from side to side, and always a little downhill, so that he can keep his speed. No more snow is moved than that needs"""
-    b = m.build['run']
+    """The pistes on his way that are rolled in winter: along the ridge, through the gate and across Planpraz"""
     s = dig(m, s)
-    for points in b['groomed']:
-        p = smooth_way(points)
-        x, z = p[:, 0] - b['x'], p[:, 1] - b['z']
-        h = gaussian_filter1d(map_coordinates(s, [z, x], order=1), 12, mode='nearest')
-        fall = np.tan(np.radians(6.5))
-        cut, fill = h.copy(), h.copy()
-        for i in range(1, len(h)):
-            cut[i] = min(cut[i], cut[i - 1] - fall)
-        for i in range(len(h) - 2, -1, -1):
-            fill[i] = max(fill[i], fill[i + 1] + fall)
-        n = gaussian_filter1d((cut + fill) / 2, 6, mode='nearest')
-        print(f'  groomed {len(p)} m, moving at most {np.abs(n - h).max():.1f} m of snow')
-        k = np.ones(s.shape, bool)
-        k[z.astype(int), x.astype(int)] = False
-        d, (j, i) = distance_transform_edt(k, return_indices=True)
-        at = np.full(s.shape, 0, int)
-        at[z.astype(int), x.astype(int)] = np.arange(len(p))
-        at = at[j, i]
-        ends = ss(0, 30, at) * ss(len(p) - 1, len(p) - 31, at)
-        w = ss(24, 7, d) * G(ends, 4)  # the nearest point jumps along the line from one place to the next, and unsmoothed that made steps in the snow
-        s = s * (1 - w) + G(n[at], 3) * w
-        bend = rough(s, (d < 12) & (G(rock, 2) < .1))
-        print(f'  its roughest place turns up or down by {bend:.2f} m within 2 m' + ('. LOOK: that is a step' if bend > ROUGH else ''))
-        rock = rock * (1 - w)
+    for points in m.build['run']['groomed']:
+        s, rock = roll(m, s, rock, smooth_way(points))
     return s, rock
 
 
-PARTS = [('top', -3000, -4960, 1051, 1161), ('combe', -2310, -5450, 1571, 1161)]  # name, corner x and z, how many metres wide and high. Where both have a place, the first counts
+def roll(m, s, rock, p, fall=6.5, wide=(7, 24), spare=None):
+    """Level from side to side, and always a little downhill (fall, in degrees), so that he can keep his speed. No more snow is moved than that needs. p: a place every metre. wide: level up to the first, as it was from the second. spare: how much of each place to roll, 0 to 1"""
+    b = m.build['run']
+    x, z = p[:, 0] - b['x'], p[:, 1] - b['z']
+    h = gaussian_filter1d(map_coordinates(s, [z, x], order=1), 12, mode='nearest')
+    fall = np.tan(np.radians(fall))
+    cut, fill = h.copy(), h.copy()
+    for i in range(1, len(h)):
+        cut[i] = min(cut[i], cut[i - 1] - fall)
+    for i in range(len(h) - 2, -1, -1):
+        fill[i] = max(fill[i], fill[i + 1] + fall)
+    n = gaussian_filter1d((cut + fill) / 2, 6, mode='nearest')
+    print(f'  groomed {len(p)} m, moving at most {np.abs(n - h).max():.1f} m of snow')
+    k = np.ones(s.shape, bool)
+    k[z.astype(int), x.astype(int)] = False
+    d, (j, i) = distance_transform_edt(k, return_indices=True)
+    at = np.full(s.shape, 0, int)
+    at[z.astype(int), x.astype(int)] = np.arange(len(p))
+    at = at[j, i]
+    ends = ss(0, 30, at) * ss(len(p) - 1, len(p) - 31, at)
+    w = ss(wide[1], wide[0], d) * G(ends, 4)  # the nearest point jumps along the line from one place to the next, and unsmoothed that made steps in the snow
+    if spare is not None:
+        w = w * spare
+    s = s * (1 - w) + G(n[at], 3) * w
+    bend = rough(s, (d < wide[1] / 2) & (G(rock, 2) < .1))
+    print(f'  its roughest place turns up or down by {bend:.2f} m within 2 m' + ('. LOOK: that is a step' if bend > ROUGH else ''))
+    return s, rock * (1 - w)
+
+
+# the marked pistes besides his first way (pistes.py), each rolled in one go: its pieces, the least it falls in degrees, and how wide
+ROLLED = [(('blanchots',), 5, (7, 20)), (('cornu', 'meet', 'lifts'), 5, (8, 24)), (('charlanon', 'charlanon2', 'charlanon3', 'sources'), 5, (8, 24)), (('bouquetins',), 6, (5, 18)), (('vioz_down', 'nants'), 4, (4, 11))]
+
+
+def pistes(m, s, rock):
+    """rolls them, but leaves the lips and rolls on his first way as they are"""
+    b = m.build['run']
+    mark = lambda p: (np.round(p[:, 1] - b['z']).astype(int), np.round(p[:, 0] - b['x']).astype(int))
+    far = np.ones(s.shape, bool)
+    far[mark(smooth_way(json.loads((HERE / 'line.json').read_text())))] = False
+    spare = ss(5, 22, distance_transform_edt(far))
+    P = json.loads((HERE / 'pistes.json').read_text())
+    for pieces, fall, wide in ROLLED:
+        print('  ' + ', '.join(pieces))
+        s, rock = roll(m, s, rock, smooth_way([q for k in pieces for q in P[k][k != pieces[0]:]]), fall, wide, spare)
+    k = np.ones(s.shape, bool)
+    for p in P.values():
+        k[mark(smooth_way(p))] = False
+    return s, rock * ss(7, 17, distance_transform_edt(k))  # no stones on any of them
+
+
+PARTS = [('top', -3000, -4960, 1051, 1161), ('combe', -2310, -5450, 1571, 1161), ('cornu', -1700, -6450, 1060, 1130), ('nants', -1010, -5290, 760, 2330)]  # name, corner x and z, how many metres wide and high. Where both have a place, the first counts
 
 
 if __name__ == '__main__':
     m = Mountain('brevent')
     b = m.build['run']
-    s, rock = groom(m, *winter(laser(m), b['step']))
-    way = np.array(next(r for r in m.json('routes.json') if r['name'] == 'brevent')['pts'])
-    k = np.ones(s.shape, bool)
-    for x, z in smooth_way(way):
-        k[int(z - b['z']), int(x - b['x'])] = False
-    rock *= ss(7, 17, distance_transform_edt(k))  # no stones on the line itself
+    s, rock = pistes(m, *groom(m, *winter(laser(m), b['step'])))
     # what the 8 m map has there, read as the game reads it: these pictures say how much to add to that
     near = read_heights(m.ground / 'near_h.webp', m.store)
     X, Z = np.meshgrid(b['x'] + np.arange(s.shape[1]) * b['step'], b['z'] + np.arange(s.shape[0]) * b['step'])

@@ -1,7 +1,7 @@
 // The words and the buttons on the screens.
 import { MOUNTAIN, DAY, CHOICE, dateText } from './day.js';
 import { $ } from './dom.js';
-import { PLACES, START, GRADES, EASIEST, nextStage } from './places.js';
+import { STARTS, GRADES, EASIEST, nextStage } from './places.js';
 import { G, tilt } from './state.js';
 import { begin, map, pause, menu, recover } from './flow.js';
 import { nextCam } from './cameras.js';
@@ -64,11 +64,12 @@ function descents() {
 // where to start, from the top down. Until he has skied once, the easiest is marked
 const SKIED = 'skied';
 function starts() {
-  const all = PLACES.filter(p => START[p.k]);
+  const all = STARTS;
+  $('picks').classList.toggle('many', all.length > 4);
   $('picks').innerHTML = all
     .map(
       (p, i) =>
-        `<button type="button" id="go-${p.k}" data-k="${p.k}"><b>${p.n.split(',')[0]}${i ? '' : ', full run'}</b><i>${p.alt.toLocaleString('en-GB')} m<span class="grade ${p.grade}">${GRADES[p.grade]}</span></i></button>`,
+        `<button type="button" id="go-${p.k}" data-k="${p.k}"><b>${p.n.split(',')[0]}${i || p.way ? '' : ', full run'}</b><i>${p.way ? '' : p.alt.toLocaleString('en-GB') + ' m'}<span class="grade ${p.grade}">${GRADES[p.grade]}${p.way ? `, ${p.about}` : ''}</span></i></button>`,
     )
     .join('');
   try {

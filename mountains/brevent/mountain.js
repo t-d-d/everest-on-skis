@@ -43,6 +43,7 @@ export default {
   },
   tint: { haze: CLEAR, low: CLEAR, walls: CLEAR },
   trees: [1750, 2150],
+  pistes: true,
   built: true, // the lifts, and the restaurants and huts along them
   flags: [0xc8202a, 0xf2f2ee], // red and white, as Savoy's
   settings: {
@@ -50,7 +51,7 @@ export default {
     speed: { chatter: 13, hop: 23, wild: 42 },
   },
   phrases: { steep: 'It steepens below you. Good landing down there.', roll: 'Rollover below. Hop off the edge of it, if you like.' },
-  download: 9.3e6,
+  download: 11.6e6,
   credits:
     'Terrain: LiDAR HD © IGN, Licence Ouverte 2.0, made bumpier here. Lifts and buildings: BD TOPO © IGN, Licence Ouverte 2.0. Copernicus DEM © DLR/Airbus, provided under Copernicus by the EU and ESA. Snow and rock: modified Copernicus Sentinel data 2024. Pistes and places: © OpenStreetMap contributors.',
 };

@@ -34,10 +34,14 @@ export const snap = () => (camInit = true);
 // the drone's planned shot for this part of the way
 const SHOTS = (G.SHOTS = []);
 let shotI = 0;
-export const shotList = () =>
+// for the way he is on
+export const shotList = () => {
+  SHOTS.length = shotI = 0;
+  course = null;
   SHOTS.push(
     ...PLACES.flatMap(p => (p.fly ?? []).map(([m, side, high, far]) => ({ d: p.d + m, at: p.k, side: side / 57.29578, high, far }))),
   );
+};
 let near = { d: 0, off: 0 },
   course;
 export function shotAt() {
@@ -50,7 +54,7 @@ export function shotAt() {
 // the way down here. Only the mountain decides it, not him. Far from the line it is the fall line of the whole face
 function wayDown(p) {
   course ??= new Course(
-    Array.from({ length: Math.floor(PLACES[PLACES.length - 1].d / 10) }, (_, i) => along(i * 10)),
+    Array.from({ length: Math.floor(T.line.len / 10) }, (_, i) => along(i * 10)),
     10,
   );
   const w = course.at(near.d),

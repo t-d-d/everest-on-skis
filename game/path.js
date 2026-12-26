@@ -1,20 +1,26 @@
 // The way drawn on the snow, for those who want it: a ribbon from the skier to the line and on down it. Not while he is falling.
+// On marked pistes it has their colours, and where two part a second one shows the other branch.
 import * as THREE from 'three';
 import { U } from './light.js';
 import { scene } from './render.js';
 import { G } from './state.js';
-import { progress, along, height } from './core.js';
+import { T, progress, along, height } from './core.js';
 import { ss } from './math.js';
+import { on } from './pistes.js';
+import { choice, forkStep } from './forks.js';
 
-export let ribbon;
-export function ribbonInit() {
-  const n = 90,
-    g = new THREE.BufferGeometry(),
+const N = 90, // steps
+  PLAIN = [2.2, 0.2, 0.05],
+  TINT = { green: [0.03, 1.1, 0.16], blue: [0.03, 0.42, 2.4], red: [2.2, 0.06, 0.03], black: [0.012, 0.014, 0.02] };
+export let ribbon, branch;
+function make() {
+  const g = new THREE.BufferGeometry(),
     uv = [],
     ix = [];
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
-  for (let i = 0; i < n; i++) {
-    uv.push(0, i / (n - 1), 1, i / (n - 1));
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 6), 3));
+  g.setAttribute('tint', new THREE.BufferAttribute(new Float32Array(N * 6), 3));
+  for (let i = 0; i < N; i++) {
+    uv.push(0, i / (N - 1), 1, i / (N - 1));
     if (i) {
       const k = i * 2;
       ix.push(k - 2, k - 1, k, k, k - 1, k + 1);
@@ -22,50 +28,44 @@ export function ribbonInit() {
   }
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(ix);
-  ribbon = new THREE.Mesh(
+  const m = new THREE.Mesh(
     g,
     new THREE.ShaderMaterial({
-      uniforms: { uTime: U.uTime },
+      uniforms: { uTime: U.uTime, uClear: { value: 1 }, uLong: { value: 1 } },
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
       polygonOffset: true,
       polygonOffsetFactor: -8,
       polygonOffsetUnits: -8,
-      vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
+      vertexShader:
+        'attribute vec3 tint;varying vec3 c;varying vec2 u;void main(){u=uv;c=tint;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
       fragmentShader:
-        'uniform float uTime;varying vec2 u;void main(){float e=smoothstep(0.,.18,u.x)*smoothstep(1.,.82,u.x);float k=fract(u.y*30.-abs(u.x-.5)*.9*-1.-uTime*.9);float a=e*(.50+.45*smoothstep(.35,.6,k)*smoothstep(1.,.85,k))*smoothstep(0.,.05,u.y)*smoothstep(1.,.75,u.y);gl_FragColor=vec4(2.2,.20,.05,a);}',
+        'uniform float uTime,uClear,uLong;varying vec3 c;varying vec2 u;void main(){float e=smoothstep(0.,.18,u.x)*smoothstep(1.,.82,u.x);float k=fract(u.y*30.*uLong-abs(u.x-.5)*.9*-1.-uTime*.9);float a=e*(.50+.45*smoothstep(.35,.6,k)*smoothstep(1.,.85,k))*smoothstep(0.,.05,u.y)*smoothstep(1.,.75,u.y)*uClear;gl_FragColor=vec4(c,a);}',
     }),
   );
-  ribbon.frustumCulled = false;
-  ribbon.renderOrder = 3;
-  scene.add(ribbon);
+  m.frustumCulled = false;
+  m.renderOrder = 3;
+  m.visible = false;
+  scene.add(m);
+  return m;
 }
-let rbT = 0;
-export function ribbonStep(dt) {
-  const him = G.skier;
-  ribbon.visible = G.show && !him.fall && !him.lost && (G.state === 'play' || G.state === 'pause' || G.state === 'scout');
-  if (!ribbon.visible || (rbT -= dt) > 0) return;
-  rbT = 0.1;
-  const s = G.skier.p,
-    pr = progress(s.x, s.z),
-    n = 90,
-    P = ribbon.geometry.attributes.position.array,
-    join = Math.max(25, pr.off * 1.1),
-    at = d => {
-      const q = along(pr.d + d * (pr.off > 60 ? 0.45 : 1) + 2),
-        k = 1 - ss(0, join, d),
-        o = along(pr.d);
-      return [q[0] + (s.x - o[0]) * k, q[1] + (s.z - o[1]) * k];
-    },
-    L = 230 + pr.off;
-  let a = at(2.5);
-  for (let i = 0; i < n; i++) {
-    const b = at(2.5 + ((i + 1) / n) * L),
+export function ribbonInit() {
+  ribbon = make();
+  branch = make();
+}
+// lays one along at(d), from 0 to L metres. tint(d): its colour there
+function lay(m, at, L, tint) {
+  const P = m.geometry.attributes.position.array,
+    C = m.geometry.attributes.tint.array;
+  let a = at(0);
+  for (let i = 0; i < N; i++) {
+    const b = at(((i + 1) / N) * L),
       dx = b[0] - a[0],
       dz = b[1] - a[1],
       l = Math.hypot(dx, dz) || 1,
-      w = 1.05;
+      w = 1.05,
+      c = tint((i / N) * L);
     for (const [k, sd] of [
       [0, -1],
       [1, 1],
@@ -76,8 +76,44 @@ export function ribbonStep(dt) {
       P[j] = x;
       P[j + 1] = height(x, z, 1) + 0.22;
       P[j + 2] = z;
+      C.set(c, j);
     }
     a = b;
   }
-  ribbon.geometry.attributes.position.needsUpdate = true;
+  m.geometry.attributes.position.needsUpdate = m.geometry.attributes.tint.needsUpdate = true;
+}
+let rbT = 0;
+export function ribbonStep(dt) {
+  forkStep(dt);
+  const him = G.skier;
+  ribbon.visible = G.show && !him.fall && !him.lost && (G.state === 'play' || G.state === 'pause' || G.state === 'scout');
+  branch.visible = ribbon.visible && !!choice;
+  if (!ribbon.visible || (rbT -= dt) > 0) return;
+  rbT = 0.1;
+  const s = G.skier.p,
+    pr = progress(s.x, s.z),
+    join = Math.max(25, pr.off * 1.1),
+    o = along(pr.d),
+    slow = pr.off > 60 ? 0.45 : 1;
+  lay(
+    ribbon,
+    d => {
+      const q = along(pr.d + (d + 2.5) * slow + 2),
+        k = 1 - ss(0, join, d + 2.5);
+      return [q[0] + (s.x - o[0]) * k, q[1] + (s.z - o[1]) * k];
+    },
+    230 + pr.off,
+    T.way ? d => TINT[on(pr.d + d * slow).p.grade] : () => PLAIN,
+  );
+  if (!branch.visible) return;
+  const { other } = choice,
+    L = Math.min(130, other.len);
+  branch.material.uniforms.uClear.value = choice.clear;
+  branch.material.uniforms.uLong.value = L / 230;
+  lay(
+    branch,
+    d => along(d, other),
+    L,
+    () => TINT[other.grade],
+  );
 }

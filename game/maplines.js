@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { along, base, T } from './core.js';
 import { V3, scene } from './render.js';
 import { G } from './state.js';
+import { TONE } from './pistes.js';
 
 // lines on the map: hidden behind mountains, but let through a little so that the snow they lie on does not swallow them; thinner as you zoom in
 export const lineS = { value: 1 },
@@ -36,6 +37,7 @@ export function routeLines() {
     scene.add(m);
     return m;
   };
+  if (T.pistes) return (G.routeM = T.pistes.map(p => tube(p, new THREE.Color(TONE[p.grade]), 9, 16)));
   G.routeM = [
     T.climb && tube(T.climb, new THREE.Color(0.75, 0.85, 1), 7, 14),
     tube(T.line, new THREE.Color(0.62, 0.012, 0.004), 13, 22),

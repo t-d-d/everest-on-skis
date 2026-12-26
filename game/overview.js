@@ -3,11 +3,11 @@ import { DAY, MOUNTAIN } from './day.js';
 import { V3, cam, setFov } from './render.js';
 import { G } from './state.js';
 import { clamp, ss } from './math.js';
-import { base, T } from './core.js';
+import { along, base, T } from './core.js';
 import { dragging, look, pinchStep } from './input.js';
 import { lineS } from './maplines.js';
 import { $ } from './dom.js';
-import { PLACES } from './places.js';
+import { PLACES, ENDS, GRADES } from './places.js';
 
 export const VIEW = DAY.view;
 let ov = { a: VIEW.from, el: 0.42, r: 11500, t: 0 }; // where the start screen and the map look from
@@ -53,7 +53,7 @@ export function mapZoom(f, x, y) {
 }
 let EDGES; // how far the map can be slid
 const around = () => {
-  const of = k => T.line.pts.map(p => p[k]);
+  const of = k => (T.pistes ?? [T.line]).flatMap(l => l.pts.map(p => p[k]));
   return { x: [Math.min(...of(0)) - 1500, Math.max(...of(0)) + 1500], z: [Math.min(...of(1)) - 1500, Math.max(...of(1)) + 1500] };
 };
 export function mapSlide(dx, dy) {
@@ -107,18 +107,35 @@ const seen = v => {
   }
   return true;
 }; // is the mountain in the way? one name is checked each frame
+// with marked pistes: each of them by name, half-way down its longest piece, and where they begin and end
+let named;
+const names = () => {
+  const by = {};
+  for (const p of T.pistes) if (!(by[p.n]?.len > p.len)) by[p.n] = p;
+  return [
+    DAY.places[0],
+    ...ENDS,
+    ...Object.values(by).map(p => {
+      const [x, z] = along(p.len / 2, p);
+      return { n: p.n, sub: GRADES[p.grade], x, z };
+    }),
+  ];
+};
 export function labels() {
   const on = G.state === 'menu' || G.state === 'map' || G.state === 'done';
   lab.style.display = on ? '' : 'none';
   if (!on) return;
-  const L = [...PLACES.filter(p => !p.minor && !p.quiet), ...MOUNTAIN.peaks.filter(p => !p.on || p.on === DAY.k)];
+  const L = [
+    ...(T.pistes ? (named ??= names()) : PLACES.filter(p => !p.minor && !p.quiet)),
+    ...MOUNTAIN.peaks.filter(p => !p.on || p.on === DAY.k),
+  ];
   L.unshift({ n: 'You', x: G.skier.p.x, z: G.skier.p.z, you: 1 });
   if (!labE.length)
     labE = L.map(p => {
       const d = document.createElement('div');
       d.innerHTML = `<b></b><i></i>`;
       d.firstChild.textContent = p.map || p.n;
-      d.lastChild.textContent = p.you ? '' : p.alt.toLocaleString('en-GB') + ' m';
+      d.lastChild.textContent = p.you ? '' : (p.sub ?? p.alt.toLocaleString('en-GB') + ' m');
       if (p.you) d.className = 'you';
       lab.append(d);
       return d;

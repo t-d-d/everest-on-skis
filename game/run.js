@@ -6,7 +6,9 @@ import { radio, snd, arrive } from './voice.js';
 import { snap, camSign, HEAD, GOGGLES, DRONE } from './cameras.js';
 import { look, readInput, inp } from './input.js';
 import { fade, toast, note, trickSay } from './hud.js';
-import { homeOff, finish, lost, hint, abseil, night } from './flow.js';
+import { homeOff, finish, lost, hint, abseil, night, newWay } from './flow.js';
+import { on, turned } from './pistes.js';
+import { pisteShow } from './forks.js';
 import { sprayStep } from './snowfall.js';
 import { trackAdd } from './track.js';
 import { progress, T, hudAlt } from './core.js';
@@ -142,6 +144,12 @@ export function game(dt) {
   if (G.skier.lost) return lost();
   if ((hT -= dt) > 0) return;
   hT = 0.12;
+  if (T.way && turned(G.skier.p.x, G.skier.p.z)) {
+    // onto another piste
+    newWay();
+    G.to = END;
+    G.maxD = 0;
+  }
   const p = progress(G.skier.p.x, G.skier.p.z),
     off = T.climb ? Math.min(p.off, progress(G.skier.p.x, G.skier.p.z, T.climb).off) : p.off; // from the nearer of the two known lines
   if (!G.arr) s.off = Math.max(s.off, p.off);
@@ -161,10 +169,11 @@ export function game(dt) {
     $('wedge').firstChild.setAttribute('d', `M2 ${(24.5 - h).toFixed(1)}V24.5H${(2 + l).toFixed(1)}Z`);
   }
   /* a small picture of how steep it is */ document.body.toggleAttribute('data-still', !!G.skier.held || G.skier.speed < 0.8);
-  $('place').textContent = near.n;
+  if (T.way) pisteShow(p.off < 60 ? on(p.d).p : null);
+  else $('place').textContent = near.n;
   const hh = Math.floor(G.hours),
     mm = Math.floor((G.hours - hh) * 60);
-  $('now').textContent = `${near.n}, ${$('alt').textContent} m, ${hh}:${String(mm).padStart(2, '0')}`;
+  $('now').textContent = `${$('place').textContent}, ${$('alt').textContent} m, ${hh}:${String(mm).padStart(2, '0')}`;
   if (ROPE && !G.busy && !G.skier.taken && !G.skier.fall && !G.skier.lost && Math.hypot(ROPE.x - G.skier.p.x, ROPE.z - G.skier.p.z) < 260) {
     const a = progress(G.skier.p.x, G.skier.p.z),
       f = place(ROPE.rope.to);
@@ -180,10 +189,10 @@ export function game(dt) {
       if (q !== END) arrive(q);
       if (q.rumble) snd.rumble();
     }
-  if (G.show && off > 190 && !G.offSaid) {
+  if (G.show && off > 190 && !G.offSaid && !T.way) {
     G.offSaid = true;
     note('You are off the known lines', 'Stop with Space and press M for the map, or F to send the drone.');
   }
   if (off < 90) G.offSaid = false;
-  $('line').textContent = !G.show || G.arr ? '' : off < 60 ? '' : Math.round(off / 10) * 10 + ' m from a known line';
+  $('line').textContent = !G.show || G.arr || T.way ? '' : off < 60 ? '' : Math.round(off / 10) * 10 + ' m from a known line';
 }

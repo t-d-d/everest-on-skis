@@ -45,5 +45,6 @@
  "deep": "It's deep here. Sit back, and start your turns early.",
  "fall": "Are you all right? Talk to me.",
  "rest": "Take a breath. Go when you're ready.",
- "again": "Copy. Say again."
+ "fork": "It splits ahead. Take either one.",
+  "again": "Copy. Say again."
 }

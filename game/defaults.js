@@ -59,6 +59,7 @@ export const defaults = ({ top, thaw }) => {
     tint: { haze: [below(1549), below(549)], low: [below(2249), below(1049)], walls: [below(2349), below(1549)] },
     trees: [thaw.cold - 1000, thaw.cold - 200],
 
+    pistes: false, // marked pistes: ground/pistes.json, a net of them (pistes.js). The places then have `on` and `way`, and the descent has `more` of them
     climb: null, // the usual climbing route, if there is one: { line: its name in routes.json, places: the descent whose places lie along it }
     camps: [], // game/camps.js
     built: false, // lifts and buildings, as they really stand: built.json among its ground files (game/lifts.js, game/houses.js)

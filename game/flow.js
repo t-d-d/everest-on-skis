@@ -5,13 +5,14 @@ import { surpriseEnd } from './surprise.js';
 import { along, T, hudAlt } from './core.js';
 import { G, tilt, drone } from './state.js';
 import { guard, look } from './input.js';
-import { PLACES, MORNING, START, place, stageEnd, nextStage, nameOf, GRADES, END, ROPE } from './places.js';
+import { PLACES, MORNING, START, place, stageEnd, nextStage, nameOf, GRADES, END, ENDS, ROPE, measurePlaces } from './places.js';
+import { take } from './pistes.js';
 import { tiltAsk } from './phone.js';
 import { snd, radio, arrive } from './voice.js';
 import { fade, hud, note, toast } from './hud.js';
 import { trackBack, TR } from './track.js';
 import { tread, arrived } from './trodden.js';
-import { snap, shotAt, camera } from './cameras.js';
+import { snap, shotAt, shotList, camera } from './cameras.js';
 import { sunStep } from './light.js';
 import { settle } from './tiles.js';
 import { shotStart, shot, shotEnd } from './shots.js';
@@ -27,17 +28,26 @@ function standAt(d, to) {
     b = along(to);
   G.skier.place(a[0], a[1], Math.atan2(b[0] - a[0], -(b[1] - a[1])));
 }
+// what goes with his way, once that has changed (pistes.js)
+export function newWay() {
+  measurePlaces();
+  shotList();
+}
 // set off from the place called k
 export async function begin(k) {
   if (G.busy) return;
   G.busy = true;
   guard();
-  const p = PLACES.find(q => q.k === k);
+  const p = place(k);
   tiltAsk();
   homeOff();
   snd.on ? snd.again() : snd.start();
   await Promise.all([fade(0), Promise.race([snd.c.resume().catch(() => {}), new Promise(r => setTimeout(r, 800))])]);
   G.from = p;
+  if (p.way) {
+    take(p.way);
+    newWay();
+  }
   G.to = stageEnd(p);
   G.morning = k in MORNING;
   G.maxD = p.d;
@@ -54,7 +64,7 @@ export async function begin(k) {
   G.skier.trick.reset();
   surpriseEnd();
   $('score').textContent = '';
-  G.seen = new Set(PLACES.filter(q => q.d < p.d - 5).map(q => q.k));
+  G.seen = new Set(PLACES.filter(q => q.d < p.d + (p.way ? 120 : -5)).map(q => q.k));
   G.focus = G.skier.p;
   G.state = 'play';
   G.bankT = 0;
@@ -234,8 +244,9 @@ export function finish() {
   mapHome();
   G.state = 'done';
   mine();
-  const next = nextStage(G.from, G.to);
-  $('end').textContent = G.to === END ? DAY.done : G.to.n.split(',')[0];
+  const p = G.from,
+    next = nextStage(p, G.to);
+  $('end').textContent = ENDS.includes(G.to) ? (G.to.done ?? DAY.done) : G.to.n.split(',')[0];
   $('next').hidden = !next;
   $('again').classList.toggle('main', !next);
   if (next)
@@ -253,7 +264,7 @@ export function finish() {
     (G.skier.trick.total
       ? f('Tricks', G.skier.trick.total.toLocaleString('en-GB') + (G.skier.trick.best > 1 ? `, best run ×${G.skier.trick.best}` : ''))
       : '') +
-    f('Furthest from his line', Math.round(s.off) + ' m');
+    f(p.way ? 'Furthest from a piste' : 'Furthest from his line', Math.round(s.off) + ' m');
   hud();
 }
 export function map(on) {

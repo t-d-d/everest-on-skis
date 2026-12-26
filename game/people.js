@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { T, along, progress, height, base } from './core.js';
 import { MOUNTAIN, DESCENTS, DAY } from './day.js';
-import { tents } from './camps.js';
+import { tents, ends } from './camps.js';
+import { END } from './places.js';
 import { clamp } from './math.js';
 const V3 = THREE.Vector3,
   UP = new V3(0, 1, 0),
@@ -449,7 +450,7 @@ export class People {
     this.list = [];
     this.claps = [];
     if (this.L) people.who.forEach(q => (q.at ? this.stand(q) : this.walk(q)));
-    for (const d of DESCENTS) this.welcome(d);
+    for (const [d, e] of ends()) this.welcome(d, e);
     for (const p of this.list)
       if (!p.v)
         p.pal = this.list
@@ -481,8 +482,7 @@ export class People {
     this.add(suit, { am: WHEN[when] ?? null, x: tx + x, z: tz + z, face, v: 0, pack: !!pack, sit, job });
   }
   // the welcome at the end of a descent: people line both sides of the last few metres, and a few wait behind the spot where he stops. [metres past that spot, metres to the right]
-  welcome(day) {
-    const end = day.places.at(-1);
+  welcome(day, end) {
     [
       ['red', -23, -3.6],
       ['dark', -20, 3.7],
@@ -524,7 +524,7 @@ export class People {
     const d = this.L ? progress(place.x, place.z, this.L).d : 0,
       out = DAY.people !== false; // on some days there is nobody on the climbing route
     for (const p of this.list) {
-      p.on = (p.am === null || p.am === am) && (p.crowd ? p.end === DAY.places.at(-1) : out);
+      p.on = (p.am === null || p.am === am) && (p.crowd ? p.end === END : out);
       p.d = p.d0;
       if (!p.v) {
         p.x0 ??= p.x;
