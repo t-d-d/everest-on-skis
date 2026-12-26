@@ -70,7 +70,8 @@ function lay(m, at, L, tint) {
       dx = b[0] - a[0],
       dz = b[1] - a[1],
       l = Math.hypot(dx, dz) || 1,
-      w = 1.05,
+      w = G.skier.foot ? 0.4 : 1.05, // a crest is no wider than he is
+      top = G.skier.foot ? height(a[0], a[1], 1) - 0.1 : -1e9,
       c = tint((i / N) * L);
     for (const [k, sd] of [
       [0, -1],
@@ -80,7 +81,7 @@ function lay(m, at, L, tint) {
         z = a[1] + (dx / l) * w * sd,
         j = (i * 2 + k) * 3;
       P[j] = x;
-      P[j + 1] = height(x, z, 1) + 0.22;
+      P[j + 1] = Math.max(top, height(x, z, 1)) + 0.22;
       P[j + 2] = z;
       C.set(c, j);
     }

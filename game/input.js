@@ -5,7 +5,7 @@ import { $ } from './dom.js';
 import { clamp } from './math.js';
 import { toast } from './hud.js';
 
-export const act = {}; // { nextCam, nthCam, hurry, hop, flying, scout, map, pause, recover, skip, again, zoomBy, mapZoom, mapSlide }
+export const act = {}; // { nextCam, nthCam, hurry, hop, skis, flying, scout, map, pause, recover, skip, again, zoomBy, mapZoom, mapSlide }
 export const K = {};
 export const inp = { steer: 0, go: false, back: 0, stop: false, flick: null, hold: false }; // flick, hold: a trick, see tricks.js
 export const look = { x: 0, y: 0, t: 9 }; // how far the player has turned the view, and how long ago
@@ -58,6 +58,7 @@ addEventListener('keydown', e => {
       flicked.keys.add(k);
     }
     if (k === 'b') act.hop();
+    if (k === 'x') act.skis();
     if (k === 'c') act.nextCam();
     if (k >= '1' && k <= '4') act.nthCam(+k - 1);
     if (k === ' ' || k === 'enter') act.hurry();

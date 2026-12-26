@@ -169,7 +169,7 @@ export class Radio {
       sm = normal(p.x, p.z, 14),
       down = brg(sm.x, sm.z);
     let c;
-    if (Math.hypot(sm.x, sm.z) > 0.23) {
+    if (Math.hypot(sm.x, sm.z) > 0.23 && !s.foot) {
       const r = wrap(b - down) * 57.3,
         m = Math.abs(r),
         sd = r > 0 ? 'r' : 'l';
@@ -240,7 +240,7 @@ export class Radio {
           break;
         }
         if (out.raw > 0.6 && d > 8) bridge = true;
-        if (d > 6 && rockAt(x, z) > 0.72 && s.slope > 34) {
+        if (d > 6 && rockAt(x, z) > 0.72 && s.slope > 34 && !s.foot) {
           hit = 'rock';
           break;
         }

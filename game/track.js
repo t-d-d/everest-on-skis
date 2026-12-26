@@ -94,13 +94,18 @@ function track1() {
     p = s.p;
   if (s.air || s.fall || s.held || s.climb || s.stony > 0.5 || s.slick > 0.6) {
     if (!s.held) layEnd();
+    if (s.foot && !s.held) passed(p);
     return;
   }
   const L = s.speed || 1;
   if (!lay(p, s.n, s.v.x / L, s.v.z / L, clamp(Math.abs(s.slip) / L, 0, 1), s.sink * 1.15, s.crust)) return;
+  passed(p);
+}
+// his own way, for the map
+const passed = p => {
   const g = G.path;
   if (!g.length || Math.hypot(g[g.length - 1][0] - p.x, g[g.length - 1][1] - p.z) > 25) g.push([p.x, p.z]);
-}
+};
 // the next piece of track, to p: n the way the slope faces, vx and vz the way he is going, sl how much he skids, deep how deep he cuts, crust how much of it is broken crust. True once the piece is long enough
 export function lay(p, n, vx, vz, sl, deep, crust) {
   const far = TR.last ? Math.hypot(p.x - TR.last.x, p.z - TR.last.z) : 9;

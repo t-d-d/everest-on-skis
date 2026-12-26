@@ -1,6 +1,6 @@
 """The ground he skis on, from laser heights: the same mountain under a winter's snow (tools/winter.py).
     python tools/wyddfa/run.py        after paths.py and tools/build.py wyddfa ground
-The path to Llanberis keeps every roll and bank it has. The way down Crib Goch starts on the top at the east end of the crest. The crest itself is left as it is: it goes up and down over the rocks, and nobody could ski along it."""
+The path to Llanberis keeps every roll and bank it has. The way down Crib Goch goes along the crest first. That is left as it is: it goes up and down over the rocks, and he walks it with his skis on his back. The snow is packed from the top at its east end."""
 import pathlib, sys
 import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter as G, gaussian_filter1d, map_coordinates
@@ -14,8 +14,9 @@ MORE = 2, .6  # how much bigger the lips and rolls are than they really are: on 
 OVER = 1500, 2100  # going east, where the one gives way to the other
 # name, corner x and z, squares wide and high, metres a square. The first two are painted in full detail
 PARTS = [('goch', 2360, -60, 1300, 860, 1), ('top', 380, -740, 1080, 2080, 1), ('foot', -2080, -4040, 1330, 1720, 2), ('pyg', 3660, -240, 1200, 640, 1)]
+EAST = 2638, 266  # the top at the end of the crest, where he puts his skis on
 RIDGE = 200  # metres down the east ridge that are packed narrow
-BACK = 4  # and as many behind the start
+BACK = 4  # and as many behind that top
 SHELF = 370, 430, 800, 860  # where the path and the railway run level across Bwlch Glas, above the cliffs
 
 
@@ -71,14 +72,13 @@ def surface(m):
     rock = np.maximum(rock, bare)
     P = {k: dense(p) for k, p in m.tweaks.lines(m, None).items()}
     q = P['cribgoch']
-    back = (q[0] - q[12]) / np.hypot(*(q[0] - q[12]))
-    q = np.r_[q[0] + back * np.arange(BACK, 0, -1)[:, None], q]
+    q = q[np.argmin(np.hypot(*(q - EAST).T)) - BACK:]
     far = np.arange(len(q)) - BACK
     s, rock = pack(m, s, rock, q, 1.5, (1.2, 3.6), ss(RIDGE, RIDGE - 60, far))  # the ridge
     s, rock = pack(m, s, rock, q, 2, (2, 8), ss(RIDGE - 60, RIDGE + 40, far))  # and the path below it
     b = m.build['run']
     x, z = np.meshgrid(b['x'] + np.arange(s.shape[1]), b['z'] + np.arange(s.shape[0]))
-    top = ss(10, 5, np.hypot(x - P['cribgoch'][0][0], z - P['cribgoch'][0][1]))  # the top he starts from is rounded, or its edge hides his skis from the camera behind him
+    top = ss(10, 5, np.hypot(x - EAST[0], z - EAST[1]))  # the top he sets off from is rounded, or its edge hides his skis from the camera behind him
     s = s * (1 - top) + G(s, 3) * top
     q = P['llanberis']
     far = np.arange(len(q))

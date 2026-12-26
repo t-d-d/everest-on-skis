@@ -73,6 +73,7 @@ Then: `node test/run.js soft ice crust --day <descent>`. They check that each st
 - `more`: only with [marked pistes](#marked-pistes): the other runs, and where they come out.
   - `k` a short name, `n` its name on the screen, `alt` its height as surveyed, `x`, `z`
   - `grade`: `green`, `red` or `black`. Only a place with a grade is on the start screen, and the easiest glows until the player has skied once
+  - `foot: true`: he starts there with his skis on his back, for ground that nobody could ski. The line should then run where he can walk
   - `say`: the hint shown when he gets there. `radio`: what the crew says
   - `fly`: the drone's shots from there on. `shot`: the opening shot: `{ turn, far, up, look }`. Left out, it is one that looks at the summit
   - `minor`: a small one, not named on the map. `quiet`: a big one, but not named there either. `rope: { to, text }`: bare rock from here, passed on a rope
@@ -166,6 +167,7 @@ The Brévent is the example: `mountains/brevent/` and `tools/brevent/`.
 Yr Wyddfa is the example: `mountains/wyddfa/` and `tools/wyddfa/`. No satellite picture shows it white from top to bottom, so none is used.
 
 - `tools/wyddfa/fetch.py` gets the laser heights. `make` in `tweaks.py` then takes the place of the satellite steps: rock is where it is too steep for snow, and the sea is rock so low down that `rock.layers` in `mountain.js` can paint it as water
+- `tools/wyddfa/paths.py` takes the paths from OpenStreetMap, and finds the top of the crest of Crib Goch in the laser heights
 - `paths.py` takes the ways down from OpenStreetMap, as the paths people walk. A new path is one more entry in `PATHS`, a descent's file, and a patch in `run.py` if it leaves the ones there are
 - `run.py` puts the snow on (`tools/winter.py`, which the Brévent uses too). A patch can have squares of 2 m where the ground is smooth
 - `spoken` in `build.json` spells names the way they sound, for the radio's voice only

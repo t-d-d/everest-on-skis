@@ -23,10 +23,10 @@ import { V3 } from './render.js';
 
 const { top } = MOUNTAIN;
 // on the line, d metres down it, facing the way it goes
-function standAt(d, to) {
+function standAt(d, to, foot) {
   const a = along(d),
     b = along(to);
-  G.skier.place(a[0], a[1], Math.atan2(b[0] - a[0], -(b[1] - a[1])));
+  G.skier.place(a[0], a[1], Math.atan2(b[0] - a[0], -(b[1] - a[1])), foot);
 }
 // what goes with his way, once that has changed (pistes.js)
 export function newWay() {
@@ -55,7 +55,7 @@ export async function begin(k) {
   trackBack({ seg: 0, path: 0 });
   T.corn?.reset();
   const first = p === PLACES[0];
-  standAt(p.d + (first ? 0.2 : 0), p.d + 14);
+  standAt(p.d + (first ? 0.2 : 0), p.d + 14, p.foot);
   tread();
   if (!first && p.k !== ROPE?.rope.to) arrived(p.d);
   G.crew.reset(G.morning, p);

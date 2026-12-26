@@ -7,6 +7,7 @@ import { begin, map, pause, menu, recover } from './flow.js';
 import { nextCam } from './cameras.js';
 import { scout } from './shots.js';
 import { guard } from './input.js';
+import { skis } from './run.js';
 import { zoomBy } from './overview.js';
 import { radio, snd } from './voice.js';
 import { tiltShow, tiltAsk } from './phone.js';
@@ -96,6 +97,7 @@ function screens() {
   click('bcam', nextCam);
   click('bmap', () => map(G.state !== 'map'));
   click('bscout', scout);
+  click('bskis', skis);
   click('bpause', () => pause(true));
   click('resume', () => {
     pause(false);

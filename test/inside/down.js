@@ -45,7 +45,7 @@ export default async function (g) {
     for (; t < seconds; t += 0.033) {
       const d = here();
       if (d >= to || g.busy || g.home) break;
-      const a = g.along(d + 12 + s.speed * 1.2),
+      const a = g.along(d + (s.foot ? 5 : 12 + s.speed * 1.2)),
         e = turn(Math.atan2(a[0] - s.p.x, -(a[1] - s.p.z)) - s.yaw),
         ahead = Math.abs(e) < 1,
         c = g.along(d + 32),
@@ -61,15 +61,17 @@ export default async function (g) {
         falls.push(Math.round(d));
         const z = g.along(d + 25),
           y = g.along(d + 40);
-        s.place(z[0], z[1], Math.atan2(y[0] - z[0], -(y[1] - z[1])));
+        s.place(z[0], z[1], Math.atan2(y[0] - z[0], -(y[1] - z[1])), s.foot);
         g.busy = false;
         g.fade = 1;
       }
     }
+    const walked = s.foot ? ' on foot' : '';
+    if (s.foot) s.swap(); // there he can ski
     return {
       d: here(),
       falls,
-      text: `${Math.round(here())} m in ${(t / 60).toFixed(1)} min${falls.length ? ', falls at ' + falls.join(' ') : ''}`,
+      text: `${Math.round(here())} m${walked} in ${(t / 60).toFixed(1)} min${falls.length ? ', falls at ' + falls.join(' ') : ''}`,
     };
   }
 

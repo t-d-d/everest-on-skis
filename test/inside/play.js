@@ -51,7 +51,7 @@ export default async function (g) {
     far = 0,
     t = 0,
     longest = 0;
-  for (const { d: from, grade } of g.PLACES.slice(0, -1)) {
+  for (const { d: from, grade } of g.PLACES.slice(0, -1).filter(p => !p.foot)) {
     go(from + 1, false, 1, 0);
     let at = from,
       air = 0;

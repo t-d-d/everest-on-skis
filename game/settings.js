@@ -41,6 +41,12 @@ export const SETTINGS = {
   speed: { chatter: 9.7, hop: 14.2, wild: 22.5 },
   // Thin air slows him on foot: from the first height to the second, in metres, by up to this much
   air: { from: 5300, to: 8800, slows: 0.4 },
+  // On foot, with his skis on his back
+  walk: {
+    pace: 2.4, // m/s on level firm snow. A little faster than people walk, so that it never takes long
+    stands: { snow: 52, rock: 8, ice: 14 }, // the steepest he can stand on, in degrees: on snow, so much more on rock, so much less on ice
+    change: 1.3, // seconds to take his skis off, or put them on
+  },
 };
 
 // The settings with changes made to them, from the most general to the most particular

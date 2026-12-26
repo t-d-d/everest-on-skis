@@ -137,7 +137,7 @@ export function tread(s = G.skier) {
     n = floorNormal(x, z, 1.3, y),
     soft = softAt(x, z);
   T.trod = { x, z, from: 1.3, to: 2.3 };
-  mesh.visible = rockAt(x, z) < 0.4 && slickAt(x, z) < 0.5;
+  mesh.visible = !s.foot && rockAt(x, z) < 0.4 && slickAt(x, z) < 0.5;
   s.depth();
   m.uD.value = 0.035 + 0.1 * ss(0, 0.6, soft);
   m.uX.value.set(fx, -(n.x * fx + n.z * fz) / n.y, fz);

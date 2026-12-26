@@ -185,7 +185,7 @@ export class Ragdoll {
       end(s.legs[1][0], 0.43, 1),
       end(s.legs[0][1], 0.34, 1),
       end(s.legs[1][1], 0.34, 1),
-      ...s.skis.map(k => g.localToWorld(new V3(0, 0.02, 0.03).applyQuaternion(k.quaternion).add(k.position))),
+      ...(s.kit ? s.boots : s.skis).map(k => g.localToWorld(new V3(0, 0.02, 0.03).applyQuaternion(k.quaternion).add(k.position))),
     ];
     const dir = s.v.clone().addScaledVector(s.n, -s.v.dot(s.n));
     if (dir.length() < 0.5) dir.set(s.n.x, 0, s.n.z);
@@ -236,6 +236,7 @@ export class Ragdoll {
       ...s.skis.map((o, i) => ({ o, ski: 1, i, at: 0.1 + i * rnd(0.12, 0.5) })),
       ...s.poles.map((o, i) => ({ o, ski: 0, i, at: rnd(0.05, 0.6) })),
     ];
+    if (s.kit) for (const e of this.gear) if (e.ski) this.let(e); // off his back at once
   }
   snap(b) {
     // the bone breaks and sets crooked: it does not swing about, but another knock can bend it further
@@ -522,8 +523,12 @@ export class Ragdoll {
   }
   release(e) {
     // a binding lets go or a strap tears
-    const s = this.s;
     this.draw();
+    this.let(e);
+  }
+  // from where it is now it goes its own way
+  let(e) {
+    const s = this.s;
     e.o.updateWorldMatrix(true, false);
     e.free = {
       p: e.o.getWorldPosition(new V3()),

@@ -11,6 +11,7 @@ import { on, turned } from './pistes.js';
 import { pisteShow } from './forks.js';
 import { sprayStep } from './snowfall.js';
 import { trackAdd } from './track.js';
+import { printStep } from './prints.js';
 import { progress, T, hudAlt } from './core.js';
 import { surpriseStep } from './surprise.js';
 import { signStep } from './signs.js';
@@ -93,6 +94,10 @@ export const flying = () => MOUNTAIN.freestyle && G.state === 'play' && !G.busy 
 export const hop = () => {
   if (G.state === 'play' && !G.busy && !G.home && !G.there && !G.arr) G.skier.hop();
 };
+// skis off, or on again
+export const skis = () => {
+  if (G.state === 'play' && !G.busy && !G.home && !G.there && !G.arr && G.skier.swap()) G.keysT = G.skier.foot ? 9 : 0; // what the keys do on foot
+};
 export const pace = dt => {
   G.downT = G.skier.fall ? G.downT + dt : 0;
   if (G.skier.slow > 0) {
@@ -101,6 +106,15 @@ export const pace = dt => {
   }
   return dt;
 }; // slow motion as the first bone goes
+// the button for it: while he stands, and all the time on foot
+const kit = () => {
+  const s = G.skier,
+    b = $('bskis'),
+    t = s.foot ? 'Skis on' : 'Skis off';
+  document.body.toggleAttribute('data-foot', s.foot);
+  b.hidden = !(s.foot || s.held) || !!s.fall || !!G.home || !!G.there || !!G.arr;
+  if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
+};
 let hT = 0;
 export function game(dt) {
   readInput(dt);
@@ -124,6 +138,7 @@ export function game(dt) {
   surpriseStep(dt);
   scored();
   trackAdd();
+  printStep();
   sprayStep(dt);
   const s = G.stats;
   if (!G.skier.held) {
@@ -169,6 +184,7 @@ export function game(dt) {
     $('wedge').firstChild.setAttribute('d', `M2 ${(24.5 - h).toFixed(1)}V24.5H${(2 + l).toFixed(1)}Z`);
   }
   /* a small picture of how steep it is */ document.body.toggleAttribute('data-still', !!G.skier.held || G.skier.speed < 0.8);
+  kit();
   if (T.way) pisteShow(p.off < (on(p.d).p.shown ? 140 : 60) ? on(p.d).p : null);
   else $('place').textContent = near.n;
   const hh = Math.floor(G.hours),

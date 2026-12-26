@@ -13,7 +13,7 @@ There is also a first try at **K2**, made from satellite data and NASA's 8 m sur
 
 **The Brévent**, above Chamonix, is for playing: hops, tricks and jumps all the way down. Seven marked pistes to choose from, with their real names and colours, and where two part the way on the snow splits and each branch has a sign. Take either one. And one run off the pistes: the Couloir Bellin, 40 degrees down a gully beside the summit cliff and out through the bowl to Chamonix. Dots lead to the drop-in, and after that nothing is marked. The ground is IGN's laser survey, measured to the metre. The jumps are the mountain's own lips and rolls, made bigger, with smooth landings, and he floats a little: in the air he has three quarters of his weight. The flat parts are rolled smooth, so he keeps his speed. The lifts, stations, restaurants and huts stand where they really are, at their real heights, and the lifts are running. So do the trees along Nants and round it, 58,000 of them, each as tall as it is: spruces under snow, bare larches and broad-leaved trees. Do not ski into any of it.
 
-**Yr Wyddfa**, the highest mountain in Wales, white from the summit to the village. Two ways down: the **Llanberis path**, six and a half kilometres of open hill, and **Crib Goch**, from the end of its knife edge down the east ridge to the Pyg track and Pen-y-Pass. The knife edge itself is too rocky to ski. The shape of the ground is real, from the Welsh Government's laser survey, measured to the metre. The snow is made up: it is hardly ever that deep. There are hops and tricks here too. The railway and the other paths are still to come.
+**Yr Wyddfa**, the highest mountain in Wales, white from the summit to the village. Two ways down: the **Llanberis path**, six and a half kilometres of open hill, and **Crib Goch**, along its knife edge on foot, then down the east ridge on skis to the Pyg track and Pen-y-Pass. The shape of the ground is real, from the Welsh Government's laser survey, measured to the metre. The snow is made up: it is hardly ever that deep. There are hops and tricks here too. The railway and the other paths are still to come.
 
 **[Play it here](https://t-d-d.github.io/everest-on-skis/)**
 
@@ -33,6 +33,7 @@ Then go to http://localhost:8000. The page loads three.js and its fonts from the
 | ← → / A D | Steer |
 | ↓ / S | Slow down by skidding while you steer. Once slow, side-slip |
 | Space | Hold for a hockey stop |
+| X | Skis off to walk, or on again, once he stands |
 | B | Small hop, on the Brévent and Yr Wyddfa |
 | B held and an arrow, in the air | A trick, on the same two: sideways spins him, up or down flips him, two at once do both. Hold it to go round again |
 | C, or 1 to 4 | Camera: head cam, goggles, follow, drone |
@@ -68,6 +69,8 @@ Where the soft snow is thin the wind has made a crust: a thin hard skin, smooth 
 The snow on the summit ridge hangs out over the east side. It holds him near the ridge, but further out it cracks, and then breaks off and takes him with it. Some stretches are weaker than others.
 
 To climb, turn to face uphill and hold ↑. He walks on gentle ground, side-steps on slopes up to about 40°, and cannot climb anything steeper.
+
+Where skis are no use, he walks. Stop, then tap **Skis off**, or press **X**: his skis go on his back. Up walks and sideways turns, as on skis, and when you let go he stands. On foot he can cross rock and climb slopes of up to about 50°. On anything steeper he starts to slip: turn back at once, or he falls. **Skis on** puts them on again. It works on every mountain. He walks a little faster than people do, so it never takes long.
 
 On the north face there is a step of bare rock in the Hornbein Couloir. He takes his skis off there and goes down on the rope, as Morrison did. He sets off at about two in the afternoon and gets down after dark, by headlamp.
 

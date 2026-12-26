@@ -49,6 +49,7 @@ export function ahead(s) {
     height(s.p.x + vx * d, s.p.z + vz * d, 1);
     if (out.carve > 0.5) return 'crevasse';
   }
+  if (s.foot) return ''; // the rest only matters on skis
   for (const b of s.rocks?.list ?? []) {
     const x = b.x - s.p.x,
       z = b.z - s.p.z,

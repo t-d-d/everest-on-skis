@@ -6,6 +6,7 @@ import { Ragdoll } from './ragdoll.js';
 import { clamp, wrap } from './math.js';
 import { SET, MOUNTAIN } from './day.js';
 import { Tricks } from './tricks.js';
+import { swap, walk, feet, swing, carry } from './walk.js';
 // speeds in m/s on ordinary snow (bumpiness 1): the skis start to chatter, start to leave the ground, and are past holding
 const LIMIT = SET.speed,
   { tips: TIPS, rise: RISE } = SET.soft,
@@ -64,6 +65,8 @@ export class Skier {
     this.trick = new Tricks();
     this.taken = null; // something else has hold of him in the air: see surprise.js
     this.hopped = this.again = false; // he jumped by himself; he was standing when he did, and stands again after it
+    this.foot = false; // on foot. kit: 0 with his skis on, 1 with them on his back. The rest is walk.js's
+    this.kit = this.pace = this.slide = this.gait = this.stride = this.print = 0;
     this.oar = { a: 0, on: false, pole: false, k: 0, u: 0, leg: 0 }; // how he pushes himself along: see drive()
     this.soft =
       this.sink =
@@ -82,8 +85,8 @@ export class Skier {
         0;
     figure(this, scene);
   }
-  // yaw: the way he should go. On a slope he is put across it, on that side, and turns to yaw when he sets off
-  place(x, z, yaw) {
+  // yaw: the way he should go. On a slope he is put across it, on that side, and turns to yaw when he sets off. foot: with his skis on his back
+  place(x, z, yaw, foot = false) {
     this.endFall();
     this.trick.stop();
     this.taken = null;
@@ -94,6 +97,9 @@ export class Skier {
     this.p.set(x, floor(x, z), z);
     this.depth();
     this.over = this.landed = 0;
+    this.foot = foot;
+    this.kit = +foot;
+    this.pace = this.slide = this.stride = 0;
     this.v.set(0, 0, 0);
     this.yaw = yaw;
     this.held = true;
@@ -108,7 +114,7 @@ export class Skier {
     this.lost = null;
     this.fallT = 0;
     this.track = null;
-    this.safe = [{ x, z, yaw, mark: this.mark }];
+    this.safe = [{ x, z, yaw, foot, mark: this.mark }];
     const n = floorNormal(x, z, 1.3, this.p.y);
     this.n.set(n.x, n.y, n.z);
     this.slope = Math.acos(clamp(n.y, -1, 1)) * 57.3;
@@ -117,7 +123,7 @@ export class Skier {
     this.swing = this.up = false;
     this.aim = null;
     const down = Math.atan2(n.x, -n.z);
-    if (!this.holds(down)) {
+    if (!foot && !this.holds(down)) {
       this.yaw = wrap(yaw + this.across(down));
       if (Math.abs(wrap(yaw - down)) < 1.5) this.aim = yaw;
     }
@@ -174,7 +180,7 @@ export class Skier {
     this.was = null;
   }
   absorb(dt) {
-    if (this.fall || this.lost || !dt) return this.calm();
+    if (this.fall || this.lost || !dt || this.kit) return this.calm();
     const { p, n } = this;
     if (!this.was) {
       this.was = { p: p.clone(), v: this.v.clone(), air: false, f: 0 };
@@ -269,7 +275,7 @@ export class Skier {
     const want =
       this.air || this.fall
         ? 0
-        : soft * DEEP * (this.held || this.climb ? 0.6 : 0.74 - 0.54 * up + 0.22 * load + 0.3 * Math.min(1, this.dive));
+        : soft * DEEP * (this.kit ? 0.85 : this.held || this.climb ? 0.6 : 0.74 - 0.54 * up + 0.22 * load + 0.3 * Math.min(1, this.dive));
     this.sink += (want - this.sink) * (this.air ? Math.min(1, dt * 9) : k);
     this.tip +=
       ((this.air || this.fall || this.held ? 0 : soft * (0.02 + 0.11 * up + Math.min(0.4, back) * 0.12) - Math.min(1, this.dive) * 0.2) -
@@ -419,6 +425,7 @@ export class Skier {
           v.z += (dz / l) * into;
         }
       } // a slow bump only pushes him round it
+    if (this.foot || this.kit) return walk(this, dt, inp, down);
     const so = this.air ? 0 : this.soft,
       sp = this.speed;
     this.late = so > 0.02 ? this.late + (inp.steer - this.late) * (1 - Math.exp(-dt * (22 - 17 * so))) : inp.steer;
@@ -767,24 +774,25 @@ export class Skier {
       if (
         this.speed < 14 &&
         this.slope < 46 &&
-        this.rock < 0.4 &&
+        (this.rock < 0.4 || this.foot) &&
         !this.air &&
-        !this.climb &&
+        !this.slide &&
+        (!this.climb || this.foot) &&
         !this.over &&
         (!l || Math.hypot(l.x - this.p.x, l.z - this.p.z) > 15)
       ) {
-        this.safe.push({ x: this.p.x, z: this.p.z, yaw: this.yaw, mark: this.mark });
+        this.safe.push({ x: this.p.x, z: this.p.z, yaw: this.yaw, foot: this.foot, mark: this.mark });
         if (this.safe.length > 40) this.safe.splice(1, 1);
       }
     }
   }
   recover() {
-    const k = Math.max(0, this.safe.length - 4),
+    const k = Math.max(0, this.safe.length - (this.foot ? 1 : 4)),
       s = this.safe[k];
     const keep = this.safe.slice(0, k + 1);
-    this.place(s.x, s.z, s.yaw);
+    this.place(s.x, s.z, s.yaw, s.foot);
     this.safe = keep;
-    if (this.slope > 13) {
+    if (this.slope > 13 && !this.foot) {
       this.fresh = false;
       this.heldT = 9;
       if (this.slope < 50) this.sit = 1;
@@ -793,6 +801,10 @@ export class Skier {
     return s.mark;
   } // on a steep slope he starts sitting down
   // two kinds of fall. On gentler ground at a modest speed he goes down on his hip and gets up again; anything worse takes his skis off and he does not
+  // skis off or on. Says whether he could
+  swap() {
+    return swap(this);
+  }
   // a bunny hop, standing or skiing. Says whether he could
   hop() {
     if (
@@ -801,6 +813,7 @@ export class Skier {
       this.fall ||
       this.lost ||
       this.climb ||
+      this.kit ||
       this.sit > 0.3 ||
       this.brace > 0.3 ||
       this.trick.easing > 0.25
@@ -1001,23 +1014,25 @@ export class Skier {
       this.oar.on = false;
       this.oar.a *= Math.exp(-dt * 5);
     }
-    this.still += ((this.held && !this.climb ? 1 : 0) - this.still) * k * 0.5;
+    this.still += (((this.held && !this.climb) || this.foot ? 1 : 0) - this.still) * k * 0.5;
     // tall and easy on gentle ground; lower as it gets steep, fast, rough or he turns hard. crouch: 0 stands tall, 1 is a deep tuck
     const steep = ss(13, 42, this.slope),
       want =
         this.held && !this.climb
           ? steep * 0.22
-          : this.climb || this.oar.on
-            ? 0.14
-            : 0.05 +
-              steep * 0.42 +
-              ss(7, 24, sp) * 0.28 +
-              Math.min(0.16, (this.rattle + this.judder) * 0.16) +
-              Math.abs(steer) * ss(3, 12, sp) * 0.14 +
-              (inp.back || 0) * ss(1, 8, sp) * 0.14 +
-              (inp.go ? ss(11, 23, sp) * 0.24 : 0) +
-              Math.min(0.5, this.hit * 0.07) +
-              (this.trick.now ? 0.45 : 0);
+          : this.foot
+            ? 0.05 + steep * 0.12
+            : this.climb || this.oar.on
+              ? 0.14
+              : 0.05 +
+                steep * 0.42 +
+                ss(7, 24, sp) * 0.28 +
+                Math.min(0.16, (this.rattle + this.judder) * 0.16) +
+                Math.abs(steer) * ss(3, 12, sp) * 0.14 +
+                (inp.back || 0) * ss(1, 8, sp) * 0.14 +
+                (inp.go ? ss(11, 23, sp) * 0.24 : 0) +
+                Math.min(0.5, this.hit * 0.07) +
+                (this.trick.now ? 0.45 : 0);
     this.hit *= Math.exp(-dt * 2.2);
     this.crouch += (Math.min(1, want) - this.crouch) * k * 0.6;
     this.phase += dt * 1.5;
@@ -1075,9 +1090,13 @@ export class Skier {
       into = clamp(across + hang * 0.12 + this.lean * 0.75, -0.9, 0.9),
       over = clamp(across - hang * 0.1 + this.lean * 0.52, -1.05, 1.05),
       lev = this.flat ? this.flat.clone().applyQuaternion(inv) : null,
+      off = this.kit > 0, // his skis are off his feet
+      stoop = Math.sin(this.kit * Math.PI), // down to take them off, or put them on
       nod = lev ? clamp(lev.z / lev.y, -0.35, 0.35) * (1 - this.still) : 0,
       uz = up.z - nod,
-      fore = uz * (0.34 + this.still * 0.4) + nod /* nod: a bump tips his skis, and he does not tip with them */,
+      fore =
+        (off ? clamp(up.z / Math.max(0.3, up.y), -1.2, 1.2) * (up.z > 0 ? 0.8 : 0.95) : uz * (0.34 + this.still * 0.4)) +
+        nod /* nod: a bump tips his skis, and he does not tip with them */,
       tilt = (a, x) => {
         const q = Math.tan(a) + x;
         return new V3(q, 1, fore).normalize();
@@ -1100,7 +1119,7 @@ export class Skier {
         const x = (o.leg - i + 2) % 2;
         return x < 1 ? { out: ss(0, 1, x), lift: 0, on: x } : { out: 1 - ss(0, 1, x - 1), lift: Math.sin((x - 1) * Math.PI), on: 0 };
       }; // one ski: pushed out while he stands on it, then picked up and brought back in
-    const cr = this.crouch + dig * 0.26 - oa * (1 - row) * 0.06,
+    const cr = this.crouch + dig * 0.26 - oa * (1 - row) * 0.06 + stoop * 0.6,
       hipH = 1.045 - cr * 0.2 - cr * cr * 0.055,
       hip = body.clone().multiplyScalar(hipH);
     hip.z += 0.01 + cr * 0.27 - cr * cr * 0.05 + sway * 0.05;
@@ -1126,28 +1145,33 @@ export class Skier {
       side = clamp(up.x * 1.2, -0.6, 0.6),
       roll = clamp(into * (0.8 - 0.3 * Math.min(1, Math.abs(this.slip) / (this.speed + 1))) * (1 - st * 0.6), -0.68, 0.68),
       sink = Math.abs(Math.sin(roll)) * 0.022; // uphill ski leads; the skis tip onto their edges along with his legs
-    this.skis.forEach((s, i) => {
-      const F = foot(i);
-      const lead = -s.sd * Math.sign(side) * Math.min(0.12, Math.abs(side) * 0.2);
+    // on foot his boots carry him, and his skis go on his back once that is in its place
+    if (this.boots[0].parent !== (off ? this.fig : this.skis[0]))
+      this.boots.forEach((b, i) => {
+        (off ? this.fig : this.skis[i]).add(b);
+        b.position.set(0, 0, 0);
+        b.rotation.set(0, 0, 0);
+      });
+    const under = off ? this.boots : this.skis;
+    under.forEach((s, i) => {
+      const F = foot(i),
+        sd = i ? 1 : -1;
+      const lead = -sd * Math.sign(side) * Math.min(0.12, Math.abs(side) * 0.2);
       s.position.set(
-        s.sd * (0.17 + cr * 0.02 - st * 0.05 + vee * F.out * 0.24) +
-          (this.climb === 'side' ? s.sd * (0.09 + 0.09 * cs * Math.sign(up.x || 1)) : 0),
-        0.015 +
-          sink +
-          st * 0.075 +
-          vee * F.lift * 0.09 +
-          Math.max(0, sk * s.sd) * 0.05 +
-          Math.max(0, cs * s.sd * Math.sign(up.x || 1)) * 0.1,
-        -0.05 + lead + sk * s.sd * 0.22 + vee * (F.out * 0.3 - 0.13),
+        sd * (0.17 + cr * 0.02 - st * 0.05 + vee * F.out * 0.24) +
+          (this.climb === 'side' ? sd * (0.09 + 0.09 * cs * Math.sign(up.x || 1)) : 0),
+        0.015 + sink + st * 0.075 + vee * F.lift * 0.09 + Math.max(0, sk * sd) * 0.05 + Math.max(0, cs * sd * Math.sign(up.x || 1)) * 0.1,
+        -0.05 + lead + sk * sd * 0.22 + vee * (F.out * 0.3 - 0.13),
       );
-      s.rotation.set(0, -s.sd * 0.27 * vee, -roll + s.sd * 0.2 * vee * F.on);
+      s.rotation.set(0, -sd * 0.27 * vee, -roll + sd * 0.2 * vee * F.on);
     });
+    if (off) under.forEach((b, i) => feet(this, i, b));
     // where the boots end and the thighs begin. If a leg would not reach, he comes down along his legs until it does, with the lower knee still a little bent
     const pel = into * 0.55 * (1 - st),
-      feet = this.skis.map(k => new V3(0, 0.28, 0.045).applyEuler(k.rotation).add(k.position)),
+      ankles = under.map(k => new V3(0, 0.28, 0.045).applyEuler(k.rotation).add(k.position)),
       tops = [-1, 1].map(s => new V3(s * 0.1 * (1 - st) * Math.cos(pel), -0.03 - s * 0.1 * (1 - st) * Math.sin(pel), -s * hs * 0.11 * st));
     let down = 0;
-    feet.forEach((q, i) => {
+    ankles.forEach((q, i) => {
       const w = hip.clone().add(tops[i]).sub(q),
         R = 0.748,
         b = w.dot(body),
@@ -1158,7 +1182,7 @@ export class Skier {
     this.hip.position.copy(hip);
     this.legs.forEach((l, i) => {
       const s = i ? 1 : -1,
-        foot = feet[i];
+        foot = ankles[i];
       const top = hip.clone().add(tops[i]);
       this.limb(top, foot, 0.43, 0.34, new V3(s * 0.15, 0.1, -1).lerp(new V3(-hs * 0.25, 1, -s * hs * 0.25), st), l[0], l[1]);
       l.knee = l[1].position.clone().lerp(l[0].position, 0.5);
@@ -1168,13 +1192,15 @@ export class Skier {
         (0.17 +
           cr * 0.74 -
           clamp(uz * 0.75, -0.15, 0.42) * (1 - this.still * 0.8) +
+          stoop * 0.75 +
+          (off ? 0.05 + Math.max(0, up.z) * 0.4 : 0) +
           Math.max(0, -flex) * 0.45 +
           fold +
           dig * 0.46 +
           oa * (0.05 + 0.1 * (1 - row))) *
           (1 - st) +
         (0.3 + Math.sin(this.phase * 0.9) * 0.02) * st,
-      tw = clamp(side * 1.0 + this.lean * -0.3, -0.7, 0.7) * (1 - st) + hs * 1.15 * st * (1 - L * 0.6); // shoulders turn down the hill
+      tw = (off ? -0.1 * swing(this) : clamp(side * 1.0 + this.lean * -0.3, -0.7, 0.7)) * (1 - st) + hs * 1.15 * st * (1 - L * 0.6); // shoulders turn down the hill
     this.torso.position.copy(hip).addScaledVector(chest, 0.06);
     this.torso.quaternion
       .setFromUnitVectors(UP, chest)
@@ -1186,7 +1212,9 @@ export class Skier {
     this.head.rotation.set((bend - fold) * 0.72 + fold * 0.3 - 0.12, tw * 0.55, 0);
     this.gazeAt(1 - L, fold);
     this.torso.updateMatrix();
-    const TM = this.torso.matrix;
+    const TM = this.torso.matrix,
+      reach = off ? swing(this) : 0;
+    if (off) this.skis.forEach((k, i) => carry(this, i, k, this.boots[i]));
     this.arms.forEach((a, i) => {
       const s = i ? 1 : -1,
         sh = new V3(s * 0.215, 0.45, 0).applyMatrix4(TM),
@@ -1194,7 +1222,7 @@ export class Skier {
       const hand = new V3(
         s * (0.31 - cr * 0.04 + this.still * 0.03),
         0.13 + cr * 0.1 - this.still * 0.07 + Math.abs(this.lean) * 0.05 + lift + fold * 0.22,
-        -0.31 - cr * 0.07 + sw,
+        -0.31 - cr * 0.07 + sw - s * reach * 0.17,
       )
         .add(new V3(s * 0.3, 0.2 + s * sway * 0.25, 0.12).multiplyScalar(Math.min(1, this.wobble * 1.3 + Math.abs(fold) * 0.7)))
         .applyMatrix4(TM);
@@ -1253,7 +1281,7 @@ export class Skier {
     this.fig.rotation.set(0, 0, 0);
     this.fig.position.set(0, 0, 0);
     this.head.visible = this.torso.visible = this.hip.visible = !first;
-    this.legs.forEach(l => l.forEach(m => (m.visible = !first || st > 0.4)));
+    this.legs.forEach(l => l.forEach(m => (m.visible = !first || st > 0.4 || off)));
     this.arms.forEach(a => (a[0].visible = !first));
     this.spun();
     this.g.updateMatrixWorld(true);

@@ -11,7 +11,7 @@ import { MOUNTAIN } from './day.js';
 import { clamp, ss } from './math.js';
 import { iceAt, height, along, progress, T } from './core.js';
 import { radio, snd } from './voice.js';
-import { pace, game, hop, flying } from './run.js';
+import { pace, game, hop, skis, flying } from './run.js';
 import { camera, setCam, nextCam, nthCam, snap, shotList, HEAD, GOGGLES } from './cameras.js';
 import { scoutCam, shotCam, shot, SHOT, scout, shotSkip } from './shots.js';
 import { opening, flyCam, flySkip, flight } from './fly.js';
@@ -127,7 +127,7 @@ function frame(dt) {
     high: howl(G.state === 'play' || G.state === 'intro' ? s.p.y : G.state === 'fly' ? cam.position.y : null),
     exert: s.exert,
     cloud: G.bank * (1 - (G.top || 0)),
-    held: s.held || G.state !== 'play',
+    held: s.held || s.foot || G.state !== 'play',
     reveal: G.reveal || 0.3,
     inside: G.cam === HEAD || G.cam === GOGGLES,
     stop: !!inp.stop,
@@ -219,6 +219,7 @@ Object.assign(act, {
   nthCam,
   canHurry,
   hop,
+  skis,
   flying,
   hurry,
   scout,

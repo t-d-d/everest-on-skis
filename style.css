@@ -84,10 +84,12 @@ body[data-guide=own] .key { display: none; }
 #btns svg, #bpause svg { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .touch :is(#bmap, #bradio) { width: 48px; justify-content: center; } .touch :is(#bmap, #bradio) span { display: none; }
 #btns #bscout { position: absolute; left: 0; bottom: 54px; } body:not([data-still]) #bscout { display: none; } /* it only works when he stands */
+#btns #bskis { position: absolute; left: 0; bottom: 108px; } #btns #bskis[hidden], [data-state=scout] #bskis, [data-foot] :is(#bstop, #bhop) { display: none !important; } /* on foot, letting go stops him */
+#keys .walk, [data-foot] #keys > p:not(.walk) { display: none; } [data-foot] #keys > .walk { display: block; }
 .touch[data-state=play] #bstop { display: block; position: fixed; right: max(14px, var(--r)); bottom: max(14px, var(--b)); width: 84px; height: 84px; border-radius: 50%; }
 /* what the radio says, then notes about the place, one under the other */
 #say { position: fixed; z-index: 2; left: max(16px, var(--l)); right: max(16px, var(--r)); top: calc(100px + max(10px, var(--t))); pointer-events: none; } #cap, #note { position: static; transform: none; } #cap { margin: 0 auto 10px; } #cap:not(.on) { position: absolute; left: 50%; transform: translateX(-50%); } .touch #cap { font-size: 16px; }
-.touch #keys { left: 16px; right: 16px; bottom: calc(110px + max(12px, var(--b))); max-width: none; text-align: center; font-size: 14px; } .touch:has(#note.on) #keys { visibility: hidden; }
+.touch #keys { left: 16px; right: 16px; bottom: calc(166px + max(12px, var(--b))); max-width: none; text-align: center; font-size: 14px; } .touch:has(#note.on) #keys { visibility: hidden; }
 @media (min-width: 560px) { #cap { position: fixed !important; top: max(12px, var(--t)); left: calc(230px + max(16px, var(--l))) !important; right: calc(62px + max(10px, var(--r))); margin: 0 auto; transform: none !important; max-width: min(620px, calc(100vw - 292px - max(16px, var(--l)) - max(10px, var(--r)))); } }
 @media (min-width: 1000px) { #cap { left: 290px !important; right: 290px; max-width: min(620px, calc(100vw - 580px)); } }
 @media (max-width: 340px) { #nums b { font-size: 38px; } #nums { gap: 14px; } :is([data-state=play], [data-state=scout]) #btns { gap: 4px; left: 8px; } #btns button { padding: 0 10px; gap: 6px; } .touch[data-state=play] #bstop { width: 74px; height: 74px; right: 8px; } }
@@ -100,13 +102,13 @@ body[data-guide=own] .key { display: none; }
 #bcam i { position: absolute; bottom: 5px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: currentColor; opacity: .38; } #bcam i:nth-of-type(1) { transform: translateX(-13.5px); } #bcam i:nth-of-type(2) { transform: translateX(-4.5px); } #bcam i:nth-of-type(3) { transform: translateX(4.5px); } #bcam i:nth-of-type(4) { transform: translateX(13.5px); }
 #bcam[data-v="0"] i:nth-of-type(1), #bcam[data-v="3"] i:nth-of-type(2), #bcam[data-v="1"] i:nth-of-type(3), #bcam[data-v="2"] i:nth-of-type(4) { opacity: 1; }
 /* on a phone the buttons are in the middle: his thumbs steer and stop at the two sides */
-.touch:is([data-state=play], [data-state=scout]) #btns { left: 50%; transform: translateX(-50%); } .touch #btns #bscout { left: 50%; transform: translateX(-50%); }
+.touch:is([data-state=play], [data-state=scout]) #btns { left: 50%; transform: translateX(-50%); } .touch #btns :is(#bscout, #bskis) { left: 50%; transform: translateX(-50%); }
 @media (max-width: 380px) { .touch[data-state=play] #bstop { width: 74px; height: 74px; right: 8px; } }
-@media (max-width: 340px) { .touch #btns button { height: 44px; } .touch :is(#bmap, #bradio) { width: 44px; } .touch #btns #bcam { width: 50px; } .touch:is([data-state=play], [data-state=scout]) #btns { gap: 3px; } }
+@media (max-width: 340px) { .touch #btns button { height: 44px; } .touch :is(#bmap, #bradio) { width: 44px; } .touch #btns #bcam { width: 50px; } .touch:is([data-state=play], [data-state=scout]) #btns { gap: 3px; } .touch #keys { font-size: 13px; bottom: calc(162px + max(12px, var(--b))); } }
 /* sideways there is room just inside each thumb, which leaves the snow in front of him clear */
 @media (orientation: landscape) and (min-width: 560px) {
   .touch:is([data-state=play], [data-state=scout]) #btns { left: clamp(100px, 16vw, 170px); right: max(clamp(112px, 14.5vw, 150px), 98px + var(--r)); transform: none; pointer-events: none; } .touch #btns button { pointer-events: auto; } .touch #bmap { margin-left: auto; }
-  .touch #btns #bscout { left: 62px; bottom: 0; transform: none; } .touch #keys { left: max(16px, var(--l)); right: auto; top: calc(102px + max(10px, var(--t))); bottom: auto; width: min(330px, 46vw); text-align: left; } /* in the corner, like the notes */
+  .touch #btns :is(#bscout, #bskis) { left: 62px; bottom: 0; transform: none; } .touch #btns #bskis { left: auto; right: 0; bottom: 54px; } .touch #keys { left: max(16px, var(--l)); right: auto; top: calc(102px + max(10px, var(--t))); bottom: auto; width: min(330px, 46vw); text-align: left; } /* in the corner, like the notes */
 }
 #which u { text-decoration: none; }
 @media (max-width: 420px), (max-height: 500px) { #which span { padding: 6px 8px; } #which i { font-size: 12px; } }

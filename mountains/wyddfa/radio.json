@@ -39,18 +39,23 @@
 4.199,
 "That's Llanberis. All the way down on skis. Time for a mug of tea."
 ],
-"cribgoch.east": [
+"cribgoch.crest": [
 36.849,
-8.864,
-"You're on the east top of Crib Goch. The crest is behind you, and that one you'd have to walk. The way down is the ridge in front. Short turns, and stay on the snow between the rocks."
+8.005,
+"You're on Crib Goch, with your skis on your back. This part you walk. Keep to the very top of the crest, all the way to the far end. It's a long way down on both sides."
+],
+"cribgoch.east": [
+45.154,
+7.283,
+"This is the east top. Skis on here. The way down is the ridge in front. Short turns, and stay on the snow between the rocks."
 ],
 "cribgoch.moch": [
-46.014,
+52.738,
 5.337,
 "You're down on the pass. The hard part is over. Follow the Pyg track along the side of the hill, all the way round."
 ],
 "cribgoch.foot": [
-51.651,
+58.374,
 4.233,
 "That's Pen-y-Pass. Down Crib Goch on skis. I would not have done that."
 ]

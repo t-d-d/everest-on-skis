@@ -19,7 +19,7 @@ export default {
   float: 0.85,
   surveyed: [
     [0, 0],
-    [500, 500],
+    [1000, 1000],
   ],
   wind: [0.8, -0.6], // from the south-west, off the sea
   thaw: { warm: 3500, cold: 900 },
