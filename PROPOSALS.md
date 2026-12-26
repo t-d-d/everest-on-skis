@@ -5,15 +5,17 @@ Ideas from the testers. At most one is built an hour, on the test version (`next
 ## Waiting
 
 1. **Clearer snow warnings.** Each kind of snow (soft, ice, crust) gets its own colour and picture, in place of the grey caption boxes. Added 26 December, 01:25.
-2. **Ramps.** He can ski up ramps and rocks shaped like ramps, take off from them, and land without falling at the bottom. Added 26 December, 01:35, after the vote opened, so it waits for the next one.
+2. **Ramps.** He can ski up ramps and rocks shaped like ramps, take off from them, and land without falling at the bottom. Added 26 December, 01:35, after the vote opened, so it waits for the next one. On Mars too.
 3. **Super rare surprises.** About once in 500 jumps, one of these: a huge fart that blasts him upwards, an umbrella he floats down on, or a giant eagle that carries him a way and drops him back on the snow. Or, while he skis, a snowboarder who cuts across his line. Added 26 December, 02:58, the snowboarder at 03:10.
 4. **New moves: speed boost and skiing backwards.** Land facing backwards and he skis on backwards. And a boost: two fingers swiped down: he pushes hard with both poles and shoots forward, with the arms and poles to match. A key for it on a computer. Two fingers also move the view now, so how the two get along is to be settled first. Added 26 December, the boost at 03:40, backwards at 03:50.
+5. **A harder Mars.** Clusters of rocks and other things to steer round, as the run is too easy. Added 26 December, 03:56.
 
 ## Votes
 
 - Opened 26 December, 01:25. Closes 01:40. 1 is tricks and a bunny hop, 2 is Olympus Mons, 3 is clearer snow warnings (joined at 01:25). Result: 1 won, with two votes to one for 2 and none for 3. The details were agreed with the testers before it was built.
 - Opened 26 December, 02:07. Closes 02:43, when the next build is allowed. 1 is Olympus Mons, 2 is clearer snow warnings, 3 is ramps. Result: 1 won with two votes, the others had none. The details are being agreed with the testers before it is built.
-- Opened 26 December, 03:48. Closes 04:03. 1 is clearer snow warnings, 2 is ramps, 3 is super rare surprises, 4 is the speed boost, joined at 03:50 by skiing backwards.
+- Opened 26 December, 03:48. Closes 04:03. 1 is clearer snow warnings, 2 is ramps, 3 is super rare surprises, 4 is the speed boost, joined at 03:50 by skiing backwards. Replaced before anyone voted, because the list had changed.
+- Opened 26 December, 03:56. Closes 04:12. 1 is clearer snow warnings, 2 is ramps, 3 is super rare surprises, 4 is new moves (speed boost and skiing backwards), 5 is a harder Mars.
 
 ## Builds
 
