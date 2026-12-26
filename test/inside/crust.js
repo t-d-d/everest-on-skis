@@ -8,6 +8,7 @@ export default async function (g) {
       nm = T.nm,
       nc = T.nc,
       I = await import('/game/core.js'),
+      { built } = await import('/game/lifts.js'),
       keep = new Uint8Array(4194304),
       kc = new Uint8Array(262144);
     for (let k = 0; k < 4194304; k++) keep[k] = nm[k * 4 + 3];
@@ -30,9 +31,17 @@ export default async function (g) {
         s.place(X, Z, 0);
         const y = down(),
           f = [Math.sin(y), -Math.cos(y)];
-        for (let q = 0; q <= 90 && ok; q += 15) {
+        for (let q = 0; q <= 90 && ok; q += 5) {
           s.place(X + f[0] * q, Z + f[1] * q, 0);
-          if (s.slope < a || s.slope > b || s.stony > 0.02 || I.rockAt(X + f[0] * q, Z + f[1] * q) > 0.15 || I.ridgeRock(X, Z) >= 0) ok = 0;
+          if (
+            s.slope < a ||
+            s.slope > b ||
+            s.stony > 0.02 ||
+            I.rockAt(X + f[0] * q, Z + f[1] * q) > 0.15 ||
+            I.ridgeRock(X, Z) >= 0 ||
+            built.near(s.p, 4).length
+          )
+            ok = 0;
         }
         if (ok && !r.some(p => Math.hypot(p[0] - X, p[1] - Z) < 60)) r.push([X, Z]);
       }

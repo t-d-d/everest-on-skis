@@ -11,6 +11,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from mountain import HALF, RES, Mountain, lossless, read_heights, ss
 
 MORE = 1  # how much bigger
+ROUGH = 1  # metres
 
 
 def laser(m):
@@ -67,6 +68,11 @@ def smooth_way(points, step=1.):
     return np.c_[[gaussian_filter1d(np.interp(q, d, p[:, k]), 9 / step, mode='nearest') for k in (0, 1)]].T
 
 
+def rough(s, on):
+    """the sharpest bend in the snow from one metre to the next, where on"""
+    return max(np.abs(np.diff(s, 2, axis=0))[on[1:-1]].max(), np.abs(np.diff(s, 2, axis=1))[on[:, 1:-1]].max())
+
+
 def groom(m, s, rock):
     """The pistes that are rolled here in winter: along the ridge, through the gate and across Planpraz. Level from side to side, and always a little downhill, so that he can keep his speed. No more snow is moved than that needs"""
     b = m.build['run']
@@ -89,8 +95,10 @@ def groom(m, s, rock):
         at[z.astype(int), x.astype(int)] = np.arange(len(p))
         at = at[j, i]
         ends = ss(0, 30, at) * ss(len(p) - 1, len(p) - 31, at)
-        w = ss(24, 7, d) * ends
+        w = ss(24, 7, d) * G(ends, 4)  # the nearest point jumps along the line from one place to the next, and unsmoothed that made steps in the snow
         s = s * (1 - w) + G(n[at], 3) * w
+        bend = rough(s, (d < 12) & (G(rock, 2) < .1))
+        print(f'  its roughest place turns up or down by {bend:.2f} m within 2 m' + ('. LOOK: that is a step' if bend > ROUGH else ''))
         rock = rock * (1 - w)
     return s, rock
 

@@ -43,7 +43,7 @@ export default async () => {
   const at = (name, word, x, z, dx, dz) => {
     go(1400, false, 1, 0);
     const s = g.skier;
-    face(x - dx * 14, z - dz * 14, Math.atan2(dx, -dz));
+    face(x - dx * 6, z - dz * 6, Math.atan2(dx, -dz));
     s.v.set(dx * 13, 0, dz * 13);
     s.held = false;
     s.why = '';
@@ -59,9 +59,23 @@ export default async () => {
     if (!why.includes(word)) bad.push(`straight at a ${name}: ${why || 'nothing happened'}${through ? ', and he went through it' : ''}`);
   };
   const L = lifts.find(l => l.kind === 'chair6' && l.at.some(p => off(p[0], p[1]) < 400)),
-    p = L.at.slice(1, -1).sort((a, b) => off(a[0], a[1]) - off(b[0], b[1]))[0];
-  at('pylon', 'pylon', p[0], p[1], 0, 1);
-  // the nearest wall to the line, from the outside
+    end = T.line.pts.at(-1),
+    clear = q => Math.hypot(q[0] - end[0], q[1] - end[1]) > 200, // not by the finish, where he stops by himself
+    feet = L.at.slice(1, -1).map(([x, z, , lean], i) => {
+      const a = L.at[i],
+        b = L.at[i + 2],
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      return [x + ((b[0] - a[0]) / l) * lean, z + ((b[1] - a[1]) / l) * lean]; // it leans, so its foot is not under the cables
+    }),
+    p = feet.filter(clear).sort((a, b) => off(...a) - off(...b))[0];
+  // from above and from close by, as deep snow would stop him
+  const drop = (x, z, dx, dz) =>
+      Math.min(...[6, 4, 2].map((r, i) => height(x - dx * r, z - dz * r, 1) - height(x - dx * [4, 2, 1][i], z - dz * [4, 2, 1][i], 1))),
+    from = Array.from({ length: 16 }, (_, i) => [Math.sin((i * Math.PI) / 8), Math.cos((i * Math.PI) / 8)]).sort(
+      (a, b) => drop(p[0], p[1], ...b) - drop(p[0], p[1], ...a),
+    )[0];
+  at('pylon', 'pylon', p[0], p[1], ...from);
+  // the nearest wall to the line that is below the snow in front of it
   let best = [1e9];
   for (const h of houses.filter(h => h.look !== 'cover')) {
     const m = h.walls.reduce((s, q) => [s[0] + q[0] / h.walls.length, s[1] + q[1] / h.walls.length], [0, 0]);
@@ -71,7 +85,7 @@ export default async () => {
         l = Math.hypot(b[0] - a[0], b[1] - a[1]);
       let n = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l];
       if (n[0] * (m[0] - c[0]) + n[1] * (m[1] - c[1]) < 0) n = n.map(v => -v);
-      if (l > 4 && off(...c) < best[0]) best = [off(...c), ...c, ...n];
+      if (l > 4 && clear(c) && off(...c) < best[0] && drop(...c, ...n) > 0.1) best = [off(...c), ...c, ...n];
     });
   }
   at('wall', 'building', ...best.slice(1));
