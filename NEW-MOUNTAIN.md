@@ -150,6 +150,15 @@ Where the data comes from:
 | Paths, camps, names | OpenStreetMap: `tools/osm.py`. Credit it if used | Yes |
 | What the snow is really like | Film and photographs of a descent. Check the licence before putting anything made from them in the game | |
 
+### Somewhere that is not on Earth
+
+Olympus Mons, on Mars, is the example. `mountains/olympus/` and `tools/olympus/` have all of it:
+
+- `build.json`: `proj` in place of `epsg`, for a map grid of your own. `store`: how heights are kept, as steps a metre and the height they are counted from, for ground below zero. The same goes in `mountain.js`
+- `tools/<name>/tweaks.py`: a function called `make` takes the place of all the satellite steps, and gives the heights and the rock. `far_map` does the same for the far map's rock
+- `mountain.js`: `world` has the gravity, how thick the air is, the colours of the sky and of what lies there in place of snow, and whether he wears a spacesuit. `phrases` has what the radio says there in other words
+- The descent's file: leave out `ice` and `crust` under `snow` and there is none. `when` is what the start screen says in place of a year
+
 ### What satellite data alone does not give
 
 K2 shows how far it goes: the shape of the mountain, its faces, gullies, glaciers, rock and light are right, and the line can be skied. NASA's 8 m heights matter as much as the pictures. The 30 m ones stood 100 to 250 m too high down much of K2's upper south face, and had no flat crest on the Shoulder. NASA's have gaps, mostly on the steepest rock, and there the ground is still smooth: the build prints how much they cover. What is missing after that is anything smaller than about 10 metres. A serac is a bulge and not a cliff, and a ridge has no overhang. Everest has shapes measured from film for that.

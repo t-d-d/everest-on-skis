@@ -7,6 +7,7 @@ const f = v => (Number.isInteger(v) ? v + '.' : String(+v.toFixed(6))),
   vec = a => `vec${a.length}(${a.map(f)})`,
   rise = (h, y) => `smoothstep(${h.map(f)},${y})`; // 0 at the first height, 1 at the second
 const { tint, valley, glacier, trees, top } = MOUNTAIN,
+  { sky: SKY, dust: DUST } = MOUNTAIN.world,
   [WX, WZ] = MOUNTAIN.wind,
   [BX, BZ] = glacier.flow.broken,
   NEAR_UV = p => `(${p}+${f(HALF)})/${f(NEAR.size)}`,
@@ -42,6 +43,7 @@ float sat(float x){return clamp(x,0.,1.);}
 vec3 sunColor(){ return uSunC; }
 vec3 skyColor(vec3 d,float alt){
   float day=smoothstep(-.12,.25,uSun.y), up=max(d.y,0.);
+  ${SKY ? `float mu0=sat(dot(d,uSun)); vec3 c0=mix(${vec(SKY.up)}*mix(.1,1.,day),${vec(SKY.edge)}*mix(.13,1.,day),exp(-up*2.4)); c0=mix(c0,${vec(SKY.low)}*mix(.3,1.,day),(1.-smoothstep(.02,.42,uSun.y))*.75*pow(mu0,7.)); return c0+sunColor()*(.07*pow(mu0,10.)+.14*pow(mu0,120.));` : ''}
   float thin=sat((alt-3000.)/7000.);
   vec3 zen=mix(vec3(.075,.19,.54),vec3(.007,.030,.135),thin)*mix(.12,1.,day);
   vec3 hor=mix(vec3(.50,.67,.92),vec3(.27,.50,.86),thin)*mix(.16,1.,day);
@@ -59,7 +61,7 @@ vec3 air(vec3 c,vec3 ins,vec3 ro,vec3 p){
   float L=length(p-ro);
   float H=7200., a=(p.y-ro.y)/H; float f=abs(a)<1e-3?1.:(1.-exp(-a))/a;
   float tau=L*exp(-ro.y/H)*f;
-  vec3 ext=exp(-tau*vec3(1.1,1.75,3.0)*1.25e-5);
+  vec3 ext=exp(-tau*${SKY ? `(1.+L/22000.)*${f(SKY.haze)}*vec3(1.6,1.8,2.1)` : 'vec3(1.1,1.75,3.0)'}*1.25e-5);
   return c*ext+ins*(1.-ext)*.92; }
 vec3 aerial(vec3 c,vec3 ro,vec3 p){ return air(c,hazeC(normalize(p-ro),ro.y),ro,p); }
 `;
@@ -130,6 +132,7 @@ void main(){
   mediump float wall=max(smoothstep(.28,.62,steep)*max(ice,firn*.7)*(1.-hiI),smoothstep(.45,.95,isl)*.8);
   if(wall>.01){ mediump vec4 l1=texture2D(tD,vec2((vW.x+vW.z)/60.,vW.y/7.+d2.r*.3)); mediump vec3 old=mix(vec3(.74,.79,.82),vec3(.60,.56,.50),smoothstep(.42,.66,l1.r)*.8); snow=mix(snow,old,wall*(.35+.5*smoothstep(.35,.6,d2.g))); } // bare ice as filmed: layered, dusty, only faintly blue
   snow=mix(snow,vec3(.07,.19,.27),smoothstep(.12,.9,vC));
+  ${DUST ? `snow*=${vec(DUST.map(v => v * 1.08))}*(1.-.16*smoothstep(.42,.62,d1.r*.5+d2.g*.5))*(1.+.12*(m.b-.5));` : ''}
   mediump vec3 rc=vec3(0.), Nr=N; if(rock>0.){
   float y=vW.y+(d1.g-.5)*70.; ${ROCK}
   mediump vec4 r2=mix(texture2D(tD,ruv/vec2(38.,24.)),texture2D(tD,vec2(ruv.x*.83+ruv.y*.55,ruv.y*.83-ruv.x*.55)/vec2(71.,97.)+r1.xy*.12),.55), r3=texture2D(tD,vec2(ruv.x*.77-ruv.y*.64,ruv.y*.77+ruv.x*.64)/6.5+r1.xy*.2); // two turned scales, so the pattern never repeats in rows
@@ -152,7 +155,7 @@ void main(){
   // snow glitter and grazing sheen
   vec3 hv=normalize(V+uSun); float sp=pow(sat(dot(Ns,hv)),60.)*mix(.42,.05,smoothstep(0.,.6,sf))*(1.-sl); if(sl>0.){ float h1=pow(sat(dot(Ns,hv)),70.), h2=h1*h1; sp+=sl*(h2*h2*h2*mix(5.,9.,old)+h1*mix(.9,.7,old)); mediump float fr=1.-sat(dot(Ns,V)); fr*=fr; fr*=fr; col=mix(col,mix(hz,zen,sat(reflect(-V,Ns).y*2.2))*mix(.75,1.,sh),sl*(1.-rock)*(.04+.5*fr)); } if(skin>0.){ float h1=pow(sat(dot(Ns,hv)),28.); sp+=skin*h1*1.3; mediump float fr=1.-sat(dot(Ns,V)); fr*=fr; fr*=fr; col=mix(col,mix(hz,zen,sat(reflect(-V,Ns).y*2.2))*mix(.8,1.,sh),skin*(1.-rock)*(.08+.42*fr)); } /* a dull shine, like eggshell. The wind polishes firm snow, soft snow is dull */ vec2 gc=floor(vW.xz*38.); float gl=(1.-sl)*(1.-.7*skin)*fract(sin(dot(gc,vec2(12.9898,78.233)))*43758.5453);
   sp+=step(.9965,gl)*pow(sat(dot(Ns,hv)),6.)*26.*(1.-smoothstep(6.,26.,dist));
-  col+=sunColor()*sp*sh*geo*(1.-rock)*.28*(1.-smoothstep(.1,.5,vC));
+  ${DUST ? 'sp*=0.;' : ''} col+=sunColor()*sp*sh*geo*(1.-rock)*.28*(1.-smoothstep(.1,.5,vC));
   // wisps of grains running over the snow. They stop where the ground falls away downwind: from there the snow is in the air (WISP_V).
   // The noise is one small tile, so nothing may show it twice. Gusts are two patterns that never line up, and move at different speeds. Inside a gust the ground
   // is cut into strips of uneven shape, and each strip reads the tile from a place of its own (SPOT); each fades out where the next one takes over
@@ -160,7 +163,7 @@ void main(){
     mediump float gs=smoothstep(.0,.17,m1.r*.55+m2.r*.45-.578+uDrift.y*.12)*(1.-smoothstep(60.,260.,dist))*e*lee*(1.-wall)*smoothstep(.5,.72,N.y)*(1.-.9*rock);
     if(gs>.004){ vec2 q=vec2(wp.x-run,wp.y+(m1.g-.5)*1.3+(m2.r-.5)*4.4); float k=q.y/7.3+q.x/83.+m2.g*2.6+m1.r*3., t=fract(k), u=1.-abs(2.*t-1.), w=1.-u; vec2 p=vec2(q.x/97.+q.y*.021,q.y/6.3);
       float s=((texture2D(tD,p+SPOT(floor(k))).g-.5)*u+(texture2D(tD,p*vec2(1.13,.91)+SPOT(floor(k+.5)+.5)).g-.5)*w)/sqrt(u*u+w*w)+(texture2D(tD,vec2((wp.x-run*1.31)/29.-q.y*.043,q.y/2.9+m1.r*2.)).g-.5)*.5;
-      mediump float dr=smoothstep(.05,.36,s)*gs*uDrift.w; col=mix(col,sunColor()*sh*.34+amb*1.05,dr*.36); } }
+      mediump float dr=smoothstep(.05,.36,s)*gs*uDrift.w; col=mix(col,(sunColor()*sh*.34+amb*1.05)${DUST ? '*' + vec(DUST.map(v => v * 1.5)) : ''},dr*.36); } }
   mediump float low=1.-${rise(tint.low, 'vW.y')}; col*=mix(vec3(1.+.75*low*(1.-sat(dif*sh*2.6))),mix(mix(vec3(.75,.79,.69),vec3(1.05,1.24,.98),low),mix(vec3(.865,.905,.885),vec3(.82,.855,.85),low),sat(dif*sh*mix(1.6,7.,low))),1.-rock); // matched to film: whiter, less glare, shade more grey than blue
   if(uLamp.w>0.){ vec3 l=vW-uLamp.xyz; float d2=dot(l,l); l*=inversesqrt(d2); float c=dot(l,uLampD); col+=alb*vec3(1.,.90,.74)*uLamp.w*(.35+.65*sat(-dot(Nf,l)*1.6))*(smoothstep(.80,.985,c)/(1.+d2*.0035)+.35*smoothstep(.1,.9,c)/(1.+d2*.05)); } // his headlamp, after dark
   gl_FragColor=vec4(aerial(col,cameraPosition,vW),1.);
@@ -207,7 +210,7 @@ export const WISP_V =
 attribute vec3 aT; attribute vec3 aA; attribute vec3 aB; uniform float uShade; varying vec2 vQ; varying float vA,vR; varying vec3 vL;
 void main(){ vec4 v=viewMatrix*vec4(position,1.); vec3 t=(viewMatrix*vec4(aT,0.)).xyz, s=normalize(cross(t,normalize(v.xyz))+1e-4); v.xyz+=s*aA.y*aA.z; float d=length(v.xyz);
   vQ=vec2(aA.x,aA.y); vR=aB.y; vA=aB.z*smoothstep(3.,9.,d)*(1.-smoothstep(70.,130.,d)); vec3 dir=normalize(position-cameraPosition); float mu=sat(dot(dir,uSun));
-  vL=sunColor()*(.27+.45*pow(mu,6.))*uShade+skyColor(vec3(0.,1.,0.),6000.)*.9+skyColor(normalize(vec3(-uSun.x,.1,-uSun.z)),6000.)*.3; vL=mix(vec3(dot(vL,vec3(.25,.6,.15)))*vec3(1.22,1.2,1.3),vL,.35+.65*uShade); gl_Position=projectionMatrix*v; }`;
+  vL=sunColor()*(.27+.45*pow(mu,6.))*uShade+skyColor(vec3(0.,1.,0.),6000.)*.9+skyColor(normalize(vec3(-uSun.x,.1,-uSun.z)),6000.)*.3; vL=mix(vec3(dot(vL,vec3(.25,.6,.15)))*vec3(1.22,1.2,1.3),vL,.35+.65*uShade); ${DUST ? `vL*=${vec(DUST.map(v => v * 1.3))};` : ''} gl_Position=projectionMatrix*v; }`;
 export const WISP_F = /* glsl */ `precision highp float; uniform sampler2D tD; uniform float uTime; varying vec2 vQ; varying float vA,vR; varying vec3 vL;
 void main(){ float y=vQ.y+(texture2D(tD,vec2(vQ.x*.013-uTime*.07+vR*31.,vR*7.+uTime*.019)).r-.5)*1.3; float n=texture2D(tD,vec2(vQ.x*.021-uTime*.23+vR*17.,vQ.y*.06+vR*7.+uTime*.031)).r*.6+texture2D(tD,vec2(vQ.x*.041-uTime*.49+vR*43.,vQ.y*.12+vR*3.-uTime*.047)).g*.4; // slides sideways through the noise as it runs, so its shape keeps changing
   gl_FragColor=vec4(vL,clamp((1.-smoothstep(.0,.9,abs(y)))*(1.-smoothstep(.75,1.,abs(vQ.y)))*smoothstep(.36,.72,n)*vA,0.,1.)); }`;

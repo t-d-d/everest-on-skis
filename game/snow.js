@@ -132,7 +132,7 @@ function softSnow({ n, res, x0, h, vn, rock, broken, flat, fine }, { wind: W, fr
         st = Math.sqrt(s2);
       if (st > R.steep[1]) continue;
       let cap = 0;
-      for (const q of S.stripped)
+      for (const q of S.stripped ?? [])
         if (y > q[0]) {
           cap = q[1];
           break;

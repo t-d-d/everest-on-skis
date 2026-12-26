@@ -6,6 +6,12 @@ export const defaults = ({ top, thaw }) => {
   return {
     // --- must be given: k (the name of its folder), name, descents, lat, lon, top { x, z, alt }, wind [x, z] (the way it blows, length 1), thaw { warm, cold } (how high the sun melts the surface on a fine afternoon, in the warmest and the coldest week)
     from: 0, // no snow map below this height
+    store: [7, 0], // how the height maps are kept: so many steps a metre, counted from this height. The same as in build.json
+
+    // What is different on another planet. dust: the colour of what lies there in place of snow, 0 to 1 in red, green, blue. sky: colours straight up, along the horizon, and round a low sun; haze: how much thicker the air looks than here; sun: its colour.
+    // hold: how well edges hold, as if things weighed this much. air: how much the air slows him, 1 on Earth. suit: he wears a spacesuit
+    world: { gravity: 9.81, hold: 9.81, air: 1, dust: null, sky: null, suit: false },
+    phrases: {}, // what the radio says here in other words than tools/phrases.json
     surveyed: [
       [0, 0],
       [below(2000), below(2000)],

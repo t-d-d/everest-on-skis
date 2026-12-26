@@ -13,10 +13,11 @@ export class Radio {
     this.reset();
   }
   async load() {
-    const ix = {};
+    const all = [];
     // what is said anywhere, and what is said at the places of this mountain (tools/say.py)
     await Promise.all(
-      ['assets/', `mountains/${MOUNTAIN.k}/`].map(async from => {
+      ['assets/', `mountains/${MOUNTAIN.k}/`].map(async (from, i) => {
+        all[i] = {};
         const [j, b] = await Promise.all([
           fetch(from + 'radio.json').then(r => r.json()),
           fetch(from + 'radio.mp3').then(r => r.arrayBuffer()),
@@ -28,10 +29,10 @@ export class Radio {
           this.failed = true;
           console.error('radio clips did not decode', e);
         }
-        for (const k in j) ix[k] = [...j[k], buf];
+        for (const k in j) all[i][k] = [...j[k], buf];
       }),
     );
-    this.ix = ix;
+    this.ix = Object.assign({}, ...all); // the mountain's own words count for more
   }
   reset() {
     this.stop();

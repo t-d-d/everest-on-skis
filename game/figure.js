@@ -1,13 +1,12 @@
 // The skier's body and kit. skier.js moves the parts; this file only makes them.
 import * as THREE from 'three';
+import { MOUNTAIN } from './day.js';
 const V3 = THREE.Vector3,
   M4 = THREE.Matrix4,
   H = Math.PI / 2;
-const NAVY = 0x08306b,
-  BLUE = 0x0b54ae,
-  BLK = 0x0e1217,
-  GREY = 0x3a424c,
-  STEEL = 0xb4bcc4,
+const { suit: SUIT, dust: DUST } = MOUNTAIN.world; // a spacesuit in place of ski clothes
+const [NAVY, BLUE, BLK, GREY] = SUIT ? [0xc3c9ce, 0xe9ecee, 0x474e57, 0x8a929a] : [0x08306b, 0x0b54ae, 0x0e1217, 0x3a424c];
+const STEEL = 0xb4bcc4,
   WHITE = 0xe6ebef,
   RED = 0xc5281a,
   ORANGE = 0xef9a14,
@@ -156,16 +155,27 @@ function skyBall() {
     canvas(256, 128, (x, w, h) => {
       const g = x.createLinearGradient(0, 0, 0, h);
       [
-        [0, '#0b2a66'],
-        [0.35, '#2f6cbd'],
-        [0.49, '#b9dcf5'],
-        [0.51, '#8ea6c4'],
-        [0.6, '#dfe8f2'],
-        [1, '#c4d2e4'],
+        ...(DUST
+          ? [
+              [0, '#6b4c35'],
+              [0.35, '#a87a52'],
+              [0.49, '#e0b98c'],
+              [0.51, '#6e4027'],
+              [0.6, '#a35f38'],
+              [1, '#8a4d2c'],
+            ]
+          : [
+              [0, '#0b2a66'],
+              [0.35, '#2f6cbd'],
+              [0.49, '#b9dcf5'],
+              [0.51, '#8ea6c4'],
+              [0.6, '#dfe8f2'],
+              [1, '#c4d2e4'],
+            ]),
       ].forEach(q => g.addColorStop(...q));
       x.fillStyle = g;
       x.fillRect(0, 0, w, h);
-      x.fillStyle = '#54647c';
+      x.fillStyle = DUST ? '#5a3422' : '#54647c';
       x.beginPath();
       x.moveTo(0, h * 0.52);
       for (let i = 0; i <= 32; i++)
@@ -418,6 +428,106 @@ export function figure(o, scene) {
     metal,
     o.torso,
   );
+  if (SUIT) lifePack(o, add, soft, hard);
+  else skiPack(o, add, soft, hard, metal);
+
+  // his head, and the camera on top of it
+  o.head = new THREE.Group();
+  o.torso.add(o.head);
+  o.head.position.y = 0.7;
+  if (SUIT) bubble(o, add, soft, hard, lens);
+  else helmet(o, add, soft, hard, lens);
+
+  // arms and legs. Height runs away from the body, so the last colours are the cuffs
+  // each limb also comes as two halves, for when the bone breaks
+  const halves = new Map(),
+    limb = q => {
+      const p = SUIT ? q.map(([y, r, c]) => [y, r * 1.17, c]) : q; // padded
+      const g = round(p, 18, 0.045),
+        k = p.findIndex(q => q[0] > 0),
+        [y0, r0] = p[k - 1],
+        [y1, r1] = p[k],
+        r = r0 + ((r1 - r0) * (0 - y0)) / (y1 - y0),
+        c = p[k][2];
+      halves.set(g, [
+        round([...p.slice(0, k), [0, r, c], [0.022, r * 0.72, c], [0.032, 0, c]], 18, 0.045),
+        round([[-0.032, 0, c], [-0.022, r * 0.72, c], [0, r, c], ...p.slice(k)], 18, 0.045),
+      ]);
+      return g;
+    };
+  const thigh = limb([
+      ...dome(-0.2, 0.098, NAVY, 0),
+      [-0.12, 0.106, NAVY],
+      [0, 0.096, NAVY],
+      [0.1, 0.086, NAVY],
+      [0.1, 0.088, BLK],
+      [0.17, 0.089, BLK],
+      ...dome(0.19, 0.084, BLK, 1),
+    ]),
+    shin = limb(
+      [
+        ...dome(-0.19, 0.084, BLK, 0),
+        [-0.12, 0.086, BLK],
+        [-0.12, 0.084, NAVY],
+        [-0.03, 0.086, NAVY],
+        [0.06, 0.08, NAVY],
+        [0.06, 0.084, BLK],
+        [0.16, 0.088, BLK],
+        [0.24, 0.092, BLK],
+        [0.265, 0.088, BLK],
+        [0.262, 0.06, BLK],
+      ].map(q => [q[0] * 0.81, q[1], q[2]]),
+    ); // from the knee to the top of the boot
+  const upper = limb([
+      ...dome(-0.115, 0.076, NAVY, 0),
+      [-0.05, 0.079, NAVY],
+      [-0.05, 0.077, BLUE],
+      ...quilt(-0.05, 0.1, 0.076, 0.064, 3, BLUE, 0.01),
+      ...dome(0.12, 0.062, BLUE, 1),
+    ]),
+    fore = limb([
+      ...dome(-0.115, 0.062, BLUE, 0),
+      ...quilt(-0.1, 0.055, 0.064, 0.054, 3, BLUE, 0.009),
+      [0.055, 0.058, BLK],
+      [0.075, 0.064, BLK],
+      [0.13, 0.058, BLK],
+    ]);
+  const hand = join([
+    [ball(0.048, 14, 10), BLK, [0, 0, 0], [0.95, 1.1, 1.15]],
+    ...[-1.5, -0.5, 0.5, 1.5].map(k => [cap(0.0135, 0.042), GREY, [k * 0.021, -0.012, -0.046], [1, 1, 1], [0.5, 0, 0]]),
+    [cap(0.014, 0.034), GREY, [0.03, 0.018, -0.026], [1, 1, 1], [0.9, 0, -0.7]],
+  ]);
+  o.legs = [-1, 1].map(() => [add(thigh, soft), add(shin, soft)]);
+  o.arms = [-1, 1].map(() => [add(upper, soft), add(fore, soft), add(hand, soft)]);
+  const half = l =>
+    l.slice(0, 2).map(m =>
+      halves.get(m.geometry).map(g => {
+        const q = add(g, soft);
+        q.visible = false;
+        return q;
+      }),
+    );
+  o.bits = { legs: o.legs.map(half), arms: o.arms.map(half) };
+  const pole = join([
+    [rod(0.0055, 0.62, 0.0075), ORANGE, [0, -0.24, 0]],
+    [rod(0.0045, 0.52, 0.0055), 0xd9dee2, [0, -0.79, 0]],
+    [rod(0.0085, 0.03), BLK, [0, -0.54, 0]],
+    [rod(0.015, 0.14, 0.017), BLK, [0, 0.02, 0]],
+    [rod(0.022, 0.014, 0.019), BLK, [0, 0.095, 0]],
+    [ring(0.035, 0.003), GREY, [0.012, 0.05, 0.02], [0.6, 1, 1], [0, 0.8, 0]],
+    [rod(0.042, 0.008, 0.034), BLK, [0, -1.0, 0]],
+    ...[0, 1, 2].map(i => [box(0.075, 0.005, 0.01), GREY, [0, -0.995, 0], [1, 1, 1], [0, i * 1.05, 0]]),
+    [new THREE.ConeGeometry(0.005, 0.05, 6), STEEL, [0, -1.07, 0], [1, 1, 1], [Math.PI, 0, 0]],
+  ]);
+  o.poles = [-1, 1].map(() => {
+    const g = new THREE.Group();
+    o.fig.add(g);
+    add(pole, hard, g);
+    return g;
+  });
+  rig(o, parts, scene);
+}
+function skiPack(o, add, soft, hard, metal) {
   // pack: body, lid, side pockets, straps, an ice axe and a coil of rope
   o.pk = add(
     join([
@@ -472,11 +582,8 @@ export function figure(o, scene) {
     metal,
     o.torso,
   );
-
-  // helmet with vents, goggles, face, neck gaiter and the camera
-  o.head = new THREE.Group();
-  o.torso.add(o.head);
-  o.head.position.y = 0.7;
+}
+function helmet(o, add, soft, hard, lens) {
   // the shell is cut away over the face, with a rim along its edge
   const edge = a => {
       const f = Math.min(1, Math.max(0, (-Math.cos(a) - 0.15) / 0.5));
@@ -571,94 +678,53 @@ export function figure(o, scene) {
     hard,
     o.head,
   );
-
-  // arms and legs. Height runs away from the body, so the last colours are the cuffs
-  // each limb also comes as two halves, for when the bone breaks
-  const halves = new Map(),
-    limb = p => {
-      const g = round(p, 18, 0.045),
-        k = p.findIndex(q => q[0] > 0),
-        [y0, r0] = p[k - 1],
-        [y1, r1] = p[k],
-        r = r0 + ((r1 - r0) * (0 - y0)) / (y1 - y0),
-        c = p[k][2];
-      halves.set(g, [
-        round([...p.slice(0, k), [0, r, c], [0.022, r * 0.72, c], [0.032, 0, c]], 18, 0.045),
-        round([[-0.032, 0, c], [-0.022, r * 0.72, c], [0, r, c], ...p.slice(k)], 18, 0.045),
-      ]);
-      return g;
-    };
-  const thigh = limb([
-      ...dome(-0.2, 0.098, NAVY, 0),
-      [-0.12, 0.106, NAVY],
-      [0, 0.096, NAVY],
-      [0.1, 0.086, NAVY],
-      [0.1, 0.088, BLK],
-      [0.17, 0.089, BLK],
-      ...dome(0.19, 0.084, BLK, 1),
+}
+// the same two for a spacesuit: air and power on his back, with hoses over his shoulders, and a round helmet with a gold visor and lamps
+function lifePack(o, add, soft, hard) {
+  o.pk = add(
+    join([
+      [box(0.35, 0.52, 0.16), WHITE, [0, 0.3, 0.25]],
+      [box(0.31, 0.045, 0.17), GREY, [0, 0.47, 0.252]],
+      [box(0.31, 0.026, 0.17), RED, [0, 0.4, 0.252]],
+      [box(0.25, 0.18, 0.026), BLUE, [0, 0.23, 0.335]],
+      [box(0.37, 0.045, 0.175), GREY, [0, 0.04, 0.25]],
+      ...[-1, 1].flatMap(s => [
+        [cap(0.04, 0.3), GREY, [s * 0.185, 0.29, 0.27]],
+        [rod(0.009, 0.06), BLK, [s * 0.13, 0.585, 0.28]],
+        [ring(0.13, 0.017, Math.PI), GREY, [s * 0.135, 0.46, 0.05], [1, 1, 1], [0, H, 0]],
+      ]),
     ]),
-    shin = limb(
-      [
-        ...dome(-0.19, 0.084, BLK, 0),
-        [-0.12, 0.086, BLK],
-        [-0.12, 0.084, NAVY],
-        [-0.03, 0.086, NAVY],
-        [0.06, 0.08, NAVY],
-        [0.06, 0.084, BLK],
-        [0.16, 0.088, BLK],
-        [0.24, 0.092, BLK],
-        [0.265, 0.088, BLK],
-        [0.262, 0.06, BLK],
-      ].map(q => [q[0] * 0.81, q[1], q[2]]),
-    ); // from the knee to the top of the boot
-  const upper = limb([
-      ...dome(-0.115, 0.076, NAVY, 0),
-      [-0.05, 0.079, NAVY],
-      [-0.05, 0.077, BLUE],
-      ...quilt(-0.05, 0.1, 0.076, 0.064, 3, BLUE, 0.01),
-      ...dome(0.12, 0.062, BLUE, 1),
+    hard,
+    o.torso,
+  );
+  add(
+    join([
+      [box(0.2, 0.15, 0.07), GREY, [0, 0.3, -0.175]], // the controls on his chest
+      ...[-0.06, -0.02, 0.02, 0.06].map((x, i) => [box(0.022, 0.022, 0.012), [RED, ORANGE, WHITE, WHITE][i], [x, 0.335, -0.213]]),
+      [ring(0.122, 0.02), STEEL, [0, 0.555, 0], [1, 1, 1], [H, 0, 0]],
+      ...[-1, 1].map(s => [box(0.012, 0.09, 0.1), RED, [s * 0.262, 0.4, 0], [1, 1, 1], [0, 0, s * 0.15]]),
     ]),
-    fore = limb([
-      ...dome(-0.115, 0.062, BLUE, 0),
-      ...quilt(-0.1, 0.055, 0.064, 0.054, 3, BLUE, 0.009),
-      [0.055, 0.058, BLK],
-      [0.075, 0.064, BLK],
-      [0.13, 0.058, BLK],
-    ]);
-  const hand = join([
-    [ball(0.048, 14, 10), BLK, [0, 0, 0], [0.95, 1.1, 1.15]],
-    ...[-1.5, -0.5, 0.5, 1.5].map(k => [cap(0.0135, 0.042), GREY, [k * 0.021, -0.012, -0.046], [1, 1, 1], [0.5, 0, 0]]),
-    [cap(0.014, 0.034), GREY, [0.03, 0.018, -0.026], [1, 1, 1], [0.9, 0, -0.7]],
-  ]);
-  o.legs = [-1, 1].map(() => [add(thigh, soft), add(shin, soft)]);
-  o.arms = [-1, 1].map(() => [add(upper, soft), add(fore, soft), add(hand, soft)]);
-  const half = l =>
-    l.slice(0, 2).map(m =>
-      halves.get(m.geometry).map(g => {
-        const q = add(g, soft);
-        q.visible = false;
-        return q;
-      }),
-    );
-  o.bits = { legs: o.legs.map(half), arms: o.arms.map(half) };
-  const pole = join([
-    [rod(0.0055, 0.62, 0.0075), ORANGE, [0, -0.24, 0]],
-    [rod(0.0045, 0.52, 0.0055), 0xd9dee2, [0, -0.79, 0]],
-    [rod(0.0085, 0.03), BLK, [0, -0.54, 0]],
-    [rod(0.015, 0.14, 0.017), BLK, [0, 0.02, 0]],
-    [rod(0.022, 0.014, 0.019), BLK, [0, 0.095, 0]],
-    [ring(0.035, 0.003), GREY, [0.012, 0.05, 0.02], [0.6, 1, 1], [0, 0.8, 0]],
-    [rod(0.042, 0.008, 0.034), BLK, [0, -1.0, 0]],
-    ...[0, 1, 2].map(i => [box(0.075, 0.005, 0.01), GREY, [0, -0.995, 0], [1, 1, 1], [0, i * 1.05, 0]]),
-    [new THREE.ConeGeometry(0.005, 0.05, 6), STEEL, [0, -1.07, 0], [1, 1, 1], [Math.PI, 0, 0]],
-  ]);
-  o.poles = [-1, 1].map(() => {
-    const g = new THREE.Group();
-    o.fig.add(g);
-    add(pole, hard, g);
-    return g;
-  });
-  rig(o, parts, scene);
+    hard,
+    o.torso,
+  );
+}
+function bubble(o, add, soft, hard, lens) {
+  add(
+    join([
+      [ball(0.168, 28, 20), WHITE, [0, -0.005, 0.012], [1, 1.02, 1.04]],
+      [ring(0.142, 0.014), GREY, [0, 0.004, -0.088], [1.02, 0.9, 1]],
+      [box(0.026, 0.008, 0.2), RED, [0, 0.163, 0.02]],
+      [box(0.046, 0.038, 0.052), BLK, [0, 0.192, -0.022]],
+      [rod(0.013, 0.012), GREY, [0, 0.194, -0.052], [1, 1, 1], [H, 0, 0]],
+      ...[-1, 1].flatMap(s => [
+        [cap(0.022, 0.05), GREY, [s * 0.17, 0.05, -0.02], [1, 1, 1], [H, 0, 0]],
+        [ball(0.019, 10, 8), 0xfff4d8, [s * 0.17, 0.05, -0.062]],
+      ]),
+    ]),
+    hard,
+    o.head,
+  );
+  add(ball(0.158, 28, 20), lens, o.head).position.set(0, 0.004, -0.032);
 }
 // Thirty-odd parts would be thirty-odd things to draw, and again for his shadow. So the parts only say where everything goes, and what is drawn is one shape for each material, each part of it carried along by its own bone.
 function rig(o, parts, scene) {

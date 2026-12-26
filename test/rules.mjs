@@ -18,7 +18,7 @@ const NAMES = new RegExp(
   '\\b(' +
     [
       ...new Set([
-        ...MOUNTAINS.flatMap(m => [m.name, ...(m.k.length > 3 ? [m.k] : []), ...m.peaks.map(p => p.n), ...m.descents.flatMap(d => [d.k, ...d.line.split(/[^A-Za-zÀ-ž]+/).filter(w => w.length > 4)])]),
+        ...MOUNTAINS.flatMap(m => [m.name, ...(m.k.length > 3 ? [m.k] : []), ...(m.peaks ?? []).map(p => p.n), ...m.descents.flatMap(d => [d.k, ...d.line.split(/[^A-Za-zÀ-ž]+/).filter(w => /^[A-ZÀ-Ž].{4}/.test(w))])]),
         ...['Dawa', 'Khumbu', 'Cwm', 'cwm', 'Icefall', 'Hillary', 'Balcony', 'Hornbein', 'Kangshung', 'Khumbutse', 'Yellow Band', 'Base Camp', 'camp1', 'camp2'],
       ]),
     ].join('|') +

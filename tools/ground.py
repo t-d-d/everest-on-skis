@@ -249,12 +249,13 @@ def write(m, g, lines):
     g.rock *= ss(12, 46, d) * .9 + .1  # the way down is over snow, though the picture may blur rock onto it
     sky = open_sky(g.z, ((4, .018), (12, .007), (40, .0028)), .32)
     out = m.ground
-    write_heights(out / 'near_h.webp', g.z)
-    write_heights(out / 'far_h.webp', g.far)
+    write_heights(out / 'near_h.webp', g.z, m.store)
+    write_heights(out / 'far_h.webp', g.far, m.store)
     np.save(m.data / 'z.npy', g.z)
     save(out / 'near_m.webp', np.dstack([g.rock, sky, np.clip(.5 + (g.loc - 1) * .9, 0, 1)]), quality=82, method=6)
     save(out / 'near_c.png', np.dstack([g.broken, g.smooth, np.clip(d / 250, 0, 1)])[::4, ::4], optimize=True)
-    save(out / 'far_m.webp', far_map(m, g), quality=84, method=6)
+    own = m.tweak('far_map', g)
+    save(out / 'far_m.webp', far_map(m, g) if own is None else own, quality=84, method=6)
     preview(m, g, sky, lines)
 
 
@@ -273,6 +274,9 @@ def preview(m, g, sky, lines):
 
 
 def make(m):
+    own = m.tweak('make')
+    if own:  # a mountain the usual satellites have not seen
+        return own
     g = types.SimpleNamespace()
     g.X, g.Z = grid()
     for step in (heights, light, rock, glaciers, roughness):

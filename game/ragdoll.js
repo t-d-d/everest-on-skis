@@ -2,11 +2,14 @@
 import * as THREE from 'three';
 import { height, normal, floor, floorNormal, rockAt, softAt, slickAt, routeDist, out } from './core.js';
 import { clamp } from './math.js';
+import { MOUNTAIN } from './day.js';
 const V3 = THREE.Vector3,
   Q4 = THREE.Quaternion,
   UP = new V3(0, 1, 0),
   rnd = (a, b) => a + Math.random() * (b - a),
-  G = 9.81;
+  { gravity: G, dust: DUST } = MOUNTAIN.world,
+  STONE = DUST ? DUST.map(v => 0.05 + v * 0.24) : [0.15, 0.128, 0.112], // bare rock, and what lies on it
+  CAP = DUST ?? [0.96, 0.95, 0.95];
 
 // ---- boulders: solid rocks wherever the mountain is rocky, kept off the known lines ----------------
 const hash = (a, b, c) => {
@@ -65,7 +68,10 @@ export class Boulders {
               .normalize(),
             k = clamp((sm.y * Math.sign(sm.dot(v)) - 0.66) * 7, 0, 1),
             s = (0.8 + rough(v) * 5) * (1 + 0.3 * Math.sin(v.y * 9 + v.x * 2));
-          c.set([0.15 * s * (1 - k) + 0.96 * k, 0.128 * s * (1 - k) + 0.95 * k, 0.112 * s * (1 - k) + 0.95 * k], i * 3);
+          c.set(
+            STONE.map((v, j) => v * s * (1 - k) + CAP[j] * k),
+            i * 3,
+          );
         }
         g.setAttribute('color', new THREE.BufferAttribute(c, 3));
         return g;

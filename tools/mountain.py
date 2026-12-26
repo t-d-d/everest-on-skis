@@ -27,7 +27,8 @@ class Mountain:
         self.ground.mkdir(parents=True, exist_ok=True)
         self.build = json.loads((self.home / 'build.json').read_text())
         self.E, self.N = self.build['centre']  # the middle of the map, on the grid named by epsg
-        self.crs = f"EPSG:{self.build['epsg']}"
+        self.crs = self.build.get('proj') or f"EPSG:{self.build['epsg']}"  # proj: a grid of its own, for a mountain that is not on Earth
+        self.store = self.build.get('store', [7, 0])  # how heights are kept: so many steps a metre, counted from this height
         self.tweaks = self._tweaks()
 
     def _tweaks(self):
@@ -117,10 +118,13 @@ def write_grid(path, numbers):
     lossless(path, pack(numbers.astype(int)))
 
 
-def write_heights(path, z):
-    write_grid(path, np.uint32(np.clip(z * 7, 0, 65535)))
+def write_heights(path, z, store=(7, 0)):
+    a = (z - store[1]) * store[0]
+    if a.min() < 0 or a.max() > 65535:
+        print(f'  LOOK: heights from {z.min():.0f} to {z.max():.0f} m do not fit. Change store in build.json')
+    write_grid(path, np.uint32(np.clip(a, 0, 65535)))
 
 
-def read_heights(path):
+def read_heights(path, store=(7, 0)):
     """metres, as the game sees them"""
-    return unpack(np.asarray(Image.open(path).convert('RGB'))) / 7
+    return unpack(np.asarray(Image.open(path).convert('RGB'))) / store[0] + store[1]

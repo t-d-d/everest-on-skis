@@ -11,6 +11,8 @@ You can still ski anywhere on the mountain on either day.
 
 There is also a first try at **K2**, made from satellite data and NASA's 8 m survey, with nothing measured from film: Andrzej Bargiel's line of 22 July 2018, from the summit to the Godwin-Austen Glacier. It is on the start screen, marked Early access.
 
+And one that nobody has done: **Olympus Mons**, on Mars. An imagined run off the edge of the volcano and down its cliffs, 7,200 metres of them, to the plain. The shape of the ground is real, measured from orbit. It has the gravity of Mars, and red dust in place of snow. How that would ski is a guess.
+
 **[Play it here](https://t-d-d.github.io/everest-on-skis/)**
 
 ## Run it yourself
@@ -69,7 +71,7 @@ On the north face there is a step of bare rock in the Hornbein Couloir. He takes
 
 On the south side, other climbers are out at the times they would be. In the afternoon a climbing partner follows you down from the summit on foot, two stragglers are heading for Camp 4 and a pair are going down to Camp 3. Nobody is going up that late. The next morning, teams that came up through the icefall in the dark are walking between Camp 1 and Camp 2, and others are on their way down. Give them room.
 
-Under **Settings**, tick **Radio** for directions by voice, **Path on the snow** to have the line marked, or both. Both are on until you turn one off, and the game remembers. With neither you are on your own: no voice, no markers, no drone and no line on the map. These, the captions and the music volume are on the pause screen too.
+Under **Settings**, tick **Radio** for directions by voice, **Path on the ground** to have the line marked, or both. Both are on until you turn one off, and the game remembers. With neither you are on your own: no voice, no markers, no drone and no line on the map. These, the captions and the music volume are on the pause screen too.
 
 ## How it is put together
 
@@ -103,7 +105,7 @@ pip install -r tools/requirements.txt
 python tools/build.py k2
 ```
 
-That fetches what it needs and takes two to three minutes. Both also need NASA's 8 m heights. `python tools/fetch.py k2 finer` lists the files for a mountain. For Everest that is one tile, which takes a free [NASA Earthdata login](https://urs.earthdata.nasa.gov/users/new). Download [tile 677](https://data.nsidc.earthdatacloud.nasa.gov/nsidc-cumulus-prod-protected/HMA/HMA_DEM8m_MOS/1/2002/01/28/HMA_DEM8m_MOS_20170716_tile-677.tif), cut it down to the map with `python tools/fetch.py everest cut <the file>`, and run `python tools/build.py everest`. To compare with what is there first, add `--to` and a new folder.
+That fetches what it needs and takes two to three minutes. `olympus` needs nothing more than `python tools/olympus/fetch.py` first. The other two also need NASA's 8 m heights. `python tools/fetch.py k2 finer` lists the files for a mountain. For Everest that is one tile, which takes a free [NASA Earthdata login](https://urs.earthdata.nasa.gov/users/new). Download [tile 677](https://data.nsidc.earthdatacloud.nasa.gov/nsidc-cumulus-prod-protected/HMA/HMA_DEM8m_MOS/1/2002/01/28/HMA_DEM8m_MOS_20170716_tile-677.tif), cut it down to the map with `python tools/fetch.py everest cut <the file>`, and run `python tools/build.py everest`. To compare with what is there first, add `--to` and a new folder.
 
 Everest has more on top of that, all of it in `tools/everest/`:
 
@@ -148,6 +150,7 @@ Elevation detail is 8 m near the route (images from 2002 to 2016) and 30 m furth
 - Elevation near the route: Shean, D. (2017). High Mountain Asia 8-meter DEM Mosaics Derived from Optical Imagery, Version 1. NASA NSIDC DAAC. [doi:10.5067/KXOVQ9L172S2](https://doi.org/10.5067/KXOVQ9L172S2). Modified.
 - Elevation elsewhere: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA; all rights reserved. Modified.
 - Snow and rock: contains modified Copernicus Sentinel data 2018 and 2025.
+- Olympus Mons: height models and pictures from the Context Camera on Mars Reconnaissance Orbiter, NASA/JPL/MSSS, made and controlled by the USGS Astrogeology Science Center, public domain. Further off: the [HRSC and MOLA blended model](https://astrogeology.usgs.gov/search/map/mars_mgs_mola_mex_hrsc_blended_dem_global_200m), ESA/DLR/FU Berlin, NASA and USGS. Modified.
 - Climbing route (`mountains/everest/ground/routes.json`, `tools/everest/climbers.json`): © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/).
 - Radio voice (`assets/radio.mp3`, `mountains/*/radio.mp3`): made with [Piper](https://github.com/OHF-Voice/piper1-gpl), trained on [OpenSLR 83](https://www.openslr.org/83/), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - Sound effects (`assets/hits.mp3`, `assets/beds.mp3`): recordings from [Freesound](https://freesound.org), cut, layered, filtered and changed in pitch. These need credit:

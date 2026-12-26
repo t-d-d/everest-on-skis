@@ -71,6 +71,7 @@ function shadowOf(skier) {
 }
 // how much the wind howls at a height, 0 to 1. On the start screen and the map: a little
 const [CALM, HOWL] = MOUNTAIN.heights.howl;
+const QUIET = Math.min(1, 0.2 + MOUNTAIN.world.air); // thin air carries little sound
 const howl = y => clamp(((y ?? CALM + 800) - CALM) / (HOWL - CALM), 0, 1);
 // is the ice here heard to creak and fall?
 const { creaks } = MOUNTAIN.glacier;
@@ -107,7 +108,7 @@ function frame(dt) {
   snd.update({
     near,
     breath: s.lost || (s.fall && (s.rag || !s.downT)) ? 0 : near,
-    gust: G.gust,
+    gust: G.gust * QUIET,
     speed: G.state === 'play' ? s.speed : 0,
     slip: s.slip,
     edge: Math.min(3, s.edge),

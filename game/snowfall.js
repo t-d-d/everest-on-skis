@@ -9,6 +9,7 @@ import { TR } from './track.js';
 import { T } from './core.js';
 
 const v3 = new V3();
+const { gravity: FALLS, air: THICK, dust: DUST } = MOUNTAIN.world; // thick air holds the powder up; where there is next to none it flies in long arcs
 export let flakes, spray;
 const SP = { n: 1100, i: 0, c: [], p: [], v: [], l: [] };
 export function particles() {
@@ -63,7 +64,10 @@ export function particles() {
       vertexShader:
         'attribute float life,kind;uniform float uPx;varying float a,k;void main(){vec4 v=viewMatrix*vec4(position,1.);a=clamp(life,0.,1.);k=kind;gl_Position=projectionMatrix*v;gl_PointSize=life<=0.?0.:k<-1.5?uPx*(.10+.15*fract(position.x*7.3))/max(-v.z,.4):k<-.5?uPx*(.035+.075*fract(position.x*7.3)*fract(position.z*5.1))/max(-v.z,.4):k>1.5?uPx*(.03+.07*fract(position.x*7.3))/max(-v.z,.4):uPx*mix(.018+.035*fract(position.x*7.3),.22+1.05*(1.-a),k)/max(-v.z,.4);}',
       fragmentShader:
-        'uniform vec3 uL;varying float a,k;void main(){vec2 q=gl_PointCoord-.5;float r=length(q);if(k<-1.5){float t=a*9.;q=mat2(cos(t),sin(t),-sin(t),cos(t))*q;q.y*=1.4+1.2*abs(sin(a*7.));if(max(abs(q.x+q.y*.4),abs(q.y-q.x*.25)*1.2)>.36||q.x+q.y>.44)discard;gl_FragColor=vec4(uL*mix(vec3(.62,.70,.86),vec3(1.12,1.11,1.08),.5+.5*sin(a*7.+1.)),1.);return;}if(k>1.5){if(abs(q.x)+abs(q.y)*.7>.42)discard;gl_FragColor=vec4(uL*.13,1.);return;}if(k<-.5){if(max(abs(q.x)+abs(q.y)*.6,abs(q.y)+abs(q.x)*.3)>.44)discard;gl_FragColor=vec4(uL*mix(vec3(1.1,1.09,1.06),vec3(.55,.66,.88),smoothstep(-.25,.3,q.y+q.x*.4)),1.);return;}float t=smoothstep(-.32,.30,q.y+q.x*.25);vec3 c=uL*mix(vec3(1.12,1.10,1.06),vec3(.50,.62,.88),t*mix(.75,1.,k));gl_FragColor=vec4(c,smoothstep(.5,mix(.25,.0,k),r)*mix(min(1.,a*2.2)*.95,a*(1.-a*.4)*.62,k));}',
+        'uniform vec3 uL;varying float a,k;void main(){vec2 q=gl_PointCoord-.5;float r=length(q);if(k<-1.5){float t=a*9.;q=mat2(cos(t),sin(t),-sin(t),cos(t))*q;q.y*=1.4+1.2*abs(sin(a*7.));if(max(abs(q.x+q.y*.4),abs(q.y-q.x*.25)*1.2)>.36||q.x+q.y>.44)discard;gl_FragColor=vec4(uL*mix(vec3(.62,.70,.86),vec3(1.12,1.11,1.08),.5+.5*sin(a*7.+1.)),1.);return;}if(k>1.5){if(abs(q.x)+abs(q.y)*.7>.42)discard;gl_FragColor=vec4(uL*.13,1.);return;}if(k<-.5){if(max(abs(q.x)+abs(q.y)*.6,abs(q.y)+abs(q.x)*.3)>.44)discard;gl_FragColor=vec4(uL*mix(vec3(1.1,1.09,1.06),vec3(.55,.66,.88),smoothstep(-.25,.3,q.y+q.x*.4)),1.);return;}float t=smoothstep(-.32,.30,q.y+q.x*.25);vec3 c=uL*mix(vec3(1.12,1.10,1.06),vec3(.50,.62,.88),t*mix(.75,1.,k));gl_FragColor=vec4(c,smoothstep(.5,mix(.25,.0,k),r)*mix(min(1.,a*2.2)*.95,a*(1.-a*.4)*.62,k));}'.replace(
+          /vec3\(\.(62,\.70|55,\.66|50,\.62),\.8[68]\)/g,
+          c => (DUST ? 'vec3(.66,.6,.56)' : c),
+        ), // blue in the shade, but only where it is snow
     }),
   );
   spray.frustumCulled = false;
@@ -190,9 +194,9 @@ export function sprayStep(dt) {
   for (let i = 0; i < SP.n; i++) {
     if (SP.l[i] > 0) {
       SP.l[i] -= dt * (i % 3 ? 1.1 : 0.8);
-      SP.v[i].y -= 4.2 * dt;
-      SP.v[i].x += 1.8 * dt;
-      SP.v[i].multiplyScalar(1 - 1.2 * dt);
+      SP.v[i].y -= (FALLS + (4.2 - FALLS) * THICK) * dt;
+      SP.v[i].x += 1.8 * THICK * dt;
+      SP.v[i].multiplyScalar(1 - (0.15 + 1.05 * THICK) * dt);
       SP.p[i].addScaledVector(SP.v[i], dt);
     }
     P[i * 3] = SP.p[i].x;

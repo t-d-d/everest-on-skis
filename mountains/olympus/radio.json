@@ -1,0 +1,47 @@
+{
+"soft": [
+0,
+2.546,
+"Deeper dust ahead of you. Keep your speed down."
+],
+"rest": [
+2.846,
+1.841,
+"Check your air. Go when you are ready."
+],
+"olympus.rim": [
+4.988,
+7.552,
+"Radio check. I have you on the edge of Olympus Mons. Gravity is a third of home, so go easy off the bumps. Drop in to the west, down the gully."
+],
+"olympus.gully": [
+12.84,
+4.933,
+"That's the gully. Rock on both sides. Keep to the dust in the middle, and turn north with it."
+],
+"olympus.narrows": [
+18.073,
+4.118,
+"The narrows. After this it opens up. Skis straight, and let them run."
+],
+"olympus.bowl": [
+22.491,
+5.835,
+"The big bowl. It is all dust from here, and nobody has ever left a track in it. Enjoy yourself."
+],
+"olympus.middle": [
+28.625,
+4.178,
+"Halfway down the bowl. Big rock wall on your left. Stay out from under it."
+],
+"olympus.skirt": [
+33.103,
+4.685,
+"You're through the cliffs. Long, open slopes now, all the way to the plain. Keep your speed up."
+],
+"olympus.foot": [
+38.088,
+5.005,
+"That's it. You're down. Off the edge of Olympus Mons, on skis. The first one ever."
+]
+}

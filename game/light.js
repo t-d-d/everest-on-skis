@@ -13,6 +13,7 @@ import { flakes } from './snowfall.js';
 export const U = { uSun: { value: new V3(0, 1, 0) }, uSunC: { value: new V3() }, uTime: { value: 0 } }; // shared by every shader
 export const UL = { uZen: { value: new V3() }, uHz: { value: new V3() }, uAmb: { value: new V3() } };
 // sky and sunlight in the few fixed directions the shaders ask for, once a frame: the same sums as skyColor in shaders.js
+const { sky: SKY, dust: DUST } = MOUNTAIN.world;
 const mix3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 function skyC(x, y, z, alt) {
   const l = Math.hypot(x, y, z),
@@ -24,6 +25,19 @@ function skyC(x, y, z, alt) {
     low = 1 - ss(0.02, 0.42, s.y),
     p = clamp(mu, 0, 1),
     c = U.uSunC.value;
+  if (SKY) {
+    const c0 = mix3(
+        SKY.up.map(v => v * lerp(0.1, 1, day)),
+        SKY.edge.map(v => v * lerp(0.13, 1, day)),
+        Math.exp(-up * 2.4),
+      ),
+      near = low * 0.75 * p ** 7;
+    return mix3(
+      c0,
+      SKY.low.map(v => v * lerp(0.3, 1, day)),
+      near,
+    ).map((v, i) => v + c.getComponent(i) * (0.07 * p ** 10 + 0.14 * p ** 120));
+  }
   const zen = mix3([0.075, 0.19, 0.54], [0.007, 0.03, 0.135], thin).map(v => v * lerp(0.12, 1, day));
   let hor = mix3([0.5, 0.67, 0.92], [0.27, 0.5, 0.86], thin).map(v => v * lerp(0.16, 1, day));
   hor = mix3(
@@ -43,7 +57,11 @@ function lightC() {
   const s = U.uSun.value,
     e = s.y,
     k = 4.6 * ss(-0.06, 0.12, e);
-  U.uSunC.value.set(...mix3([1, 0.36, 0.12], mix3([1, 0.76, 0.52], [1, 0.95, 0.88], ss(0.1, 0.42, e)), ss(-0.02, 0.16, e)).map(v => v * k));
+  if (SKY) U.uSunC.value.set(...SKY.sun.map(v => v * k * lerp(0.45, 1, ss(0, 0.45, e))));
+  else
+    U.uSunC.value.set(
+      ...mix3([1, 0.36, 0.12], mix3([1, 0.76, 0.52], [1, 0.95, 0.88], ss(0.1, 0.42, e)), ss(-0.02, 0.16, e)).map(v => v * k),
+    );
   UL.uZen.value.set(...skyC(-s.x * 0.4, 1, -s.z * 0.4, 6000));
   UL.uHz.value.set(...skyC(s.x, 0.12, s.z, 6000));
   const b = skyC(-s.x, 0.1, -s.z, 5000);
@@ -152,7 +170,8 @@ export function lights(dt) {
     warm = clamp(e / 0.4, 0, 1),
     day = ss(-0.14, 0.22, e),
     dim = 1 - G.bank * 0.75;
-  sunL.color.setRGB(1, lerp(0.55, 0.95, warm), lerp(0.28, 0.88, warm));
+  if (SKY) sunL.color.setRGB(...SKY.sun);
+  else sunL.color.setRGB(1, lerp(0.55, 0.95, warm), lerp(0.28, 0.88, warm));
   sunL.intensity = 4.4 * ss(-0.03, 0.15, e) * litS * dim;
   sunL.position.copy(p).addScaledVector(s, 60);
   sunL.target.position.copy(p);
@@ -161,8 +180,13 @@ export function lights(dt) {
   sunL.target.updateMatrixWorld();
   sunL.shadow.autoUpdate = litS > 0.03;
   hemi.intensity = lerp(0.45, 2.3, day);
-  hemi.color.setRGB(0.55, 0.7, 1);
-  hemi.groundColor.setRGB(0.75, 0.8, 0.88);
+  if (SKY) {
+    hemi.color.setRGB(...SKY.edge);
+    hemi.groundColor.setRGB(...DUST);
+  } else {
+    hemi.color.setRGB(0.55, 0.7, 1);
+    hemi.groundColor.setRGB(0.75, 0.8, 0.88);
+  }
   {
     const k = ['play', 'pause', 'intro'].includes(G.state) ? 1 - ss(-0.11, -0.02, e) : 0;
     terr.uniforms.uLamp.value.w = k * 0.42;
@@ -172,7 +196,8 @@ export function lights(dt) {
     }
   } // and there are lights on in the tents
   const f = lerp(0.06, 0.95, day) * (0.45 + 0.55 * litS);
-  flakes.material.uniforms.uL.value.set(f * lerp(1.1, 1, warm), f, f * 1.05);
+  if (DUST) flakes.material.uniforms.uL.value.set(...DUST).multiplyScalar(f * 1.15);
+  else flakes.material.uniforms.uL.value.set(f * lerp(1.1, 1, warm), f, f * 1.05);
 }
 
 // His headlamp is on his helmet, so it is wherever his head is, and lights whatever he looks at. Set once he is posed for the picture

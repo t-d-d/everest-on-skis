@@ -4,7 +4,7 @@ import { T, floor, floorNormal, rockAt, iceAt, bumpAt, softAt, slickAt, crustAt,
 import { figure } from './figure.js';
 import { Ragdoll } from './ragdoll.js';
 import { clamp, wrap } from './math.js';
-import { SET } from './day.js';
+import { SET, MOUNTAIN } from './day.js';
 import { Tricks } from './tricks.js';
 // speeds in m/s on ordinary snow (bumpiness 1): the skis start to chatter, start to leave the ground, and are past holding
 const LIMIT = SET.speed,
@@ -12,8 +12,10 @@ const LIMIT = SET.speed,
   CRUST = SET.crust,
   AIR = SET.air;
 const HOP = 4; // m/s: how hard he jumps
-const G = 9.81,
-  V3 = THREE.Vector3;
+const { gravity: G, hold: HOLD, air: THICK } = MOUNTAIN.world,
+  V3 = THREE.Vector3,
+  DRAG = [0.0085 * THICK, 0.003 * THICK], // standing up, and tucked
+  LONGEST = (4 * 9.81) / G; // seconds in the air to look ahead
 
 const REACH = 1.3; // how far he goes on one push of his poles, m
 export class Skier {
@@ -516,7 +518,7 @@ export class Skier {
       v.y -= G * dt;
       {
         const l = v.length();
-        v.multiplyScalar(1 - Math.min(0.5, ((inp.go ? 0.003 : 0.0085) * l + (inp.go ? 0 : (Math.max(0, l - 13) * 0.55) / (l + 0.1))) * dt));
+        v.multiplyScalar(1 - Math.min(0.5, (DRAG[+!!inp.go] * l + (inp.go ? 0 : (THICK * Math.max(0, l - 13) * 0.55) / (l + 0.1))) * dt));
       }
       p.addScaledVector(v, dt);
       this.air += dt;
@@ -575,13 +577,12 @@ export class Skier {
       icy = iceAt(p.x, p.z),
       mu =
         0.032 - sl * 0.016 - this.crust * (1 - this.gone) * 0.006 + this.stony * 0.36 + (this.sink / DEEP) * 0.22 + this.dive * so * 0.16;
-    const drag =
-      ((inp.go ? 0.003 : 0.0085) + so * 0.0034) * vf * Math.abs(vf) + (inp.go ? 0 : Math.max(0, Math.abs(vf) - 13) * 0.55 * Math.sign(vf));
+    const drag = (DRAG[+!!inp.go] + so * 0.0034) * vf * Math.abs(vf) + (inp.go ? 0 : Math.max(0, Math.abs(vf) - 13) * 0.55 * Math.sign(vf));
     vf -= Math.sign(vf) * Math.min(Math.abs(vf), mu * G * n.y * dt) + drag * dt;
     const want = inp.stop ? 0 : this.slipping ? clamp((this.slope - 12) * 0.09, 0, 2.6) * Math.sign(s.dot(fallLine)) : 0;
     const grip =
         (stopping ? 1.45 + so * 0.5 : 1.02) *
-        G *
+        HOLD *
         dt *
         (1 - icy * 0.15) *
         (1 - sl * 0.8) *
@@ -801,12 +802,12 @@ export class Skier {
     const p = this.p.clone(),
       v = this.v.clone(),
       dt = 0.04;
-    for (let t = dt; t < 4; t += dt) {
+    for (let t = dt; t < LONGEST; t += dt) {
       v.y -= G * dt;
       p.addScaledVector(v, dt);
       if (p.y <= floor(p.x, p.z, p.y)) return t;
     }
-    return 4;
+    return LONGEST;
   }
   canGetUp() {
     return this.slope < 34 && this.speed < 13 + this.soft * 3;

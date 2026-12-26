@@ -60,8 +60,8 @@ export async function load(tick) {
     Promise.all(patches.map(l => pic(l.f))),
   ]);
   T.ice = unpack(ice, 1024, 100, -16);
-  T.near = unpack(nearH, NEAR.n, 7, 0);
-  T.far = unpack(farH, FAR.n, 7, 0);
+  T.near = unpack(nearH, NEAR.n, ...MOUNTAIN.store);
+  T.far = unpack(farH, FAR.n, ...MOUNTAIN.store);
   T.nm = nearM; // rock, open sky, brightness, and the snow map (snow.js)
   T.fm = farM; // rock, open sky, trees
   T.nc = nearC; // broken glacier, smooth glacier, wind ridges, crust

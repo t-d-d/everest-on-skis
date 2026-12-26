@@ -48,7 +48,7 @@ function descents() {
       }
       location.reload();
     }; // each day has its own snow, light and ground, so the mountain is made again
-  $('day').textContent = `${DAY.line}, ${dateText(DAY.date)}.`;
+  $('day').textContent = `${DAY.line}, ${DAY.when ?? dateText(DAY.date)}.`;
   $('basis').textContent = DAY.basis + '.';
   const f = DAY.film,
     a = $('film').querySelector('a');
@@ -167,11 +167,11 @@ function help() {
     if (G.state === 'pause') radio.on = G.talk;
     $('gsay').textContent =
       G.talk && G.show
-        ? 'Your crew talk you down, and the way is drawn on the snow.'
+        ? 'Your crew talk you down, and the way is drawn on the ground.'
         : G.talk
           ? 'Your crew watch from drones and talk you down. Listen, picture it, ski it.'
           : G.show
-            ? 'The way is drawn on the snow. Look around and enjoy it.'
+            ? 'The way is drawn on the ground. Look around and enjoy it.'
             : 'The hard way, for when you know the route. No voice, no markers, no drone, and no line on the map.';
     hud();
   };
