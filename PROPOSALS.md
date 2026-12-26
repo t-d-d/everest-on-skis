@@ -17,6 +17,7 @@ Ideas from the testers. At most one is built an hour, on the test version (`next
 - Opened 26 December, 05:07. Closes 05:47, when the next build is allowed. 1 is ramps, 2 is super rare surprises, 3 is new moves (speed boost and skiing backwards), 4 is a harder Mars. Result: 2 won with two votes, the others had none. They may be on every mountain, unrealistic or not, because they are so rare. Agreed since: about once in 500 jumps for any of them, and only by luck, with no secret way to set one off.
 - Opened 26 December, 06:55. Closes 07:20, when the next build is allowed. 1 is ramps on Mars, 2 is new moves (speed boost and skiing backwards), 3 is a harder Mars. Result: nobody voted, so 1, the oldest, is next. The details are to be agreed with the testers before it is built.
 - Opened 26 December, 18:46. Closes 19:08, when the next build is allowed. 1 is new moves (speed boost and skiing backwards), 2 is a harder Mars, 3 is Yr Wyddfa on skis with snow. Ramps are on hold. Result: 3 won with two votes, the others had none. Agreed since: snow everywhere to start with, down to Llanberis and on all the views, and other snow to be tried later. Olympus Mons is taken out as part of it.
+- Opened 26 December, 20:12. Closes 20:28. 1 is more ways to move (stepping and pushing on skis that look right, and going on foot over ground that cannot be skied), 2 is new moves (speed boost and skiing backwards), 3 is the railway on Yr Wyddfa with moving trains, 4 is more paths on Yr Wyddfa, the Snowdon Ranger first. Ramps stay on hold.
 
 ## Builds
 
