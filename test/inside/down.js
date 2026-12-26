@@ -22,6 +22,17 @@ export default async function (g) {
     'places in order down the line: ' + P.map(p => `${p.k} ${Math.round(p.d)}`).join(', '),
     P.every((p, i) => !i || p.d > P[i - 1].d),
   );
+  if (P[0].k === 'summit') {
+    const [x, z] = g.along(0);
+    let top = [g.height(x, z, 1), 0]; // the highest ground within 40 m, and how far away it is
+    for (let a = -40; a <= 40; a += 4)
+      for (let b = -40; b <= 40; b += 4) {
+        const l = Math.hypot(a, b),
+          y = g.height(x + a, z + b, 1);
+        if (l <= 40 && y > top[0]) top = [y, l];
+      }
+    o.push(top[1] < 12 ? 'ok   he starts on the top' : `LOOK: he starts ${Math.round(top[1])} m from the highest ground. Is that meant?`);
+  }
   const off = P.filter(p => Math.abs(high(p) - p.alt) > 45);
   say('at the heights they are said to be' + off.map(p => `, but ${p.k} is at ${Math.round(high(p))}, not ${p.alt}`).join(''), !off.length);
   const mute = P.filter(p => !g.radio.ix[`${DAY.k}.${p.k}`]);

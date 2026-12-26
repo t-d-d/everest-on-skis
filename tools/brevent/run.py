@@ -68,6 +68,21 @@ def smooth_way(points, step=1.):
     return np.c_[[gaussian_filter1d(np.interp(q, d, p[:, k]), 9 / step, mode='nearest') for k in (0, 1)]].T
 
 
+def dig(m, s):
+    """The hut on the summit stands in a hollow that the wind keeps clear, or the snow would reach its roof and he could ski through it"""
+    import shapely
+    b = m.build['run']
+    hut = next(h for h in m.json('built.json')['houses'] if h['look'] == 'stone' and np.hypot(h['walls'][0][0] + 2825, h['walls'][0][1] + 4052) < 12)
+    X, Z = np.meshgrid(b['x'] + np.arange(s.shape[1]) * b['step'], b['z'] + np.arange(s.shape[0]) * b['step'])
+    near = np.hypot(X + 2825, Z + 4052) < 25
+    d = shapely.distance(shapely.Polygon(hut['walls']), shapely.points(X[near], Z[near]))
+    o = s.copy()
+    o[near] = np.minimum(s[near], min(a[1] for a in hut['at']) - 3.6 + .95 * np.maximum(0, d - 2))
+    w = np.zeros(s.shape)
+    w[near] = ss(9, 6, d)
+    return s + (G(o, .8) - s) * w
+
+
 def rough(s, on):
     """the sharpest bend in the snow from one metre to the next, where on"""
     return max(np.abs(np.diff(s, 2, axis=0))[on[1:-1]].max(), np.abs(np.diff(s, 2, axis=1))[on[:, 1:-1]].max())
@@ -76,6 +91,7 @@ def rough(s, on):
 def groom(m, s, rock):
     """The pistes that are rolled here in winter: along the ridge, through the gate and across Planpraz. Level from side to side, and always a little downhill, so that he can keep his speed. No more snow is moved than that needs"""
     b = m.build['run']
+    s = dig(m, s)
     for points in b['groomed']:
         p = smooth_way(points)
         x, z = p[:, 0] - b['x'], p[:, 1] - b['z']

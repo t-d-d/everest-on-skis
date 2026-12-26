@@ -13,6 +13,7 @@ BOWL = [[-2745, -4386], [-2650, -4345], [-2560, -4370], [-2440, -4480], [-2320, 
 ROLLS = [[-1700, -4562], [-1640, -4625], [-1540, -4655], [-1470, -4712], [-1405, -4775], [-1350, -4840], [-1300, -4888], [-1250, -4910], [-1195, -4920], [-1150, -4945], [-1112, -4975], [-1096, -5006]]
 G, FLOAT = 9.81, .75
 DT = 1 / 40
+TOP = [-2823, -4063]  # the highest snow, in front of the hut. The rolled piste begins below it, so that the top keeps its shape
 
 
 def look(a, x, z):
@@ -108,7 +109,7 @@ if __name__ == '__main__':
     bowl = find(snow, rock, BOWL - zero, 11, 1, 75) + zero
     rolls = find(snow, rock, ROLLS - zero, 13, 2, 38) + zero
     ridge, flat = (smooth_way(p) for p in b['groomed'])
-    line = np.r_[ridge[:-22], bowl[::6], flat[25:-55], rolls[::6]]
+    line = np.r_[np.linspace(TOP, ridge[0], 25)[:-1], ridge[:-22], bowl[::6], flat[25:-55], rolls[::6]]
     d = np.r_[0, np.cumsum(np.hypot(*np.diff(line, axis=0).T))]
     q = np.arange(0, d[-1])
     line = np.c_[[gaussian_filter1d(np.interp(q, d, line[:, k]), 5, mode='nearest') for k in (0, 1)]].T

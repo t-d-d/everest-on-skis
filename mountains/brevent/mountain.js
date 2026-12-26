@@ -11,7 +11,7 @@ export default {
   descents: [brevent],
   lat: 45.9339,
   lon: 6.8378,
-  top: { x: -2822, z: -4080, alt: 2525 },
+  top: { x: -2823, z: -4067, alt: 2525 },
   from: 1300,
   freestyle: true,
   lips: true,

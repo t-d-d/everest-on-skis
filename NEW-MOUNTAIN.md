@@ -181,6 +181,7 @@ Guessed on the Brévent, as no good photograph was found:
 | Lower cable car station and the old gondola's buildings at Planpraz | Plain concrete with one row of windows |
 | Parsa lift | Chairs and end stations as on the Cornu lift, six seats |
 | Charlanon and Sources lifts | Four seats, plain end stations |
+| The summit hut | Snow blown clear all round it. Without that it was buried to the roof |
 | Small huts | Dark boards with one row of windows |
 | The gondola's valley station | Left out: it is far below and never seen |
 
