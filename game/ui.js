@@ -4,7 +4,7 @@ import { $ } from './dom.js';
 import { PLACES, START, GRADES, EASIEST, nextStage } from './places.js';
 import { G, tilt } from './state.js';
 import { begin, map, pause, menu, recover } from './flow.js';
-import { setCam } from './cameras.js';
+import { nextCam } from './cameras.js';
 import { scout } from './shots.js';
 import { guard } from './input.js';
 import { zoomBy } from './overview.js';
@@ -91,7 +91,7 @@ const click = (i, f) =>
     f();
   });
 function screens() {
-  click('bcam', () => setCam((G.cam + 1) % 3));
+  click('bcam', nextCam);
   click('bmap', () => map(G.state !== 'map'));
   click('bscout', scout);
   click('bpause', () => pause(true));

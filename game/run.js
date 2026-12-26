@@ -2,10 +2,10 @@
 import { END, clockFor, PLACES, ROPE, place } from './places.js';
 import { G } from './state.js';
 import { radio, snd, arrive } from './voice.js';
-import { snap, camSign } from './cameras.js';
+import { snap, camSign, HEAD, GOGGLES, DRONE } from './cameras.js';
 import { look, readInput, inp } from './input.js';
 import { fade, toast, note } from './hud.js';
-import { homeOff, finish, lost, abseil, night } from './flow.js';
+import { homeOff, finish, lost, hint, abseil, night } from './flow.js';
 import { sprayStep } from './snowfall.js';
 import { trackAdd } from './track.js';
 import { progress, T, hudAlt } from './core.js';
@@ -28,8 +28,8 @@ function homeStep(dt) {
     if (d < 1.5 + (s.speed * s.speed) / 20 || (a < 0 && d < 30) || (s.held && d < 26 && G.arr > 2) || G.arr > 60) {
       G.home = 0.001;
       G.camWas = G.cam;
-      if (!G.cam) snap();
-      G.cam = 2;
+      if (G.cam === HEAD || G.cam === GOGGLES) snap();
+      G.cam = DRONE;
       G.homeA = Math.atan2(b.ux, -b.uz) + 2.75;
       look.x = look.y = 0;
       camSign(G.camWas);
@@ -74,6 +74,7 @@ const noises = () => {
   G.skier.fx.length = 0;
 };
 export const pace = dt => {
+  G.downT = G.skier.fall ? G.downT + dt : 0;
   if (G.skier.slow > 0) {
     G.skier.slow -= dt;
     return dt * 0.28;
@@ -111,6 +112,7 @@ export function game(dt) {
   stageStep(dt);
   if (!G.busy && !G.arr && !G.there) radio.update(dt, G.skier, G.bank * (1 - (G.top || 0)), G.crew);
   noises();
+  hint();
   if (G.skier.said) {
     toast(G.skier.said);
     G.skier.said = null;

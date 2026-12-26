@@ -1,4 +1,4 @@
-// Where the camera is while he skis: on his helmet, behind him, or on the drone.
+// Where the camera is while he skis: just behind his helmet, at his eyes, further behind him, or on the drone.
 import { V3, cam, setFov } from './render.js';
 import { G, drone, tilt, centre } from './state.js';
 import { PLACES } from './places.js';
@@ -9,7 +9,15 @@ import { $ } from './dom.js';
 import { toast } from './hud.js';
 import { inp, dragging, look } from './input.js';
 
-const CAMS = ['Helmet', 'Follow', 'Drone'];
+// G.cam is one of these. The button and the C key go through them in the order of ORDER
+export const HEAD = 0,
+  FOLLOW = 1,
+  DRONE = 2,
+  GOGGLES = 3;
+const CAMS = ['Head cam', 'Follow', 'Drone', 'Goggles'],
+  ORDER = [HEAD, GOGGLES, FOLLOW, DRONE];
+export const nextCam = () => setCam(ORDER[(ORDER.indexOf(G.cam) + 1) % ORDER.length]);
+export const nthCam = n => setCam(ORDER[n]);
 export const cp = new V3(); // where it is
 export const ct = new V3(); // what it looks at
 let falling = false,
@@ -17,6 +25,8 @@ let falling = false,
   lookYaw = 0,
   camInit = true,
   roll = 0;
+const eye = new V3(); // his eyes, from his feet, with the jolts taken out
+let nodding = 0;
 // go straight to its place, with no easing
 export const snap = () => (camInit = true);
 // the drone's planned shot for this part of the way
@@ -53,16 +63,16 @@ export function camSign(i) {
   const b = $('bcam');
   b.dataset.v = i;
   b.setAttribute('aria-label', 'Camera: ' + CAMS[i]);
-} /* its picture, and which of the three dots is lit */
+} /* its picture, and which of the four dots is lit */
 export function setCam(i) {
-  if (G.cam === 2 && i !== 2) {
+  if (G.cam === DRONE && i !== DRONE) {
     drone.home();
     tilt.zero();
   }
   /* leaving the drone sends it back to its planned shots */ G.cam = i;
   camInit = true;
   toast(
-    i !== 2 || drone.moved
+    i !== DRONE || drone.moved
       ? CAMS[i]
       : document.body.classList.contains('touch')
         ? 'Drone: two fingers move it, pinch for distance'
@@ -91,11 +101,11 @@ export function camera(dt) {
     s.speed > 2,
     Math.atan2(-gx, gz),
     Math.hypot(gx, gz),
-    G.cam === 2 ? 0.35 : Math.min(0.35, half * 0.5),
-    G.cam === 2 ? 1 : clamp(half, 0.3, 1),
+    G.cam === DRONE ? 0.35 : Math.min(0.35, half * 0.5),
+    G.cam === DRONE ? 1 : clamp(half, 0.3, 1),
     camInit,
   );
-  if (G.cam === 0 && !s.rag) lookYaw = wrap(headYaw + wrap(lookYaw - headYaw) * 0.45);
+  if ((G.cam === HEAD || G.cam === GOGGLES) && !s.rag) lookYaw = wrap(headYaw + wrap(lookYaw - headYaw) * 0.45);
   /* that camera is on his head */ tilt.step(dt, s.speed > 1.5 && !G.home);
   drone.plan(dt, shotAt(), inp.steer);
   if (!dragging()) {
@@ -109,7 +119,10 @@ export function camera(dt) {
   const LX = look.x + tilt.x,
     LY = clamp(look.y + tilt.y, -1.1, 1.1),
     Y = lookYaw + LX,
-    fly = G.cam === 2 && !G.home;
+    fly = G.cam === DRONE && !G.home,
+    mine = G.cam === GOGGLES && !s.rag && !G.home;
+  s.eyes = mine;
+  s.inside.value = +mine;
   s.gaze = [fly ? lookYaw : Y, clamp(Math.atan(Math.sin(Y) * gx - Math.cos(Y) * gz) * 0.55, -0.6, 0.3) - (fly ? 0 : LY * 0.85)];
   /* down the slope ahead of him, and wherever the player looks */ const z = G.zoom || 1,
     dirv = y => new V3(Math.sin(y), 0, -Math.cos(y)),
@@ -121,9 +134,9 @@ export function camera(dt) {
     minH = 0.9;
   if (!!s.rag !== falling) {
     falling = !!s.rag;
-    if (G.cam === 0 || !falling) camInit = true;
+    if (G.cam === HEAD || G.cam === GOGGLES || !falling) camInit = true;
   }
-  if (s.rag && G.cam < 2) {
+  if (s.rag && G.cam !== DRONE) {
     const f = dirv(Y + 0.75),
       g = tan(f),
       D = (5.2 + s.speed * 0.05) * z;
@@ -146,7 +159,7 @@ export function camera(dt) {
     lag = 1.7;
     minH = 1.5;
   } // in among the crowd
-  else if (G.cam === 0) {
+  else if (G.cam === HEAD) {
     const f = dirv(Y),
       g = tan(dirv(lookYaw)),
       hp = s.headPos();
@@ -168,7 +181,24 @@ export function camera(dt) {
     /* a little behind at speed, and it turns with his head */ fov = 96;
     lag = 30;
     minH = 1;
-  } else if (G.cam === 1) {
+  } else if (mine) {
+    // What he sees himself. His hands, poles and skis are where they really are. It rides on his head without the jolts, and the horizon stays nearly level, as people get sick otherwise
+    s.pose(false);
+    const e = s.head.matrixWorld.elements,
+      ahead = clamp(Math.atan(Math.sin(Y) * gx - Math.cos(Y) * gz), -0.9, 0.35) * 0.7 - (cam.aspect < 1 ? 0.34 : 0.4), // his ski tips are just in the picture
+      k = camInit ? 1 : 1 - Math.exp(-dt * 11),
+      f = dirv(Y);
+    eye.lerp(new V3(e[12] - p.x + f.x * 0.05, e[13] - p.y + 0.03, e[14] - p.z + f.z * 0.05), k);
+    nodding += (ahead - nodding) * (camInit ? 1 : 1 - Math.exp(-dt * 3.5));
+    const up = clamp(nodding - LY, -1.35, 1.2);
+    want.copy(p).add(eye);
+    at.copy(want)
+      .addScaledVector(f, 6 * Math.cos(up))
+      .add(new V3(0, 6 * Math.sin(up), 0));
+    fov = 84;
+    lag = 0;
+    minH = 0.3;
+  } else if (G.cam === FOLLOW) {
     const f = dirv(Y),
       g = tan(f),
       D = (6.4 + s.speed * 0.07) * z;
@@ -223,28 +253,29 @@ export function camera(dt) {
     cam.rotateX(Math.atan(Math.tan(cam.fov * 0.00873) * 0.74 * Math.tanh(0.55 * drone.sky)));
   }
   /* he is in the lower part of the picture, with the way ahead and the mountains above him. The phone does nothing here: only the player's fingers move it */ roll +=
-    ((G.cam < 2 ? -s.lean * 0.14 : 0) + (G.cam ? 0 : -s.lie * s.hs * 0.55) - roll) * Math.min(1, dt * 4);
+    ((G.cam !== DRONE ? -s.lean * 0.14 : 0) + (G.cam === HEAD ? -s.lie * s.hs * 0.55 : mine ? -s.lie * s.hs * 0.3 : 0) - roll) *
+    Math.min(1, dt * 4);
   cam.rotateZ(roll);
-  if (s.speed > 12 && G.cam === 0) {
+  if (s.speed > 12 && G.cam === HEAD) {
     const k = (s.speed - 12) * 0.0003;
     cam.rotateX((Math.random() - 0.5) * k);
     cam.rotateY((Math.random() - 0.5) * k);
   }
-  if (G.cam === 0 && !s.rag) {
+  if (G.cam === HEAD && !s.rag) {
     cam.rotateX(-s.fold * 0.38);
     cam.rotateZ(-s.sway * 0.5);
   } // the camera is on his head: a hard landing throws it
   if (!fly && s.rattle + s.judder > 0.02 && !s.rag && !s.air) {
-    const k = s.rattle * 0.0035 + s.judder * (G.cam ? 0.005 : 0.01);
+    const k = (s.rattle * 0.0035 + s.judder * (G.cam ? 0.005 : 0.01)) * (mine ? 0.4 : 1);
     cam.rotateX((Math.random() - 0.5) * k);
     cam.rotateY((Math.random() - 0.5) * k * 0.6);
     cam.rotateZ((Math.random() - 0.5) * k);
   }
   if (!fly && s.shake > 0.02) {
-    /* what shakes him does not shake a drone */ const k = s.shake * 0.045;
+    /* what shakes him does not shake a drone */ const k = s.shake * (mine ? 0.018 : 0.045);
     cam.rotateX((Math.random() - 0.5) * k);
     cam.rotateY((Math.random() - 0.5) * k);
     cam.rotateZ((Math.random() - 0.5) * k);
   }
-  setFov(fov, 0.25);
+  setFov(fov, mine ? 0.1 : 0.25); // his own arms are close to his eyes
 }

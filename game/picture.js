@@ -8,6 +8,7 @@ import { QUAD_V, CLOUD_F, GLOW_F, SOFT_F, MIST_F, FINAL_V, FINAL_F } from './sha
 import { U, UL } from './light.js';
 import { frameNo } from './tiles.js';
 import { base } from './core.js';
+import { HEAD, GOGGLES } from './cameras.js';
 
 export let rt, // the picture, before cloud and light are laid over it
   clouds,
@@ -139,6 +140,7 @@ export function pictureInit() {
       uFade: 1,
       uVig: 0.4,
       uFrost: 0,
+      uGog: 0,
       uTime: 0,
     }),
     { depthTest: false, depthWrite: false, toneMapped: false },
@@ -221,7 +223,8 @@ export function picture(dt) {
     : 0;
   f.uVig.value = 0.16 + hi * 0.16 + hi * G.skier.exert * 0.3;
   G.fog = Math.max(0, (G.fog || 0) - dt * 0.7);
-  f.uFrost.value = G.cam === 0 && G.state === 'play' ? hi * (0.16 + G.fog * 0.4) : 0;
+  f.uFrost.value = (G.cam === HEAD || G.cam === GOGGLES) && G.state === 'play' ? hi * (0.16 + G.fog * 0.4) : 0;
+  f.uGog.value = G.cam === GOGGLES && ['play', 'pause'].includes(G.state) && !G.home && !G.skier.rag ? 1 : 0;
   f.uTime.value = U.uTime.value % 100;
   const gu = glowM.uniforms;
   gu.tC.value = f.tC.value;

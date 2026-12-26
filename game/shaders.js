@@ -266,7 +266,7 @@ void main(){ mediump vec4 k=texture(tCl,vU)*.4+(texture(tCl,vU+uPx*vec2(1.,.4))+
     if(hi<=lo*1.05){ for(int j=0;j<=n;j++) for(int i=0;i<=n;i++){ float z=texelFetch(tDepth,clamp(p+ivec2(i,j),ivec2(0),sz-1),0).r; zl=min(zl,z); zh=max(zh,z); }
       float e=length(vec3((vU*2.-1.)*uEye.xy,1.)); lo=min(lo,min(uEye.z*uEye.w/(uEye.w-zl*(uEye.w-uEye.z))*e,3e4)*.001); hi=max(hi,min(uEye.z*uEye.w/(uEye.w-zh*(uEye.w-uEye.z))*e,3e4)*.001); }
     if(hi>lo*1.05) oE=vec4(1.); } }`;
-export const FINAL_F = /* glsl */ `precision highp float; varying vec2 vU; varying float vS; uniform mediump sampler2D tC,tCl,tG,tMist,tEdge; uniform highp sampler2D tDepth,tDist; uniform vec4 uEye; uniform vec2 uPx; uniform vec3 uSunS; uniform float uExp,uFade,uVig,uFrost,uTime,uPop;
+export const FINAL_F = /* glsl */ `precision highp float; varying vec2 vU; varying float vS; uniform mediump sampler2D tC,tCl,tG,tMist,tEdge; uniform highp sampler2D tDepth,tDist; uniform vec4 uEye; uniform vec2 uPx; uniform vec3 uSunS; uniform float uExp,uFade,uVig,uFrost,uGog,uTime,uPop;
 mediump vec3 aces(mediump vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
 // the clouds are drawn coarser than the ground: at an edge, take them only from spots that see about as far as this one
 float dist(vec2 u){ vec2 e=(u*2.-1.)*uEye.xy; return min(uEye.z*uEye.w/(uEye.w-texture2D(tDepth,u).r*(uEye.w-uEye.z))*sqrt(1.+dot(e,e)),3e4)*.001; }
@@ -289,5 +289,6 @@ void main(){ mediump vec3 c=texture2D(tC,vU).rgb; vec4 k;
   mediump float l=dot(c,vec3(.3,.59,.11)), mx=max(c.r,max(c.g,c.b)), sa=(mx-min(c.r,min(c.g,c.b)))/max(mx,1e-3); c=max(mix(vec3(l),c,1.+uPop*(.42-.26*sa)),0.);
   c*=mix(vec3(.95,.99,1.06),vec3(1.012,1.,.985),smoothstep(.12,.75,l)); c=mix(c,c*c*(3.-2.*c),.40);
   float v=smoothstep(1.02,.38,length(q*vec2(1.05,1.))); c*=mix(1.,v,uVig); c=mix(c,vec3(.80,.87,.94)*(.25+l),uFrost*smoothstep(.42,.80,length(q)));
+  if(uGog>0.){ vec2 e=abs(vU-.5)*2.; e*=e; e*=e; float g=e.x*e.x+e.y*e.y; c=mix(c,vec3(.012,.013,.016),smoothstep(.72,1.25,g)*.96); } // the soft edge of his goggles, in the corners
   c=pow(clamp(c,0.,1.),vec3(1./2.2)); c+=(fract(sin(dot(gl_FragCoord.xy+uTime,vec2(12.9898,78.233)))*43758.5453)-.5)/160.;
   gl_FragColor=vec4(c*uFade,1.); }`;

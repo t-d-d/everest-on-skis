@@ -5,7 +5,7 @@ import { $ } from './dom.js';
 import { clamp } from './math.js';
 import { toast } from './hud.js';
 
-export const act = {}; // { setCam, scout, map, pause, recover, skip, again, zoomBy, mapZoom, mapSlide }
+export const act = {}; // { nextCam, nthCam, hurry, scout, map, pause, recover, skip, again, zoomBy, mapZoom, mapSlide }
 export const K = {};
 export const inp = { steer: 0, go: false, back: 0, stop: false };
 export const look = { x: 0, y: 0, t: 9 }; // how far the player has turned the view, and how long ago
@@ -22,8 +22,9 @@ addEventListener('keydown', e => {
   K[k] = 1;
   act.skip();
   if (G.state === 'play') {
-    if (k === 'c') act.setCam((G.cam + 1) % 3);
-    if (k >= '1' && k <= '3') act.setCam(+k - 1);
+    if (k === 'c') act.nextCam();
+    if (k >= '1' && k <= '4') act.nthCam(+k - 1);
+    if (k === ' ' || k === 'enter') act.hurry();
     if (k === 'f') act.scout();
     if (k === 'm') act.map(true);
     if (k === 'r') act.again();
@@ -69,6 +70,19 @@ export const pinchStep = () => {
   pinch = q;
 }; // once a frame, when both fingers have reported
 addEventListener('pointerup', () => act.skip());
+// a tap on the picture or on Stop, begun once he is down, skips the rest of a fall. A finger that was already there, or that stays, does not
+{
+  let tap = null;
+  addEventListener(
+    'pointerdown',
+    e => (tap = e.target === cv || e.target.id === 'bstop' ? { x: e.clientX, y: e.clientY, t: e.timeStamp, ok: act.canHurry() } : null),
+    true,
+  );
+  addEventListener('pointerup', e => {
+    if (tap?.ok && e.timeStamp - tap.t < 400 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 16) act.hurry();
+    tap = null;
+  });
+}
 const press = e => {
   if (e.pointerType !== 'mouse' && big()) {
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });

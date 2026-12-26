@@ -12,7 +12,7 @@ import { clamp, ss } from './math.js';
 import { iceAt, height, along, progress, T } from './core.js';
 import { radio, snd } from './voice.js';
 import { pace, game } from './run.js';
-import { camera, setCam, snap, shotList } from './cameras.js';
+import { camera, setCam, nextCam, nthCam, snap, shotList, HEAD, GOGGLES } from './cameras.js';
 import { scoutCam, shotCam, shot, SHOT, scout, shotSkip } from './shots.js';
 import { opening, flyCam, flySkip, flight } from './fly.js';
 import { overview, labels, zoomBy, mapZoom, mapSlide } from './overview.js';
@@ -21,7 +21,7 @@ import { ribbonStep, ribbonInit } from './path.js';
 import { $ } from './dom.js';
 import { inp, readInput, look, K, act } from './input.js';
 import { clock, tune, Q } from './speed.js';
-import { begin, map, menu, finish, pause, recover } from './flow.js';
+import { begin, map, menu, finish, pause, recover, canHurry, hurry } from './flow.js';
 import { PLACES, clockFor, measurePlaces } from './places.js';
 import { titles, buttons } from './ui.js';
 import { loadGround } from './helper.js';
@@ -122,7 +122,7 @@ function frame(dt) {
     cloud: G.bank * (1 - (G.top || 0)),
     held: s.held || G.state !== 'play',
     reveal: G.reveal || 0.3,
-    inside: G.cam === 0,
+    inside: G.cam === HEAD || G.cam === GOGGLES,
     stop: !!inp.stop,
     ice: G.state === 'play' && creaking(s.p),
   });
@@ -207,7 +207,10 @@ Object.assign(G, {
 
 // ---- boot --------------------------------------------------------------------------------
 Object.assign(act, {
-  setCam,
+  nextCam,
+  nthCam,
+  canHurry,
+  hurry,
   scout,
   map,
   pause,

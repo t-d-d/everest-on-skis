@@ -231,6 +231,20 @@ export function figure(o, scene) {
     metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.26, metalness: 0.9, envMap: env, envMapIntensity: 1.1 }),
     lens = new THREE.MeshStandardMaterial({ color: 0xd9771c, roughness: 0.06, metalness: 0.95, envMap: env, envMapIntensity: 1.5 }),
     sheet = new THREE.MeshStandardMaterial({ map: topSheet(), roughness: 0.32, envMap: env, envMapIntensity: 0.4 });
+  // Seen from inside his goggles, the camera is in his head. So his head is left out of the picture, but not out of his shadow
+  o.inside = { value: 0 };
+  for (const m of [soft, hard, metal, lens, sheet]) {
+    m.onBeforeCompile = s => {
+      s.uniforms.uInside = o.inside;
+      s.vertexShader =
+        'attribute float near;uniform float uInside;\n' +
+        s.vertexShader.replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\nif(uInside*near>.5) gl_Position=vec4(2.,2.,2.,1.);',
+        );
+    };
+    m.customProgramCacheKey = () => 'inside';
+  }
   o.g = new THREE.Group();
   o.fig = new THREE.Group();
   o.g.add(o.fig); // the parts themselves are never drawn: see rig()
@@ -671,12 +685,17 @@ function rig(o, parts, scene) {
     });
     if (this.boneTexture) this.boneTexture.needsUpdate = true;
   }; // places are kept as metres from his feet, as small numbers are the exact ones
+  const close = q => {
+    for (; q !== o.g; q = q.parent) if (q === o.head) return 1;
+    return 0;
+  };
   o.skin = [...new Set(parts.map(q => q.material))].map(mat => {
     const mine = parts.filter(q => q.material === mat),
       keys = ['position', 'normal', 'uv', ...(mat.vertexColors ? ['color'] : [])],
       A = Object.fromEntries(keys.map(k => [k, []])),
       I = [],
-      B = [];
+      B = [],
+      N = [];
     for (const q of mine) {
       const g = q.geometry,
         c = g.attributes.position.count,
@@ -684,11 +703,13 @@ function rig(o, parts, scene) {
         b = parts.indexOf(q);
       for (const k of keys) for (const v of g.attributes[k].array) A[k].push(v);
       for (let i = 0; i < c; i++) B.push(b, 0, 0, 0);
+      N.push(...Array(c).fill(close(q)));
       if (g.index) for (const i of g.index.array) I.push(k0 + i);
       else for (let i = 0; i < c; i++) I.push(k0 + i);
     }
     const g = new THREE.BufferGeometry();
     for (const k of keys) g.setAttribute(k, new THREE.Float32BufferAttribute(A[k], k === 'uv' ? 2 : 3));
+    g.setAttribute('near', new THREE.Uint8BufferAttribute(N, 1));
     g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(B, 4));
     g.setAttribute(
       'skinWeight',

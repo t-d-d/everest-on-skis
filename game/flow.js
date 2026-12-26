@@ -6,7 +6,7 @@ import { guard, look } from './input.js';
 import { PLACES, MORNING, START, place, stageEnd, nextStage, nameOf, GRADES, END, ROPE } from './places.js';
 import { tiltAsk } from './phone.js';
 import { snd, radio, arrive } from './voice.js';
-import { fade, hud, note } from './hud.js';
+import { fade, hud, note, toast } from './hud.js';
 import { trackBack, TR } from './track.js';
 import { tread, arrived } from './trodden.js';
 import { snap, shotAt, camera } from './cameras.js';
@@ -95,13 +95,63 @@ export function recover() {
   tread();
   snap();
 }
+// He falls a lot, so a tap skips the rest of it, once there has been time to see what happened
+let rush = null, // set while he is being put back: call it and the waiting is over
+  hurried = false;
+const wait = ms =>
+  new Promise(r => {
+    const t = setTimeout(r, hurried ? 0 : ms);
+    rush = () => {
+      hurried = true;
+      clearTimeout(t);
+      r();
+    };
+  });
+export const canHurry = () => G.state === 'play' && !G.home && (G.busy ? !!rush : G.skier.fall > 0 && G.downT > 0.8);
+export async function hurry() {
+  if (!canHurry()) return;
+  const s = G.skier;
+  localStorage.setItem(SKIPS, 9); // he knows now
+  if (G.busy) return rush();
+  hurried = true;
+  if (s.rag) {
+    s.lost = s.why;
+    return;
+  }
+  // a small one, from which he gets up where he is: the rest of it goes by in the dark
+  G.busy = true;
+  await fade(0, 180);
+  for (let t = 0; t < 14 && s.fall && !s.rag && !s.lost; t += 0.011) s.step(0.011, { steer: 0, go: false, back: 0, stop: true });
+  if (s.rag) s.lost = s.why;
+  s.fx.length = 0;
+  G.busy = false;
+  if (s.lost) return;
+  hurried = false;
+  tread();
+  snap();
+  await fade(1, 300);
+}
+// tell him so, the first few times
+const SKIPS = 'skips';
+let told = false;
+export function hint() {
+  const s = G.skier;
+  if (!s.fall) told = false;
+  else if (!told && s.rag && G.downT > 1.1) {
+    told = true;
+    const n = +(localStorage.getItem(SKIPS) || 0);
+    if (n > 3) return;
+    localStorage.setItem(SKIPS, n + 1);
+    toast(document.body.classList.contains('touch') ? 'Tap to skip' : 'Click to skip');
+  }
+}
 export async function lost() {
   if (G.busy) return;
   G.busy = true;
   radio.stop();
   const w = G.skier.rag ? '' : G.skier.lost;
-  await new Promise(r => setTimeout(r, 650));
-  await fade(0, 500);
+  await wait(650);
+  await fade(0, hurried ? 220 : 500);
   if (w) {
     $('card').textContent = w + '. Back to your last safe stop.';
     $('card').classList.add('on');
@@ -110,9 +160,11 @@ export async function lost() {
   trackBack(G.skier.recover());
   tread();
   snap();
-  await new Promise(r => setTimeout(r, w ? 1500 : 500));
+  await wait(w ? 1500 : 500);
+  rush = null;
   $('card').classList.remove('on');
-  await fade(1, 700);
+  await fade(1, hurried ? 350 : 700);
+  hurried = false;
   G.busy = false;
 }
 // darkness catches him at this place, and he goes on in the morning

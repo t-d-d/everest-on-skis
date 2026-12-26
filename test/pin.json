@@ -53,10 +53,10 @@
   "people": "49 5042c49c",
   "menu": "Everest on skis Everest South side Everest North face K2 Early access South face Summit to the Rongbuk Glacier, 2,760 metres down, by the Hornbein Couloir. Steep all the way. Jim Morrison’s line, 15 October 2025. Summit, full run 8,849 m Very hard Below the rock 8,250 m Very hard Couloir mouth 8,000 m Very hard Japanese Couloir 7,130 m Very hard Settings Inspired by First Look: Everest’s North Face (Nat Geo)",
   "places": "[[\"summit\",\"Summit\",8849,0,\"Leave the top on the north side. Follow the snow down to your left, to the high snowfield.\"],[\"nfield\",\"The high snowfield\",8600,318.5,\"The couloir starts at the bottom left corner. Everywhere else ends in cliffs.\"],[\"nrope\",\"Hornbein Couloir\",8520,398.3,\"Two hundred metres of bare rock.\"],[\"nfoot\",\"Below the rock\",8250,658.2,\"The couloir. Narrow, icy and about 48 degrees. Side-slip where you cannot turn.\"],[\"nmouth\",\"Couloir mouth\",8000,857.8,\"Out of the couloir. Straight down the open face, with the rock band on your right.\"],[\"nface\",\"The open face\",7370,1697.6,\"Two cliffs below you. The way goes between them.\"],[\"njap\",\"Japanese Couloir\",7130,2037.6,\"The gully between the two cliffs. It is the only way through to the glacier.\"],[\"nschrund\",\"Bergschrund\",6530,2756.8,\"The bottom of the face. Straight over, then let them run.\"],[\"ncamp1\",\"Camp 1\",6088,4356.5,\"\"]]",
-  "run from summit": "199 m, radio: morrison.summit r1 d100 dn2 d30 ice crust, 4794de1a",
+  "run from summit": "199 m, radio: morrison.summit r1 d100 dn d30 ice crust good3, dd98af14",
   "run from nfoot": "798 m, radio: morrison.nfoot dn d100 rock dn d60 rock morrison.nmouth r1 d30 rock deep dn, 702503ca",
   "run from nmouth": "1038 m, radio: morrison.nmouth broke dn d200 r1 d200 crust good2 ice, 340dd405",
-  "run from njap": "2217 m, radio: morrison.njap r1 d100 dn2 d60 r1 d30 dn d30 l1 d30 rock, 8ad93407"
+  "run from njap": "2217 m, radio: morrison.njap r1 d100 dn d60 r1 d30 dn2 d30 l1 d30, a6f87e48"
  },
  "bargiel": {
   "map near": "2ba986f8",
@@ -112,11 +112,11 @@
   "people": "49 5042c49c",
   "menu": "Everest on skis Everest South side Everest North face K2 Early access South face Summit to Base Camp, 3,500 metres down. Nobody marks the piste. Find the way. Andrzej Bargiel’s line, 22 September 2025. Summit, full run 8,849 m Very hard South Summit 8,749 m Very hard The Balcony 8,400 m Hard South Col 7,906 m Hard Camp 2 6,400 m Easiest Camp 1 6,060 m Very hard Settings Inspired by I Skied Down Mount Everest (Red Bull)",
   "places": "[[\"summit\",\"Summit\",8849,0,\"Stay on the crest, heading south-east. The Kangshung Face drops away on your left, the Southwest Face on your right.\"],[\"step\",\"Hillary Step\",8790,156.7,\"Narrow, steep and buried in snow. Side-slip it.\"],[\"ssummit\",\"South Summit\",8749,356.9,\"The ridge bends left here, down to the Balcony. Straight on is the Southwest Face, which ends in rock.\"],[\"balcony\",\"The Balcony\",8400,806.2,\"Leave the ridge. Turn right and drop south, down the snow face to the South Col.\"],[\"col\",\"South Col, Camp 4\",7906,1765.8,\"The usual way goes left, over the Geneva Spur and down the Lhotse Face. The film line drops west from the tents, straight down the couloir.\"],[\"schrund\",\"Bergschrund\",6730,3485.4,\"A long crack runs along the foot of the face. Cross where the snow bridges it.\"],[\"camp2\",\"Camp 2\",6400,5285,\"The Western Cwm. Long, gentle and crossed by crevasses. Keep your speed and read the shadows.\"],[\"camp1\",\"Camp 1\",6060,7782.2,\"Top of the Khumbu Icefall. Start down the right side, under the West Shoulder, then work across left to the rock below Nuptse.\"],[\"buttress\",\"The rock buttress\",5740,9700.1,\"Cross the snow shelf at the foot of the rock wall, then drop onto the avalanche slope beyond it.\"],[\"bc\",\"Base Camp\",5364,11963,\"\"]]",
-  "run from summit": "97 m, radio: bargiel.summit corn deep r1 d200 bargiel.step dawa r3 d30, f8dfedbf",
-  "run from ssummit": "567 m, radio: bargiel.ssummit dn d200 deep dn2 d200, 9479325e",
-  "run from balcony": "1006 m, radio: bargiel.balcony deep dn2 d200 good2 tips, 2d54a35",
-  "run from col": "2006 m, radio: bargiel.col ice dn2 d200 crust soft deep dn2 d200, a5137831",
-  "run from camp2": "5505 m, radio: bargiel.camp2 c12 d100 crust r1 d200 soft c12 d200 l3 d200 c12 d100 r1, c930474c",
-  "run from camp1": "7962 m, radio: bargiel.camp1 c12 d100 r2 d200 c12 d200 c2 d100, 101a95db"
+  "run from summit": "237 m, radio: bargiel.summit deep corn r1 bargiel.step r2 d200 r1 d200 rock corn c1, afc28ec4",
+  "run from ssummit": "567 m, radio: bargiel.ssummit dn2 d200 deep dn d200 tips r1, f8aa0184",
+  "run from balcony": "1006 m, radio: bargiel.balcony deep dn2 d200 good2 tips, 613f79de",
+  "run from col": "2006 m, radio: bargiel.col ice dn d200 crust soft deep dn2 d200, b4b5ebb4",
+  "run from camp2": "5505 m, radio: bargiel.camp2 c12 d100 crust c11 d200 soft c12 d200 l3 d200 c12 d100 r1, 32eb5dda",
+  "run from camp1": "7962 m, radio: bargiel.camp1 c12 d100 r2 d200 c11 d200 c12 d100, 98dce420"
  }
 }

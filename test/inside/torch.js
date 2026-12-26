@@ -41,8 +41,8 @@ export default async function (g) {
       g.sim(1 / 30);
     }
   };
-  for (const c of [0, 1]) {
-    const where = c ? 'from behind' : 'from his helmet';
+  for (const c of [0, 1, 3]) {
+    const where = ['from his helmet', 'from behind', , 'from his goggles'][c];
     go(1900, false, c, 0);
     g.scale = 0.1;
     g.resize();

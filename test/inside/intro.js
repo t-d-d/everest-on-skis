@@ -10,7 +10,7 @@ export default async function (g) {
       C.updateMatrixWorld();
       return [C.position.x, C.position.y, C.position.z, -e[8], -e[9], -e[10]];
     };
-  for (const [k, cam] of g.PLACES.filter(p => p.grade).map((p, i) => [p.k, [1, 1, 0, 2, 2, 1][i]])) {
+  for (const [k, cam] of g.PLACES.filter(p => p.grade).map((p, i) => [p.k, [1, 3, 0, 2, 2, 1][i]])) {
     g.cam = cam;
     const pr = g.begin(k);
     while (g.state !== 'intro') await sl(20);

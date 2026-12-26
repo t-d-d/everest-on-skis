@@ -69,7 +69,7 @@ async function measure([pics, engine]) {
   if (pics) { for (let i = 0; i < 4; i++) g.frame(.016); await shot('menu'); }
   for (const [i, k] of starts.entries()) {
     while (g.busy) await new Promise(r => setTimeout(r, 100));
-    g.skier.lost = null; window.__seed(100 + i); await g.begin(k); window.__seed(200 + i); g.setCam(i % 3); const o = [], s = S; let far = 0;
+    g.skier.lost = null; window.__seed(100 + i); await g.begin(k); window.__seed(200 + i); g.setCam(i % 4); const o = [], s = S; let far = 0;
     for (let t = 0; t < 1100; t++) {
       const pr = g.progress(s.p.x, s.p.z), a = g.along(pr.d + 14 + s.speed * 1.3), e = wrap(Math.atan2(a[0] - s.p.x, -(a[1] - s.p.z)) - s.yaw), wild = t > 950; // follows the line, and thrashes about at the end
       for (const q in g.K) g.K[q] = 0;
