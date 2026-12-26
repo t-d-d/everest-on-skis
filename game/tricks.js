@@ -50,7 +50,7 @@ export class Tricks {
       this.next = q;
       return true;
     }
-    if (left < q.time * CHANCE) return false; // no chance, so it was him steering
+    if (left < q.time * CHANCE) return false; // no chance
     this.easing = 0;
     this.now = q;
     return true;

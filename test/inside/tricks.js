@@ -71,6 +71,17 @@ export default async function (g) {
     );
     say(!r.news && r.over < 0.2 && !s.trick.total, `${k} in a hop: no trick, and nothing said (${r.news})`);
   }
+  // the keys that steer do nothing but steer, however big the drop
+  for (const k of ['ArrowDown', 'ArrowRight']) {
+    r = jump([
+      [0, 'b', 'keyup'],
+      [0.05, k],
+      [0.3, k, 'keyup'],
+      [0.4, k],
+      [0.5, k, 'keyup'],
+    ]);
+    say(!r.news && r.over < 0.4 && !s.trick.total, `${k} without B, off a drop: no trick (${r.news})`);
+  }
   r = jump([]);
   const drop = r.t;
   say(drop > 1.2 && drop < 2.2, `the drop used here: ${drop.toFixed(2)} s in the air`);

@@ -12,16 +12,18 @@ export const look = { x: 0, y: 0, t: 9 }; // how far the player has turned the v
 let drag = null,
   stick = null;
 export const dragging = () => !!drag;
-// In the air the same thumb does tricks: a quick move of it any way, or an arrow key pressed anew. Kept there, he goes on turning
+// One button hops and does the tricks, so that what steers only ever steers: a tap hops, and in the air a quick move of the thumb from there does one, any way.
+// On a keyboard, an arrow pressed while B is down. Kept there, he goes on turning
 const WAYS = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] },
   FAR = 26, // pixels, within
   QUICK = 170, // ms
   flicked = { keys: new Set(), from: null, x: 0, y: 0 },
-  trail = []; // where the thumb has just been
+  trail = []; // where that thumb has just been
+let thumb = null; // the one on Hop
 const flickStep = e => {
   trail.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
   while (trail[0].t < e.timeStamp - QUICK) trail.shift();
-  if (!act.flying()) return void trail.splice(0, trail.length - 1); // on the snow it steers, and none of that counts
+  if (!act.flying()) return void trail.splice(0, trail.length - 1); // on the snow none of it counts
   // from the place in that time which was furthest from here
   let a = null,
     far = FAR;
@@ -51,7 +53,7 @@ addEventListener('keydown', e => {
   K[k] = 1;
   act.skip();
   if (G.state === 'play') {
-    if (WAYS[k] && act.flying()) {
+    if (WAYS[k] && K.b && act.flying()) {
       inp.flick = { x: WAYS[k][0], y: WAYS[k][1] };
       flicked.keys.add(k);
     }
@@ -131,9 +133,6 @@ const press = e => {
   }
   if (e.pointerType !== 'mouse' && G.state === 'play' && !stick && !drag) {
     stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, t: e.timeStamp };
-    flicked.from = null;
-    trail.length = 0;
-    trail.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
     $('stick').style.cssText = `left:${e.clientX}px;top:${e.clientY}px;display:block`;
   } else {
     drag ??= { at: new Map() };
@@ -153,6 +152,37 @@ const press = e => {
   } catch {}
 };
 cv.addEventListener('pointerdown', press);
+// Hop: it hops as it is pressed, and then follows the thumb a little way
+{
+  const hop = $('bhop'),
+    put = e => (thumb = Object.assign(thumb, { x: e.clientX, y: e.clientY }));
+  hop.addEventListener('pointerdown', e => {
+    act.hop();
+    thumb = { id: e.pointerId, x0: e.clientX, y0: e.clientY };
+    put(e);
+    flicked.from = null;
+    trail.length = 0;
+    trail.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
+    try {
+      hop.setPointerCapture(e.pointerId);
+    } catch {}
+  });
+  hop.addEventListener('pointermove', e => {
+    if (thumb?.id !== e.pointerId) return;
+    flickStep(e);
+    put(e);
+    const x = e.clientX - thumb.x0,
+      y = e.clientY - thumb.y0,
+      k = Math.min(1, 22 / (Math.hypot(x, y) || 1));
+    hop.style.transform = `translate(${x * k}px,${y * k}px)`;
+  });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    hop.addEventListener(n, e => {
+      if (thumb?.id !== e.pointerId) return;
+      thumb = flicked.from = null;
+      hop.style.transform = '';
+    });
+}
 // the buttons are where a thumb may come down to steer. A tap there presses the button; a drag from there skis
 {
   let on = null,
@@ -183,8 +213,6 @@ cv.addEventListener('pointerdown', press);
 
 cv.addEventListener('pointermove', e => {
   if (stick?.id === e.pointerId) {
-    flickStep(e);
-    [stick.px, stick.py] = [e.clientX, e.clientY];
     stick.dx = clamp((e.clientX - stick.x) / 55, -1, 1);
     stick.dy = clamp((e.clientY - stick.y) / 55, -1, 1);
     $('nub').style.transform = `translate(${stick.dx * 34}px,${stick.dy * 34}px)`;
@@ -214,7 +242,6 @@ cv.addEventListener('pointermove', e => {
 });
 const noStick = () => {
     stick = null;
-    flicked.from = null;
     $('stick').style.display = 'none';
     $('nub').style.transform = '';
   },
@@ -293,16 +320,10 @@ cv.addEventListener(
   },
   { passive: false },
 );
-// a thumb or a key that did the trick does not steer or brake as well, in the air or after it, until it is moved again
+// a key that did the trick does not steer or brake as well, in the air or after it, until it is pressed again
 const rest = () => {
   for (const k of flicked.keys) K[k] = 0;
   flicked.keys.clear();
-  if (stick?.px !== undefined && flicked.from) {
-    Object.assign(stick, { x: stick.px, y: stick.py, dx: 0, dy: 0 });
-    $('stick').style.left = stick.x + 'px';
-    $('stick').style.top = stick.y + 'px';
-    $('nub').style.transform = '';
-  }
   flicked.from = null;
 };
 let tricking = false;
@@ -313,7 +334,7 @@ export function readInput(dt = 0) {
     flicked.from = null;
     flicked.keys.clear();
   }
-  inp.hold = [...flicked.keys].some(k => K[k]) || !!(o && stick && (stick.px - o.x) * flicked.x + (stick.py - o.y) * flicked.y > FAR * 0.7);
+  inp.hold = [...flicked.keys].some(k => K[k]) || !!(o && thumb && (thumb.x - o.x) * flicked.x + (thumb.y - o.y) * flicked.y > FAR * 0.7);
   if (tricking && !on) {
     rest();
     if (tuck) tuck = 1.2;

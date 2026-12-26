@@ -34,7 +34,7 @@ Then go to http://localhost:8000. The page loads three.js and its fonts from the
 | ↓ / S | Slow down by skidding while you steer. Once slow, side-slip |
 | Space | Hold for a hockey stop |
 | B | Small hop, on the Brévent and Olympus Mons |
-| An arrow, in the air | A trick, on the same two: sideways spins him, up or down flips him, two at once do both. Hold it to go round again |
+| B held and an arrow, in the air | A trick, on the same two: sideways spins him, up or down flips him, two at once do both. Hold it to go round again |
 | C, or 1 to 4 | Camera: head cam, goggles, follow, drone |
 | R | Radio: say again |
 | F | Scout with the drone (when stopped) |
@@ -47,7 +47,7 @@ Drag to look around and scroll to zoom. On the map, use + and −, scroll, or pi
 
 The drone always follows him and points one way: it does not swing round when he turns. It has a planned shot for each part of the way: from the side on the summit ridge, high over the Icefall, low behind him in the Western Cwm. You can also put it where you like, and it stays there. Drag sideways to circle him, and down or up to lift or lower it. Scroll or pinch for distance. On a touch screen use two fingers, or one finger of the other hand while a thumb steers. Double-click, or tap twice with two fingers, to send it back to its planned shots. Going to another camera does that too, and so does a new start.
 
-On the Brévent and Olympus Mons, on a touch screen, **Hop** gives a little more air off a bump, and off a big one a flick of the steering thumb does a trick. A flip takes about a second, so it needs a real drop. Land it facing forwards or backwards to score; each one landed in a row multiplies the next, up to ten times. A trick that goes wrong costs only the multiplier. The names, the points and how long each takes are in `game/tricks.js`. And about once in 500 jumps, something happens that nobody expects.
+On the Brévent and Olympus Mons, on a touch screen, **Hop** gives a little more air off a bump, and off a big one a swipe from **Hop** does a trick: up or down flips him, sideways spins him, a corner does both. The steering thumb only ever steers. A flip takes about a second, so it needs a real drop. Land it facing forwards or backwards to score; each one landed in a row multiplies the next, up to ten times. A trick that goes wrong costs only the multiplier. The names, the points and how long each takes are in `game/tricks.js`. And about once in 500 jumps, something happens that nobody expects.
 
 A tap, a click, Space or Enter skips the rest of a fall.
 
