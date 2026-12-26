@@ -1,8 +1,41 @@
 {
-  "centre": [426800, 5881600],
+  "centre": [
+    426800,
+    5881600
+  ],
   "epsg": 32630,
-  "finer": { "files": ["laser4.tif"], "add": 0 },
-  "peaks": [[1087, 1169, 1085]],
-  "store": [7, -100],
-  "lines": []
+  "finer": {
+    "files": [
+      "laser4.tif"
+    ],
+    "add": 0
+  },
+  "peaks": [
+    [
+      1087,
+      1169,
+      1085
+    ]
+  ],
+  "store": [
+    7,
+    -100
+  ],
+  "lines": [],
+  "run": {
+    "x": -2200,
+    "z": -4100,
+    "w": 7200,
+    "h": 5500,
+    "step": 1
+  },
+  "spoken": {
+    "Yr Wyddfa": "Urr With-va",
+    "Bwlch Glas": "Boolk Glahss",
+    "Clogwyn": "Clog-win",
+    "Crib Goch": "Creeb Gawk",
+    "Llanberis": "Hlan-berris",
+    "Pen-y-Pass": "Pen-uh-Pass",
+    "Pyg": "Pig"
+  }
 }

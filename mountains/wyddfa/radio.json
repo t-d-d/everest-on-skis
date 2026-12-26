@@ -1,0 +1,57 @@
+{
+"steep": [
+0,
+2.22,
+"It steepens below you. Pick your line."
+],
+"roll": [
+2.52,
+2.557,
+"Rollover below. Hop off the edge of it, if you like."
+],
+"llanberis.summit": [
+5.377,
+5.761,
+"Radio check. You're on the top of Yr Wyddfa, the highest point in Wales. Follow the ridge north, down to the saddle."
+],
+"llanberis.glas": [
+11.438,
+5.789,
+"Bwlch Glas. Bear left here, below the next top. The slope on your left runs out over cliffs, so stay up on the path."
+],
+"llanberis.clogwyn": [
+17.526,
+4.697,
+"This is Clogwyn. The steepest part of the path is next. After that it's wide open."
+],
+"llanberis.halfway": [
+22.523,
+4.318,
+"Halfway House. Easy from here. Let them run, and hop off anything you like."
+],
+"llanberis.gate": [
+27.14,
+4.91,
+"The open hill ends here. The last bit is the lane, and the lane is steep. Watch your speed."
+],
+"llanberis.foot": [
+32.351,
+4.199,
+"That's Llanberis. All the way down on skis. Time for a mug of tea."
+],
+"cribgoch.east": [
+36.849,
+8.864,
+"You're on the east top of Crib Goch. The crest is behind you, and that one you'd have to walk. The way down is the ridge in front. Short turns, and stay on the snow between the rocks."
+],
+"cribgoch.moch": [
+46.014,
+5.337,
+"You're down on the pass. The hard part is over. Follow the Pyg track along the side of the hill, all the way round."
+],
+"cribgoch.foot": [
+51.651,
+4.233,
+"That's Pen-y-Pass. Down Crib Goch on skis. I would not have done that."
+]
+}

@@ -5,13 +5,13 @@
 3. What is too steep or sticks out too sharply for snow is rock."""
 import json, pathlib, sys
 import numpy as np
-from scipy.ndimage import distance_transform_edt, gaussian_filter as G, gaussian_filter1d, grey_closing, map_coordinates
+from scipy.ndimage import distance_transform_edt, gaussian_filter as G, gaussian_filter1d, map_coordinates
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from mountain import HALF, RES, Mountain, lossless, read_heights, ss
+from mountain import Mountain, ss
+from winter import slope, smooth_way, winter, write_parts
 
-MORE = 1  # how much bigger
 ROUGH = 1  # metres
 
 
@@ -37,36 +37,6 @@ def crag(b, z, top):
     top = np.where(Z > -4034, np.minimum(top - 1, 2510.5 - 1.2 * np.maximum(0, X + 2822)), top)
     w = ss(-2870, -2862, X) * ss(-2796, -2804, X) * ss(-4072, -4064, Z) * ss(-4008, -4016, Z)
     return z + np.where(np.isfinite(top), w * np.maximum(0, top - z), 0)
-
-
-def slope(z, c):
-    dz, dx = np.gradient(z, c)
-    return np.degrees(np.arctan(np.hypot(dx, dz)))
-
-
-def winter(z, c, more=MORE):
-    """the snow surface, and where bare rock shows, 0 to 1"""
-    steep = slope(G(z, 2 / c), c)
-    holds = 1 - ss(44, 56, steep)  # snow lies here
-    lid = grey_closing(G(z, .8 / c), size=round(7 / c) | 1)  # a stiff sheet laid over the boulders
-    lid = G(lid, 1.6 / c)
-    fill = np.clip(G(z, 9 / c) - z, 0, 3.2) * .5  # and drifts in the hollows
-    s = z + holds * np.clip(np.maximum(lid - z, fill), 0, 3.5) + .8 * holds
-    s = G(s, 1.5 / c) * holds + s * (1 - holds)
-    band = G(s, 2.2 / c) - G(s, 13 / c)
-    band = 2.6 * np.tanh(band / 2.6)
-    soft = 1 - ss(38, 50, slope(G(s, 5 / c), c))
-    s = s + band * more * G(soft, 4 / c)
-    rock = np.clip(ss(46, 56, slope(G(s, 1.2 / c), c)) + ss(1.2, 2.6, G(z, 1 / c) + .8 - s), 0, 1)
-    return s, G(rock, .8 / c)
-
-
-def smooth_way(points, step=1., by=9):
-    """a rounded line through points, one place every step metres"""
-    p = np.array(points, float)
-    d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
-    q = np.arange(0, d[-1], step)
-    return np.c_[[gaussian_filter1d(np.interp(q, d, p[:, k]), by / step, mode='nearest') for k in (0, 1)]].T
 
 
 def dig(m, s):
@@ -177,25 +147,4 @@ if __name__ == '__main__':
     m = Mountain('brevent')
     b = m.build['run']
     s, rock = surface(m)
-    # what the 8 m map has there, read as the game reads it: these pictures say how much to add to that
-    near = read_heights(m.ground / 'near_h.webp', m.store)
-    X, Z = np.meshgrid(b['x'] + np.arange(s.shape[1]) * b['step'], b['z'] + np.arange(s.shape[0]) * b['step'])
-    under = map_coordinates(near, [(Z + HALF) / RES - .5, (X + HALF) / RES - .5], order=3, mode='nearest')
-    has = np.zeros((s.shape[0] + 2, s.shape[1] + 2), bool)
-    at = lambda x, z: (round(x - b['x']), round(z - b['z']))
-    for _, x, z, w, h in PARTS:
-        i, j = at(x, z)
-        has[j + 1:j + h + 1, i + 1:i + w + 1] = True
-    own = ss(1.5, 34, distance_transform_edt(has)[1:-1, 1:-1])  # fades out at the outer edge of the two together, not where they meet
-    add = np.clip(np.round(((s - under) * own + 160) * 200), 0, 65535).astype(int)
-    low = []
-    for name, x, z, w, h in PARTS:
-        i, j = at(x, z)
-        c = np.s_[j:j + h, i:i + w]
-        im = np.zeros((2 * h, w, 3), 'uint8')
-        im[:h, :, 0], im[:h, :, 1], im[:h, :, 2] = add[c] >> 8, add[c] & 255, np.round(rock[c] * 255 / 5) * 5
-        im[h:, :, 0] = np.round(own[c] * 255)
-        lossless(m.ground / f'{name}.webp', im)
-        low.append({'f': f'{name}.webp', 'x': x, 'z': z, 'w': w, 'h': h, 'step': b['step']})
-    m.json('low.json', low)
-    print(f'  added to the 8 m map: {np.percentile((s - under)[own > .9], [0, 1, 50, 99, 100]).round(1)} m, rock on {100 * rock.mean():.0f}%')
+    write_parts(m, b, s, rock, PARTS)

@@ -13,7 +13,7 @@ There is also a first try at **K2**, made from satellite data and NASA's 8 m sur
 
 **The Brévent**, above Chamonix, is for playing: hops, tricks and jumps all the way down. Seven marked pistes to choose from, with their real names and colours, and where two part the way on the snow splits and each branch has a sign. Take either one. And one run off the pistes: the Couloir Bellin, 40 degrees down a gully beside the summit cliff and out through the bowl to Chamonix. Dots lead to the drop-in, and after that nothing is marked. The ground is IGN's laser survey, measured to the metre. The jumps are the mountain's own lips and rolls, made bigger, with smooth landings, and he floats a little: in the air he has three quarters of his weight. The flat parts are rolled smooth, so he keeps his speed. The lifts, stations, restaurants and huts stand where they really are, at their real heights, and the lifts are running. So do the trees along Nants and round it, 58,000 of them, each as tall as it is: spruces under snow, bare larches and broad-leaved trees. Do not ski into any of it.
 
-And one that nobody has done: **Olympus Mons**, on Mars. An imagined run off the edge of the volcano and down its cliffs, 7,200 metres of them, to the plain. The shape of the ground is real, measured from orbit. It has the gravity of Mars, and red dust in place of snow. How that would ski is a guess.
+**Yr Wyddfa**, the highest mountain in Wales, white from the summit to the village. Two ways down: the **Llanberis path**, six and a half kilometres of open hill, and **Crib Goch**, from the end of its knife edge down the east ridge to the Pyg track and Pen-y-Pass. The knife edge itself is too rocky to ski. The shape of the ground is real, from the Welsh Government's laser survey, measured to the metre. The snow is made up: it is hardly ever that deep. There are hops and tricks here too. The railway and the other paths are still to come.
 
 **[Play it here](https://t-d-d.github.io/everest-on-skis/)**
 
@@ -33,7 +33,7 @@ Then go to http://localhost:8000. The page loads three.js and its fonts from the
 | ← → / A D | Steer |
 | ↓ / S | Slow down by skidding while you steer. Once slow, side-slip |
 | Space | Hold for a hockey stop |
-| B | Small hop, on the Brévent and Olympus Mons |
+| B | Small hop, on the Brévent and Yr Wyddfa |
 | B held and an arrow, in the air | A trick, on the same two: sideways spins him, up or down flips him, two at once do both. Hold it to go round again |
 | C, or 1 to 4 | Camera: head cam, goggles, follow, drone |
 | R | Radio: say again |
@@ -47,7 +47,7 @@ Drag to look around and scroll to zoom. On the map, use + and −, scroll, or pi
 
 The drone always follows him and points one way: it does not swing round when he turns. It has a planned shot for each part of the way: from the side on the summit ridge, high over the Icefall, low behind him in the Western Cwm. You can also put it where you like, and it stays there. Drag sideways to circle him, and down or up to lift or lower it. Scroll or pinch for distance. On a touch screen use two fingers, or one finger of the other hand while a thumb steers. Double-click, or tap twice with two fingers, to send it back to its planned shots. Going to another camera does that too, and so does a new start.
 
-On the Brévent and Olympus Mons, on a touch screen, **Hop** gives a little more air off a bump, and off a big one a swipe from **Hop** does a trick: up or down flips him, sideways spins him, a corner does both. The steering thumb only ever steers. A flip takes about a second, so it needs a real drop. Land it facing forwards or backwards to score; each one landed in a row multiplies the next, up to ten times. A trick that goes wrong costs only the multiplier. The names, the points and how long each takes are in `game/tricks.js`. And about once in 500 jumps, something happens that nobody expects.
+On the Brévent and Yr Wyddfa, on a touch screen, **Hop** gives a little more air off a bump, and off a big one a swipe from **Hop** does a trick: up or down flips him, sideways spins him, a corner does both. The steering thumb only ever steers. A flip takes about a second, so it needs a real drop. Land it facing forwards or backwards to score; each one landed in a row multiplies the next, up to ten times. A trick that goes wrong costs only the multiplier. The names, the points and how long each takes are in `game/tricks.js`. And about once in 500 jumps, something happens that nobody expects.
 
 A tap, a click, Space or Enter skips the rest of a fall.
 
@@ -109,7 +109,7 @@ pip install -r tools/requirements.txt
 python tools/build.py k2
 ```
 
-That fetches what it needs and takes two to three minutes. `olympus` needs nothing more than `python tools/olympus/fetch.py` first. `brevent` has its own order, under [Lifts and buildings](NEW-MOUNTAIN.md#lifts-and-buildings). The other two also need NASA's 8 m heights. `python tools/fetch.py k2 finer` lists the files for a mountain. For Everest that is one tile, which takes a free [NASA Earthdata login](https://urs.earthdata.nasa.gov/users/new). Download [tile 677](https://data.nsidc.earthdatacloud.nasa.gov/nsidc-cumulus-prod-protected/HMA/HMA_DEM8m_MOS/1/2002/01/28/HMA_DEM8m_MOS_20170716_tile-677.tif), cut it down to the map with `python tools/fetch.py everest cut <the file>`, and run `python tools/build.py everest`. To compare with what is there first, add `--to` and a new folder.
+That fetches what it needs and takes two to three minutes. `wyddfa` needs `fetch.py` and `paths.py` in `tools/wyddfa/` first, then `python tools/build.py wyddfa ground`, then `tools/wyddfa/run.py`. `brevent` has its own order, under [Lifts and buildings](NEW-MOUNTAIN.md#lifts-and-buildings). The other two also need NASA's 8 m heights. `python tools/fetch.py k2 finer` lists the files for a mountain. For Everest that is one tile, which takes a free [NASA Earthdata login](https://urs.earthdata.nasa.gov/users/new). Download [tile 677](https://data.nsidc.earthdatacloud.nasa.gov/nsidc-cumulus-prod-protected/HMA/HMA_DEM8m_MOS/1/2002/01/28/HMA_DEM8m_MOS_20170716_tile-677.tif), cut it down to the map with `python tools/fetch.py everest cut <the file>`, and run `python tools/build.py everest`. To compare with what is there first, add `--to` and a new folder.
 
 Everest has more on top of that, all of it in `tools/everest/`:
 
@@ -155,7 +155,7 @@ Elevation detail is 8 m near the route (images from 2002 to 2016) and 30 m furth
 - Elevation elsewhere: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA; all rights reserved. Modified.
 - Snow and rock: contains modified Copernicus Sentinel data 2018 and 2025.
 - The Brévent: heights from [LiDAR HD](https://geoservices.ign.fr/lidarhd), © IGN, [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/). Modified: the bumps are bigger, and dips and boulders are under snow. Lifts and buildings: [BD TOPO](https://geoservices.ign.fr/bdtopo), © IGN, under the same licence, with their heights measured from LiDAR HD. Trees: each found in LiDAR HD, and its kind from [BD Forêt](https://geoservices.ign.fr/bdforet), © IGN, under the same licence. Snow and rock: contains modified Copernicus Sentinel data 2024. Names and pistes: © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/).
-- Olympus Mons: height models and pictures from the Context Camera on Mars Reconnaissance Orbiter, NASA/JPL/MSSS, made and controlled by the USGS Astrogeology Science Center, public domain. Further off: the [HRSC and MOLA blended model](https://astrogeology.usgs.gov/search/map/mars_mgs_mola_mex_hrsc_blended_dem_global_200m), ESA/DLR/FU Berlin, NASA and USGS. Modified.
+- Yr Wyddfa: heights from the [1 m LiDAR of 2020 to 2023](https://datamap.gov.wales/), Welsh Government. Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Modified: dips and boulders are under snow, and the rolls are a little bigger. Paths and names: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL. Further off: Copernicus DEM, as above.
 - Climbing route (`mountains/everest/ground/routes.json`, `tools/everest/climbers.json`): © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/).
 - Radio voice (`assets/radio.mp3`, `mountains/*/radio.mp3`): made with [Piper](https://github.com/OHF-Voice/piper1-gpl), trained on [OpenSLR 83](https://www.openslr.org/83/), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - Sound effects (`assets/hits.mp3`, `assets/beds.mp3`): recordings from [Freesound](https://freesound.org), cut, layered, filtered and changed in pitch. These need credit:

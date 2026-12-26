@@ -2,6 +2,6 @@
 import everest from './everest/mountain.js';
 import k2 from './k2/mountain.js';
 import brevent from './brevent/mountain.js';
-import olympus from './olympus/mountain.js';
+import wyddfa from './wyddfa/mountain.js';
 
-export default [everest, k2, brevent, olympus];
+export default [everest, k2, brevent, wyddfa];

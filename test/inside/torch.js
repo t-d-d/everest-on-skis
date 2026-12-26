@@ -47,7 +47,20 @@ export default async function (g) {
   let slope = on(1900);
   for (let i = 0; i < 60; i++, slope = on(slope + 20)) {
     go(slope, false, 1, 0);
-    if (s.slope > 18 && s.slope < 40) break;
+    const [x, z] = [s.p.x, s.p.z],
+      l = Math.hypot(s.n.x, s.n.z),
+      across = [s.n.z / l, -s.n.x / l],
+      steep = [-12, 0, 12].every(m => {
+        const a =
+          Math.atan(
+            Math.abs(
+              g.height(x + across[0] * m + (s.n.x / l) * 4, z + across[1] * m + (s.n.z / l) * 4, 1) -
+                g.height(x + across[0] * m, z + across[1] * m, 1),
+            ) / 4,
+          ) * D;
+        return a > 18 && a < 40;
+      });
+    if (steep) break; // and as steep to either side, where he slides before he stops
   }
   for (const c of [0, 1, 3]) {
     const where = ['from his helmet', 'from behind', , 'from his goggles'][c];

@@ -11,6 +11,14 @@ HASTE = ('crev', 'rock', 'tips', 'ice', 'crust')  # said faster
 file = lambda k, words: KEEP / f'{k}-{zlib.crc32(words.encode()):08x}.wav'
 
 
+def aloud(name, words):
+    """names the voice would get wrong are spelled as they sound, only for it: `spoken` in the mountain's build.json"""
+    f = ROOT / 'mountains' / name / 'build.json'
+    for a, b in (json.loads(f.read_text()).get('spoken', {}) if f.exists() else {}).items():
+        words = words.replace(a, b)
+    return words
+
+
 def speak(todo):
     from piper import PiperVoice, SynthesisConfig
     v = PiperVoice.load(KEEP / 'northern_english_male.onnx')
@@ -23,8 +31,8 @@ def speak(todo):
 def join(clips, out):
     """one sound file, and a list of where each clip starts, how long it is and what it says"""
     parts, index, t = [], {}, 0
-    for k, words in clips.items():
-        w = wave.open(str(file(k, words)))
+    for k, (words, said) in clips.items():
+        w = wave.open(str(file(k, said)))
         rate = w.getframerate()
         a = np.frombuffer(w.readframes(w.getnframes()), '<i2').astype('f4')
         loud = np.abs(a) > 350
@@ -48,8 +56,8 @@ if __name__ == '__main__':
     sets = {'general': json.loads((ROOT / 'tools/phrases.json').read_text())}
     sets |= json.loads(subprocess.check_output(['node', ROOT / 'tools/words.mjs']))
     for name in sys.argv[1:] or sets:
-        clips = sets[name]
-        todo = {k: w for k, w in clips.items() if not file(k, w).exists()}
+        clips = {k: (w, aloud(name, w)) for k, w in sets[name].items()}
+        todo = {k: a for k, (w, a) in clips.items() if not file(k, a).exists()}
         if todo:
             speak(todo)
         if clips:

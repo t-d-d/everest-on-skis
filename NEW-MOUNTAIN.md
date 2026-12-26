@@ -160,6 +160,15 @@ The Brévent is the example: `mountains/brevent/` and `tools/brevent/`.
 - `tools/brevent/fetch.py` gets the laser heights, `run.py` turns them into a snowy surface with bigger bumps and writes the two pictures, and `find.py` sends thousands of made-up skiers down it and keeps the way with the best jumps, in `line.json`. The order to run them all in is under Lifts and buildings
 - `node test/run.js play --day brevent` says how many jumps and falls there are to a kilometre
 
+### Snow where there is hardly ever any
+
+Yr Wyddfa is the example: `mountains/wyddfa/` and `tools/wyddfa/`. No satellite picture shows it white from top to bottom, so none is used.
+
+- `tools/wyddfa/fetch.py` gets the laser heights. `make` in `tweaks.py` then takes the place of the satellite steps: rock is where it is too steep for snow, and the sea is rock so low down that `rock.layers` in `mountain.js` can paint it as water
+- `paths.py` takes the ways down from OpenStreetMap, as the paths people walk. A new path is one more entry in `PATHS`, a descent's file, and a patch in `run.py` if it leaves the ones there are
+- `run.py` puts the snow on (`tools/winter.py`, which the Brévent uses too). A patch can have squares of 2 m where the ground is smooth
+- `spoken` in `build.json` spells names the way they sound, for the radio's voice only
+
 ### Marked pistes
 
 A ski area is not one line but a net of them, and he may ski any of it. The Brévent is the example: `pistes: true` in `mountain.js`.
@@ -210,7 +219,7 @@ Only where a way down goes through a real forest. The Brévent has them: `woods`
 
 ## Somewhere that is not on Earth
 
-Olympus Mons, on Mars, is the example. `mountains/olympus/` and `tools/olympus/` have all of it:
+There was one, Olympus Mons on Mars, taken out again on 26 December 2026 because it was dull to ski. The game can still do it, and commit `da1ba2e` has all of it, in `mountains/olympus/` and `tools/olympus/`:
 
 - `build.json`: `proj` in place of `epsg`, for a map grid of your own. `store`: how heights are kept, as steps a metre and the height they are counted from, for ground below zero. The same goes in `mountain.js`
 - `tools/<name>/tweaks.py`: a function called `make` takes the place of all the satellite steps, and gives the heights and the rock. `far_map` does the same for the far map's rock

@@ -29,7 +29,7 @@ def heights(m, g):
     from rasterio.transform import from_origin
     from rasterio.warp import Resampling, reproject
     from fetch import tiles
-    src = [rasterio.open(m.data / (t + '.tif')) for t in tiles(m)]
+    src = [rasterio.open(f) for f in (m.data / (t + '.tif') for t in tiles(m)) if f.exists()]  # there is none where all of it is sea
     a, t = join(src, m.build.get('box') or m.bounds())
     for lat in range(int(np.ceil(t.f + a.shape[0] * t.e)), int(np.floor(t.f)) + 1):  # two rows go wrong where one tile meets the next
         r0 = int(round((t.f - lat) / -t.e))

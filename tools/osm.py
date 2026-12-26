@@ -2,7 +2,7 @@
     python tools/osm.py k2                                  lists the named places and the paths, with where they are on our map
     python tools/osm.py everest 518618562 1576804926 ...    joins those paths into one line, top first, and prints it as metres east and north (tools/everest/climbers.json is six of them)
 Fetched once, 9 km round the middle of the map, and kept in data/<name>/osm.xml. (c) OpenStreetMap contributors, ODbL: say so in the credits if any of it is used."""
-import json, sys, urllib.request
+import json, sys, urllib.error, urllib.request
 import xml.etree.ElementTree as ET
 import numpy as np
 from mountain import Mountain
@@ -11,11 +11,28 @@ API = 'https://api.openstreetmap.org/api/0.6/map?bbox={:.4f},{:.4f},{:.4f},{:.4f
 tags = lambda e: {t.get('k'): t.get('v') for t in e.findall('tag')}
 
 
+def ask(w, s, e, n):
+    """everything in a box. Where there is too much for one answer it is asked for in quarters, one after another"""
+    q = urllib.request.Request(API.format(w, s, e, n), headers={'User-Agent': 'ski-game-tools'})
+    try:
+        return urllib.request.urlopen(q, timeout=100).read()
+    except urllib.error.HTTPError as r:
+        if r.code != 400 or e - w < .01:
+            raise
+    x, y = (w + e) / 2, (s + n) / 2
+    all, have = ET.Element('osm'), set()
+    for part in (ask(w, s, x, y), ask(x, s, e, y), ask(w, y, x, n), ask(x, y, e, n)):
+        for i in ET.fromstring(part):
+            if i.get('id') and (i.tag, i.get('id')) not in have:
+                have.add((i.tag, i.get('id')))
+                all.append(i)
+    return ET.tostring(all)
+
+
 def load(m):
     f = m.data / 'osm.xml'
     if not f.exists():
-        ask = urllib.request.Request(API.format(*m.bounds(half=4500, margin=0)), headers={'User-Agent': 'ski-game-tools'})
-        f.write_bytes(urllib.request.urlopen(ask, timeout=100).read())
+        f.write_bytes(ask(*m.bounds(half=4500, margin=0)))
     from rasterio.warp import transform
     root = ET.parse(f).getroot()
     nodes = root.findall('node')
