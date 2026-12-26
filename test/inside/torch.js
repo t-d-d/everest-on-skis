@@ -41,9 +41,17 @@ export default async function (g) {
       g.sim(1 / 30);
     }
   };
+  // places on the way down, however short it is, and one steep enough that he sits down there
+  const end = g.T.line.len - 300,
+    on = d => (d < end ? d : Math.round(d % end));
+  let slope = on(1900);
+  for (let i = 0; i < 60; i++, slope = on(slope + 20)) {
+    go(slope, false, 1, 0);
+    if (s.slope > 18 && s.slope < 40) break;
+  }
   for (const c of [0, 1, 3]) {
     const where = ['from his helmet', 'from behind', , 'from his goggles'][c];
-    go(1900, false, c, 0);
+    go(on(1900), false, c, 0);
     g.scale = 0.1;
     g.resize();
     steps(60, { arrowup: 1 });
@@ -59,7 +67,7 @@ export default async function (g) {
       look(`${where}, ${name}`, !y);
     }
     [g.tilt.x, g.tilt.y] = [0, 0];
-    go(1900, false, c, 0);
+    go(slope, false, c, 0);
     s.yaw = Math.atan2(s.n.x, -s.n.z) + 1.45; // across the hill, where he sits down once he has stopped
     s.fresh = false;
     s.held = true;
@@ -74,7 +82,7 @@ export default async function (g) {
     g.tilt.x = 0;
   }
   // it does not shake about as he skis
-  for (const d of [1900, 2600]) {
+  for (const d of [1900, 2600].map(on)) {
     go(d, false, 0, 0);
     g.scale = 0.1;
     g.resize();
@@ -93,7 +101,7 @@ export default async function (g) {
       `${most < 3 && all.length > 60 ? '' : 'FAILED '}skiing at ${(s.speed * 3.6).toFixed(0)} km/h from ${d} m, it moves at most ${most.toFixed(1)} from one picture to the next (${all.length})`,
     );
   }
-  go(3300, false, 1, 0);
+  go(on(3300), false, 1, 0);
   steps(60, { arrowup: 1 });
   s.crash('You fell', true);
   steps(25);
