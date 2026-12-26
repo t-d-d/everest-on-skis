@@ -88,6 +88,7 @@ for (const m of MOUNTAINS) {
       if (!a || !b || Math.hypot(a.at(-1)[0] - b[0][0], a.at(-1)[1] - b[0][1]) > 2)
         bad.push(`${home}: ${k} does not begin where ${p.k} ends`);
     }
+    if ((p.grade === 'off') !== p.shown > 0) bad.push(`${home}: ${p.k} needs both the grade off and shown, or neither`);
     if (p.next.length > 2) bad.push(`${home}: more than two ways on from ${p.k}`);
   }
   for (const d of m.descents) {

@@ -1,7 +1,7 @@
 """The trees of the Brévent, each where it stands and as tall as it is: python tools/brevent/trees.py, after points.py and pistes.py. Writes mountains/brevent/ground/trees.bin and trees.json. A minute.
 Heights: LiDAR HD, IGN, Licence Ouverte 2.0. What stands on the ground, less the ground, is how tall a thing is, and each top among the crowns is a tree.
 Kinds: BD Forêt, IGN, under the same licence: which woods are spruce, larch or broad-leaved.
-Left out: whatever is a building or hangs from a lift, and what stands in the middle of a piste.
+Left out: cliffs, whatever is a building or hangs from a lift, and what stands in the middle of a piste.
 trees.bin: for each square of `cell` metres how many trees it has (2 bytes each), then 4 bytes a tree: x and z in 256ths of the square, height in fifths of a metre, and half its width in tenths of a metre with its kind in the top 2 bits"""
 import json, pathlib, sys
 import numpy as np
@@ -46,13 +46,19 @@ if __name__ == '__main__':
     get(m, box, 1, 'bare.tif')
     get(m, box, 1, 'all.tif', layer=LAYER.replace('MNT', 'MNS'))
     with rasterio.open(m.data / 'bare.tif') as a, rasterio.open(m.data / 'all.tif') as b:
-        tall, T = np.nan_to_num(b.read(1) - a.read(1)), a.transform
+        bare, T = a.read(1), a.transform
+        tall = np.nan_to_num(b.read(1) - bare)
     s = G(tall, .8)
     j, i = np.nonzero((s == maximum_filter(s, 5)) & (s > LEAST))
     h = maximum_filter(tall, 3)[j, i]
     x, y = map(np.array, transform('EPSG:2154', m.crs, T.c + T.a * (i + .5), T.f + T.e * (j + .5)))
     x, z = x - m.E, m.N - y
     ok = (x > x0) & (x < x1) & (z > z0) & (z < z1) & (h < 48)
+    # the edge of a cliff looks as tall as a tree from the air
+    dz, dx = np.gradient(G(np.nan_to_num(bare), 2))
+    cliff = (np.hypot(dx, dz)[j, i] > np.tan(np.radians(50))) | (bare[j, i] > 2150)
+    print(f'  {(ok & cliff).sum()} left out as cliffs, {(ok & (bare[j, i] > 2150)).sum()} of them above the last trees')
+    ok &= ~cliff
     here = shapely.points(x, z)
     up = m.json('built.json')
     walls = [shapely.transform(shape(q['geometry']), lambda p: np.c_[p[:, 0] - m.E, m.N - p[:, 1]]) for q in json.loads((m.data / 'houses_map.json').read_text())] + [shapely.Polygon(q['walls']) for q in up['houses']]

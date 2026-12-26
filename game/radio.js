@@ -1,6 +1,6 @@
 // The crew on the radio: works out what a spotter with a drone would tell the skier, and says it.
 // "Skier's left/right" always means facing down the hill. On flat ground calls use the clock, 12 = ski tips.
-import { fork } from './pistes.js';
+import { fork, on } from './pistes.js';
 import { T, along, progress, height, out, rockAt, normal, softAt, slickAt, crustAt } from './core.js';
 import { wrap } from './math.js';
 import { DAY, MOUNTAIN } from './day.js';
@@ -309,7 +309,7 @@ export class Radio {
       cls = x.c.replace('dn2', 'dn'),
       gap = t - this.last;
     if (T.way) {
-      if (x.off > 60) return; // off the pistes he is on his own, unless he asks
+      if (x.off > (on(x.d).p.shown ? 140 : 60)) return; // off the pistes he is on his own, unless he asks
       const f = fork(x.d);
       if (f && f.at - x.d > 40 && f.at - x.d < 190 && this.forked !== f.at + T.line.len) {
         this.forked = f.at + T.line.len;

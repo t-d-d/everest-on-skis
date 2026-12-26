@@ -54,8 +54,33 @@
 5.503,
 "This is Nants, the home run. Narrow, with hairpins, through the trees right down to Chamonix. Watch your speed."
 ],
-"brevent.valley": [
+"brevent.bellin": [
 57.804,
+7.203,
+"This is the way into the Couloir Bellin. Follow the dots, close under the rock face. Where they stop, it drops away on your left. That's your line."
+],
+"brevent.dropin": [
+65.307,
+6.22,
+"This is it. Forty degrees, and it stays that way. Short turns, one after the other. Take your time."
+],
+"brevent.bend": [
+71.827,
+5.623,
+"Here comes the bend. The gully swings left, so go with it, and stay on the left side. There are rocks on the right."
+],
+"brevent.bowl": [
+77.75,
+4.827,
+"You're out of the couloir! That was the hard part. The whole bowl is yours now. Open it up."
+],
+"brevent.across": [
+82.877,
+4.615,
+"Keep left from here, across the bottom of the slope. The lift station is over there, beyond the trees."
+],
+"brevent.valley": [
+87.792,
 3.184,
 "That's the valley. All the way home, and time for a hot chocolate."
 ]

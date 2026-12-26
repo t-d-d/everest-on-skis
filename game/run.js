@@ -169,7 +169,7 @@ export function game(dt) {
     $('wedge').firstChild.setAttribute('d', `M2 ${(24.5 - h).toFixed(1)}V24.5H${(2 + l).toFixed(1)}Z`);
   }
   /* a small picture of how steep it is */ document.body.toggleAttribute('data-still', !!G.skier.held || G.skier.speed < 0.8);
-  if (T.way) pisteShow(p.off < 60 ? on(p.d).p : null);
+  if (T.way) pisteShow(p.off < (on(p.d).p.shown ? 140 : 60) ? on(p.d).p : null);
   else $('place').textContent = near.n;
   const hh = Math.floor(G.hours),
     mm = Math.floor((G.hours - hh) * 60);

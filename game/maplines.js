@@ -25,19 +25,21 @@ export const lineS = { value: 1 },
   };
 // the lines of the mountain itself
 export function routeLines() {
-  const tube = (l, c, r, y) => {
+  const tube = (l, c, r, y, dots) => {
     const v = [];
     for (let d = 0; d < l.len; d += 60) {
       const p = along(d, l);
       v.push(new V3(p[0], base(p[0], p[1]) + y, p[1]));
     }
-    const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v), v.length * 2, r, 5), lineMat(c, r));
+    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v), v.length * 2, r, 5);
+    if (dots) g.setIndex([...g.index.array].filter((_, i) => Math.floor(i / 30) % 2)); // every other piece of it
+    const m = new THREE.Mesh(g, lineMat(c, r));
     m.renderOrder = 5;
     m.visible = false;
     scene.add(m);
     return m;
   };
-  if (T.pistes) return (G.routeM = T.pistes.map(p => tube(p, new THREE.Color(TONE[p.grade]), 9, 16)));
+  if (T.pistes) return (G.routeM = T.pistes.map(p => tube(p, new THREE.Color(TONE[p.grade]), 9, 16, p.shown)));
   G.routeM = [
     T.climb && tube(T.climb, new THREE.Color(0.75, 0.85, 1), 7, 14),
     tube(T.line, new THREE.Color(0.62, 0.012, 0.004), 13, 22),

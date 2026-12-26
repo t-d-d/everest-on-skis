@@ -52,7 +52,7 @@ export default {
     speed: { chatter: 13, hop: 23, wild: 42 },
   },
   phrases: { steep: 'It steepens below you. Good landing down there.', roll: 'Rollover below. Hop off the edge of it, if you like.' },
-  download: 11.8e6,
+  download: 12.6e6,
   credits:
     'Terrain: LiDAR HD © IGN, Licence Ouverte 2.0, made bumpier here. Lifts and buildings: BD TOPO © IGN, Licence Ouverte 2.0. Trees: LiDAR HD and BD Forêt © IGN, Licence Ouverte 2.0. Copernicus DEM © DLR/Airbus, provided under Copernicus by the EU and ESA. Snow and rock: modified Copernicus Sentinel data 2024. Pistes and places: © OpenStreetMap contributors.',
 };

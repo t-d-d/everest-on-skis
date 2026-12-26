@@ -116,7 +116,7 @@ const names = () => {
     DAY.places[0],
     ...ENDS,
     ...Object.values(by).map(p => {
-      const [x, z] = along(p.len / 2, p);
+      const [x, z] = along(p.shown ? p.shown + 200 : p.len / 2, p);
       return { n: p.n, sub: '', x, z };
     }),
   ];

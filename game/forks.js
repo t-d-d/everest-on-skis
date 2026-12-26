@@ -18,7 +18,7 @@ export function pisteShow(p) {
   was = n;
   $('place').innerHTML = `<span class="grade ${p?.grade ?? 'none'}"></span>`;
   $('place').firstChild.textContent = n;
-  if (on) note(n, GRADES[p.grade] + ' piste', 3000);
+  if (on) note(n, GRADES[p.grade] + (p.shown ? '' : ' piste'), 3000);
 }
 
 const PLATES = {}, // one picture for each name

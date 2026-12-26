@@ -3,10 +3,12 @@
 import { T } from './map.js';
 import { measure, progress } from './lines.js';
 
-export const TONE = { green: 0x1f9d4a, blue: 0x1668d8, red: 0xe0261c, black: 0x14161c }; // what the poles, the way on the snow and the map show them in
+export const TONE = { green: 0x1f9d4a, blue: 0x1668d8, red: 0xe0261c, black: 0x14161c, off: 0xf08a1c }; // what the poles, the way on the snow and the map show them in
 const AHEAD = 260, // metres before a fork that its other branch is shown
   PAST = 70; // and how far beyond it, if he has not taken it
+export const SURE = 60; // metres down a way that nobody marks, before it is taken to be his
 
+// Some of the pieces are no pistes, but known ways down that nobody marks. They have `shown`: the metres to where he drops in. The way is drawn that far, and has no poles or signs
 export const piece = k => T.pistes.find(p => p.k === k);
 const first = ks => {
   const c = ks.map(piece);
@@ -26,6 +28,7 @@ export function take(ks) {
   measure(T.line);
   T.way = c.map((p, i) => ({ p, d: T.line.d[at[i]] }));
 }
+export const marked = () => T.pistes.filter(p => !p.shown);
 // the piece d metres down his way
 export const on = d => T.way.findLast(w => w.d <= d + 0.01) ?? T.way[0];
 // where he has come to. Gives the piece he has turned into, if it is not on his way
@@ -37,7 +40,7 @@ export function turned(x, z) {
   for (const p of T.pistes) {
     if (T.way.some(w => w.p === p)) continue;
     const o = progress(x, z, p);
-    if (o.off < m && o.d > 8) {
+    if (o.off < m && o.d > (p.shown ? SURE : 8)) {
       m = o.off;
       to = p;
     }

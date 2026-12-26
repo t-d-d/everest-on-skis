@@ -1,6 +1,7 @@
 """The marked pistes of the Brévent as one net: pieces that end where two pistes meet or part. (c) OpenStreetMap contributors, ODbL.
     python tools/brevent/pistes.py        pistes.json here: where each piece runs. mountains/brevent/ground/pistes.json: its name, its colour, and what comes after it
 The first piece named under next is the way he is led if he does not choose. Fetched once, and kept in data/brevent/pistes_map.json. A few seconds.
+One is no piste: the Couloir Bellin (offpiste.py), which has no poles and no signs.
 Left out: the nursery slopes of Planpraz, and what only leads to the cable car to Flégère."""
 import json, pathlib, sys, urllib.request
 import xml.etree.ElementTree as ET
@@ -15,6 +16,7 @@ from mountain import Mountain
 WAYS = dict(vioz=217804691, blanchots=240670200, cornu=217314842, charlanon=22876848, bouquetins=240670204, sources=320042774, sources2=1415966445, sources3=1415966444, down=441750428, nants=531493702)
 PLANPRAZ, VIOZ = 90, 145  # points of line.json, which is Charles Bozon and the Combe Vioz as he skis them
 STEP = 15
+SHOWN = dict(bellin=205)  # off the pistes: the way is shown for so many metres, to where he drops in
 CLEAR = 12  # metres to the nearest wall or pylon
 
 
@@ -97,17 +99,18 @@ def net(m):
         sources=('Sources', 'blue', [w['charlanon'][-1]] + w['sources'][1:] + w['sources2'][1:] + w['sources3'][1:], ['lifts', 'nants']),
         lifts=('Sources', 'blue', [J] + part(w['blanchots'], [-1119, -5049], [-1100, -5027]) + [L], [], 'The lifts'),
         nants=('Nants', 'black', part(w['vioz'], J)[:-3] + w['down'][1:4] + w['nants'], []),
+        bellin=('Couloir Bellin', 'off', json.loads((HERE / 'offpiste.json').read_text())['bellin'], []),
     )
 
 
 if __name__ == '__main__':
     m = Mountain('brevent')
     n = net(m)
-    pts = {k: even(m, e[2], k in ('bozon', 'vioz', 'vioz_lifts')) for k, e in n.items()}
+    pts = {k: np.array(e[2]) if k in SHOWN else even(m, e[2], k in ('bozon', 'vioz', 'vioz_lifts')) for k, e in n.items()}
     for k, e in n.items():
         for q in e[3]:
             pts[q][0] = pts[k][-1]  # they meet to the metre
     (HERE / 'pistes.json').write_text(json.dumps({k: p.round(1).tolist() for k, p in pts.items()}))
-    m.json('pistes.json', [dict(k=k, n=e[0], grade=e[1], next=e[3], **({'to': e[4]} if len(e) > 4 else {})) for k, e in n.items()])
+    m.json('pistes.json', [dict(k=k, n=e[0], grade=e[1], next=e[3], **({'to': e[4]} if len(e) > 4 else {}), **({'shown': SHOWN[k]} if k in SHOWN else {})) for k, e in n.items()])
     for k, p in pts.items():
         print(f'  {k:11} {n[k][0]:14} {n[k][1]:6} {np.hypot(*np.diff(p, axis=0).T).sum():5.0f} m  from {p[0].round()} to {p[-1].round()}')

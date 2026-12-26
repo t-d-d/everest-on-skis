@@ -3,12 +3,12 @@ import * as THREE from 'three';
 import { T, along, cwmAt, height } from './core.js';
 import { G } from './state.js';
 import { scene } from './render.js';
-import { TONE } from './pistes.js';
+import { TONE, marked } from './pistes.js';
 
 const CLOTH = { roughness: 0.8, side: THREE.DoubleSide };
 export function wands() {
   const pts = [];
-  for (const r of T.pistes ?? [T.line])
+  for (const r of T.pistes ? marked() : [T.line])
     for (let d = 45; d < r.len - (T.pistes ? 20 : 60); d += 62) {
       const a = along(d, r),
         b = along(d + 4, r),

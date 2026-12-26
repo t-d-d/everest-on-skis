@@ -167,9 +167,10 @@ A ski area is not one line but a net of them, and he may ski any of it. The Bré
 - `ground/pistes.json` is the net, made by `tools/brevent/pistes.py` from OpenStreetMap. Each piece runs from where two pistes meet or part to the next such spot: `k` its line in `routes.json`, `n` its name, `grade` its colour, and `next` the one or two pieces that may follow it. The first of them is where he is led if he does not choose. `to` is what the sign at a fork says instead of the name.
 - `game/pistes.js` strings the pieces together into his way. When he skis onto another piste, that becomes his way. `game/forks.js` puts up the signs, and `game/path.js` draws both branches.
 - In the descent, each start is a run of its own. `way`: the pieces it begins with. `on`: the pieces a place is on. `about`: its length, for the start screen. `end: true`: a run can finish here. The first run stands in `places`, the others in `more`.
+- A known way down that is no piste, such as the Couloir Bellin, is a piece as well, with the grade `off` and `shown`: the metres to where he drops in. Dots on the snow lead that far. It has no poles, no signs and nothing on the snow after that; the radio talks him down, with a place for each spot that matters. The map shows it as a dotted line. `tools/brevent/offpiste.py` finds the line on the winter snow, from what guides say about where it goes in and out. Compare it with somebody's track before you believe it.
 - Off the pistes nobody tells him that he is wrong. The way back is shown, and the radio only speaks if asked.
 - `tools/brevent/run.py` rolls them flat from side to side and clears the stones, but leaves the lips of the first way alone.
-- `node test/run.js net --day brevent` skis every fork both ways, and `down` skis every run to its end.
+- `node test/run.js net --day brevent` skis every fork both ways, checks that nothing marks the ways off the pistes, and `down` skis every run to its end.
 
 ## Lifts and buildings
 
@@ -181,7 +182,7 @@ A mountain with people on it looks wrong without them. Put them where they reall
 4. **Write down what is a guess** in the table below, so that somebody who has been there can put it right.
 5. **Move the line off them.** `find.py` takes walls and pylons for rock. A rolled piste (`groomed` under `run` in `build.json`) must go round them too.
 
-In order, for the Brévent: `fetch.py`, `points.py`, `lifts.py`, `find.py`, `pistes.py`, `trees.py`, all in `tools/brevent/`, then `python tools/build.py brevent`, then `tools/brevent/run.py`. If the line has moved, move the places in the descent's file with it.
+In order, for the Brévent: `fetch.py`, `points.py`, `lifts.py`, `find.py`, `pistes.py`, `trees.py`, `offpiste.py`, then `pistes.py` and `trees.py` once more, all in `tools/brevent/`, then `python tools/build.py brevent`, then `tools/brevent/run.py`. If the line has moved, move the places in the descent's file with it.
 
 6. **Check it**: `node test/run.js built`. Nothing may stand within 8 m of the line, every pylon must reach out of the snow, no cable may touch it, and he must not get through a wall or a pylon. Then look at each building from close by and from the piste.
 

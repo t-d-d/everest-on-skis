@@ -61,12 +61,12 @@ def winter(z, c, more=MORE):
     return s, G(rock, .8 / c)
 
 
-def smooth_way(points, step=1.):
+def smooth_way(points, step=1., by=9):
     """a rounded line through points, one place every step metres"""
     p = np.array(points, float)
     d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
     q = np.arange(0, d[-1], step)
-    return np.c_[[gaussian_filter1d(np.interp(q, d, p[:, k]), 9 / step, mode='nearest') for k in (0, 1)]].T
+    return np.c_[[gaussian_filter1d(np.interp(q, d, p[:, k]), by / step, mode='nearest') for k in (0, 1)]].T
 
 
 def dig(m, s):
@@ -159,19 +159,24 @@ def pistes(m, s, rock):
         print('  ' + ', '.join(pieces))
         s, rock = roll(m, s, rock, smooth_way([q for k in pieces for q in P[k][k != pieces[0]:]]), fall, wide, spare)
     k = np.ones(s.shape, bool)
-    for p in P.values():
+    for p in (p for q, p in P.items() if q != 'bellin'):  # nobody clears that one
         k[mark(smooth_way(p))] = False
     return s, rock * ss(7, 17, distance_transform_edt(k))  # no stones on any of them
 
 
-PARTS = [('top', -3000, -4960, 1051, 1161), ('combe', -2310, -5450, 1571, 1161), ('cornu', -1700, -6450, 1060, 1130), ('nants', -1010, -5290, 760, 2330)]  # name, corner x and z, how many metres wide and high. Where both have a place, the first counts
+def surface(m):
+    """the snow he skis on and the rock in it, for the whole box"""
+    s, rock = pistes(m, *groom(m, *winter(laser(m), m.build['run']['step'])))
+    return dig_lifts(m, s), rock
+
+
+PARTS = [('top', -3000, -4960, 1051, 1161), ('combe', -2310, -5450, 1571, 1161), ('cornu', -1700, -6450, 1060, 1130), ('nants', -1010, -5290, 760, 2330), ('bowl', -2360, -3800, 1352, 850)]  # name, corner x and z, how many metres wide and high. Where both have a place, the first counts
 
 
 if __name__ == '__main__':
     m = Mountain('brevent')
     b = m.build['run']
-    s, rock = pistes(m, *groom(m, *winter(laser(m), b['step'])))
-    s = dig_lifts(m, s)
+    s, rock = surface(m)
     # what the 8 m map has there, read as the game reads it: these pictures say how much to add to that
     near = read_heights(m.ground / 'near_h.webp', m.store)
     X, Z = np.meshgrid(b['x'] + np.arange(s.shape[1]) * b['step'], b['z'] + np.arange(s.shape[0]) * b['step'])

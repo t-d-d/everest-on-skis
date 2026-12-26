@@ -1,6 +1,6 @@
 // Marked pistes: every run is joined up and ends at a lift or in the valley, both ways show at each fork, and whichever he takes becomes his way
-import { T } from '/game/core.js';
-import { take, on, piece } from '/game/pistes.js';
+import { T, along } from '/game/core.js';
+import { take, on, piece, SURE } from '/game/pistes.js';
 import { choice } from '/game/forks.js';
 import { branch, ribbon } from '/game/path.js';
 import { newWay } from '/game/flow.js';
@@ -73,6 +73,42 @@ export default async function (g) {
       );
       g.home = g.arr = 0;
     }
+  // a way that nobody marks: dots on the snow to where he drops in, and nothing from there on. The radio talks him down all of it, and turning off a piste into it makes it his
+  for (const p of T.pistes.filter(p => p.shown)) {
+    const [k] = g.STARTS.filter(q => q.way[0] === p.k);
+    await g.begin(k.k);
+    const look = d => {
+      const A = g.along(d),
+        B = g.along(d + 8);
+      face(A[0], A[1], Math.atan2(B[0] - A[0], -(B[1] - A[1])));
+      Object.assign(g, { state: 'play', busy: false, arr: 0, home: 0, there: 0, scale: 0.1 });
+      for (let i = 0; i < 4; i++) g.frame(0.12);
+      return ribbon.visible && ribbon.material.uniforms.uDots.value > 0;
+    };
+    const seen = [5, p.shown / 2, p.shown - 15, p.shown + 10, p.shown + 400, p.len / 2].map(look);
+    say(
+      `${p.n}: dots at 5, half, 15 before, 10 past, 400 past, half-way down: ${seen}`,
+      seen.join() === 'true,true,true,false,false,false',
+    );
+    const poles = g.wandM[0].instanceMatrix.array;
+    let near = 1e9;
+    for (let i = 0; i < poles.length; i += 16) {
+      const q = g.progress(poles[i + 12], poles[i + 14], p);
+      if (q.d > SURE + 20 && q.d < p.len - 350) near = Math.min(near, q.off); // at both ends it shares the snow with a piste
+    }
+    say(`the nearest pole to it stands ${near.toFixed(0)} m away`, near > 25);
+    const told = g.PLACES.filter(q => q.radio && !q.grade && !q.end).map(q => q.k);
+    say(`on the way down he is told at ${told.join(', ')}`, told.length > 2);
+    await g.begin(g.STARTS[0].k);
+    const [x, z] = along(SURE + 40, p);
+    s.place(x, z, 0);
+    Object.assign(g, { state: 'play', busy: false, arr: 0, home: 0, there: 0 });
+    for (let i = 0; i < 8; i++) g.sim(0.05);
+    say(
+      `turning into it from ${g.STARTS[0].n}: he is on ${T.way.map(w => w.p.k)}, and the end is ${g.PLACES.at(-1).n}`,
+      T.way[0].p === p && g.PLACES.at(-1).on.includes(p.k),
+    );
+  }
   // well off the pistes he is left alone: no piste is named, no distance shown, and the radio is silent until he asks
   await g.begin('summit');
   const said = [],

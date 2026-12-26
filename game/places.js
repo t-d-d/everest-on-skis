@@ -16,7 +16,7 @@ const CLOCK = { day: clockOf(DAY.times), morning: clockOf(MORNING) }; // when he
 export const START = Object.fromEntries(ALL.filter(p => p.grade).map(p => [p.k, MORNING[p.k] ?? DAY.times[p.k]])); // where one can start, and at what time
 const OPEN = MOUNTAIN.pistes; // a start is then a run of its own, down to a lift
 export const GRADES = OPEN
-  ? { green: 'Green', blue: 'Blue', red: 'Red', black: 'Black' }
+  ? { green: 'Green', blue: 'Blue', red: 'Red', black: 'Black', off: 'Off piste' }
   : { green: 'Easiest', red: 'Hard', black: 'Very hard' };
 export const STARTS = ALL.filter(p => START[p.k]);
 // A start is a stage, which ends at the next start down. From the top he goes all the way
