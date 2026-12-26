@@ -1,12 +1,14 @@
 // Tricks in the air. A flick turns him that way: sideways spins him, up or down flips him over, and a corner does both. Held, it goes round again.
 // Only what he looks like turns. Where he goes does not, so a trick never costs speed, and a bad landing is no fall. Plain sums, with no game attached
 const TAU = Math.PI * 2;
+// How many seconds each takes is about what it takes a good skier, so he needs a real drop
 export const KINDS = {
-  spin: { flip: 0, turn: 0.5, time: 0.34, points: 100 }, // half a turn, so he can also land backwards
-  flip: { flip: 1, turn: 0, time: 0.72, points: 500 },
-  cork: { flip: 1, turn: 1, time: 0.84, points: 900 },
+  spin: { flip: 0, turn: 0.5, time: 0.65, points: 100 }, // half a turn, so he can also land backwards
+  flip: { flip: 1, turn: 0, time: 1.1, points: 500 },
+  cork: { flip: 1, turn: 1, time: 1.25, points: 900 },
 };
-const NEAR = 0.12, // how much of a turn may be missing when he touches down
+const CHANCE = 0.85, // how much of the time a trick takes he must have, to try it
+  NEAR = 0.12, // how much of a turn may be missing when he touches down
   TOP = 10; // the multiplier goes no higher
 const TIMES = ['', '', 'Double ', 'Triple ', 'Quadruple '];
 export class Tricks {
@@ -48,7 +50,7 @@ export class Tricks {
       this.next = q;
       return true;
     }
-    if (left < q.time * 0.7) return false; // no chance, so it was him steering
+    if (left < q.time * CHANCE) return false; // no chance, so it was him steering
     this.easing = 0;
     this.now = q;
     return true;

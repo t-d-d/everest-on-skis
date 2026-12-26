@@ -11,7 +11,7 @@ const LIMIT = SET.speed,
   { tips: TIPS, rise: RISE } = SET.soft,
   CRUST = SET.crust,
   AIR = SET.air;
-const HOP = 4; // m/s: how hard he jumps
+const HOP = 1.7; // m/s: how hard he jumps. A little more air off a bump, and not enough for a trick
 const { gravity: G, hold: HOLD, air: THICK } = MOUNTAIN.world,
   FLY = G * MOUNTAIN.float, // his weight in the air
   V3 = THREE.Vector3,
@@ -813,8 +813,8 @@ export class Skier {
     else this.v.addScaledVector(this.n, up);
     this.air = 0.001;
     this.hopped = true;
-    this.liftV += 5;
-    this.fx.push(['step', 1]);
+    this.liftV += 2.5;
+    this.fx.push(['step', 0.6]);
     return true;
   }
   // On a mountain with lips he takes off wherever the snow falls away faster than he does. Elsewhere his legs hold him down on it, and so they do here when he brakes

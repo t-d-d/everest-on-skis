@@ -14,7 +14,8 @@ import { toast } from './hud.js';
 import { join, box, rod, ball, ring, cap } from './figure.js';
 
 export const ODDS = 500,
-  KINDS = ['fart', 'umbrella', 'eagle', 'boarder'];
+  KINDS = ['fart', 'umbrella', 'eagle', 'boarder'],
+  SOON = 0.35; // seconds in the air, at the least, for one of them to reach him. After a shorter hop it waits for his next jump
 const { gravity: GRAV, suit: SUIT, dust: DUST } = MOUNTAIN.world,
   UP = new V3(0, 1, 0),
   BLAST = 10.5 * Math.sqrt(GRAV / 9.81); // as high on every mountain
@@ -161,7 +162,7 @@ function eagle() {
     t: 0,
     room: 7.5,
     hang: 0,
-    grab: Math.min(0.55, s.airLeft() * 0.7),
+    grab: Math.min(0.55, s.airLeft() * 0.6),
     move(dt, o) {
       const t = ride.t - ride.grab;
       if (t < 0) {
@@ -250,7 +251,7 @@ export function surpriseStep(dt) {
     const left = s.airLeft();
     if (s.hopped || left > 0.5) {
       if (!due && !G.manual) due = throwDice();
-      if (due && due !== 'boarder' && !s.taken && room(due === 'eagle' ? 330 : 150)) {
+      if (due && due !== 'boarder' && left > SOON && !s.taken && room(due === 'eagle' ? 330 : 150)) {
         start = { kind: due, t: due === 'eagle' ? 0 : Math.min(0.3, left * 0.5) };
       }
     }

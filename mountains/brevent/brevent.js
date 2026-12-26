@@ -10,7 +10,7 @@ export default {
   zone: 1,
   basis: 'The ground is a laser survey, to the metre. Its bumps are made bigger, and he floats a little',
   blurb:
-    'Fresh snow and Mont Blanc across the valley. Pick a piste, and choose your way where they fork, or drop into the Couloir Bellin. Hop off the lips, and flick in the air for tricks.',
+    'Fresh snow and Mont Blanc across the valley. Pick a piste, and choose your way where they fork, or drop into the Couloir Bellin. Hop at the edge of a lip for more air, and off a big one, flick for a trick.',
   done: 'The lifts',
   view: { from: 2.8, menu: [-1900, 2150, -4500], map: [-1500, 1950, -4950], far: 3000, hours: 9.6 },
   places: [

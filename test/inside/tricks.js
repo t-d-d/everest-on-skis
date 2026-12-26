@@ -1,4 +1,4 @@
-// Tricks: what a flick does, what is a clean landing, the score, and that neither a trick nor a bad landing costs him anything. And the bunny hop
+// Tricks: what a flick does, what is a clean landing, the score, and that neither a trick nor a bad landing costs him anything. They need a real drop: the hop is small, and gives no time for one
 import { go } from './helpers.js';
 import { cam } from '/game/render.js';
 
@@ -23,8 +23,8 @@ export default async function (g) {
     key('keydown', 'ArrowUp');
     for (let i = 0; i < n; i++) g.sim(1 / 60);
   };
-  // hop, then these keys at these times, until he has been down for a while
-  const jump = (keys, up = 4, there = false) => {
+  // off a drop that throws him up at so many m/s, or with 0 only a hop; then these keys at these times, until he has been down for a while
+  const jump = (keys, up = 5.4, there = false) => {
     if (!there) {
       const { total, combo } = s.trick,
         c = g.cam; // each from the same place, as the snow is not the same all the way
@@ -33,7 +33,7 @@ export default async function (g) {
     }
     const v0 = s.speed;
     key('keydown', 'b');
-    if (up !== 4) s.v.addScaledVector(s.n, up - 4);
+    if (up) s.v.addScaledVector(s.n, up - s.v.dot(s.n));
     let t = 0,
       high = 0,
       over = 0,
@@ -56,12 +56,24 @@ export default async function (g) {
     return { t, high, over, news, v0, v: s.speed, fall: !!s.fall, low };
   };
   setOff(AT, 1);
-  let r = jump([]);
-  const hop = r.t;
+  let r = jump([], 0);
   say(
-    r.t > 0.6 && r.t < 1.4 && r.high > 0.4 && !r.fall && !s.trick.total,
-    `a hop: ${r.t.toFixed(2)} s in the air, ${r.high.toFixed(2)} m up`,
+    r.t > 0.25 && r.t < 0.65 && r.high > 0.08 && r.high < 0.4 && !r.fall && !s.trick.total,
+    `a hop is small: ${r.t.toFixed(2)} s in the air, ${r.high.toFixed(2)} m up`,
   );
+  for (const k of ['ArrowDown', 'ArrowRight']) {
+    r = jump(
+      [
+        [0.02, k],
+        [0.2, k, 'keyup'],
+      ],
+      0,
+    );
+    say(!r.news && r.over < 0.2 && !s.trick.total, `${k} in a hop: no trick, and nothing said (${r.news})`);
+  }
+  r = jump([]);
+  const drop = r.t;
+  say(drop > 1.2 && drop < 2.2, `the drop used here: ${drop.toFixed(2)} s in the air`);
   r = jump([
     [0.05, 'ArrowDown'],
     [0.3, 'ArrowDown', 'keyup'],
@@ -75,7 +87,7 @@ export default async function (g) {
   say(/^180 \+100 ×2$/.test(r.news) && !s.trick.turn, `right: ${r.news}, and he has come round`);
   r = jump([
     [0.05, 'ArrowLeft'],
-    [0.6, 'ArrowLeft', 'keyup'],
+    [0.9, 'ArrowLeft', 'keyup'],
   ]);
   say(/^360 \+300 ×3$/.test(r.news), `left, held: ${r.news}`);
   say(
@@ -87,7 +99,7 @@ export default async function (g) {
   setOff(AT, 1);
   s.trick.total = total;
   s.trick.combo = combo;
-  r = jump([[hop - 0.54, 'ArrowDown']]);
+  r = jump([[drop - 0.98, 'ArrowDown']]);
   say(
     r.news === 'Failed' && !r.fall && r.v > r.v0 * 0.97 && s.trick.combo === 0 && s.trick.total === 1600 && !s.trick.flip,
     `too late: ${r.news}, no fall, ${r.v0.toFixed(1)} before and ${r.v.toFixed(1)} after, the score stays and the run of them is gone`,
@@ -101,7 +113,7 @@ export default async function (g) {
       [0.3, 'ArrowRight', 'keyup'],
       [0.3, 'ArrowDown', 'keyup'],
     ],
-    5,
+    6,
   );
   say(/^Cork \+900$/.test(r.news), `down and right: ${r.news}`);
   say(r.low > 2, `the head cam stays ${r.low.toFixed(1)} m clear of him`);
@@ -109,9 +121,9 @@ export default async function (g) {
     [
       [0.05, 'ArrowUp', 'keyup'],
       [0.06, 'ArrowUp'],
-      [0.95, 'ArrowUp', 'keyup'],
+      [1.3, 'ArrowUp', 'keyup'],
     ],
-    7,
+    9,
   );
   say(/front flip/.test(r.news), `up again, held: ${r.news}`);
   // steering in the air is not a trick when there is no time for one
@@ -134,12 +146,12 @@ export default async function (g) {
       [0.05, 'ArrowRight'],
       [0.3, 'ArrowRight', 'keyup'],
     ],
-    4,
+    0,
     true,
   );
   say(
-    s.held && Math.hypot(s.p.x - at.x, s.p.z - at.z) < 0.05 && r.t > 0.6 && /180|360/.test(r.news),
-    `standing: ${r.t.toFixed(2)} s up, ${r.news}, and stands where he was (${s.held}, ${Math.hypot(s.p.x - at.x, s.p.z - at.z).toFixed(2)} m off, ${s.slope.toFixed(0)} degrees, now ${s.speed.toFixed(1)} m/s, was ${was})`,
+    s.held && Math.hypot(s.p.x - at.x, s.p.z - at.z) < 0.05 && r.t > 0.25 && r.t < 0.65 && !s.trick.total && !s.trick.on,
+    `standing: ${r.t.toFixed(2)} s up, no trick, and stands where he was (${s.held}, ${Math.hypot(s.p.x - at.x, s.p.z - at.z).toFixed(2)} m off, ${s.slope.toFixed(0)} degrees, now ${s.speed.toFixed(1)} m/s, was ${was})`,
   );
   // a fall ends the run
   s.trick.combo = 4;
