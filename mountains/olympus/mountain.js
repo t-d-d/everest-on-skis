@@ -21,6 +21,7 @@ export default {
     sky: { up: [0.26, 0.17, 0.115], edge: [0.62, 0.43, 0.3], low: [0.42, 0.55, 0.72], sun: [1, 0.86, 0.7], haze: 1.5 },
     suit: true,
   },
+  freestyle: true,
   surveyed: [[0, 0]],
   wind: [0.8, 0.6],
   thaw: { warm: -2e4, cold: -2e4 },

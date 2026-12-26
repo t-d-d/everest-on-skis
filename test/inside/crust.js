@@ -184,7 +184,9 @@ export default async function (g) {
         bad.push('fell without forcing it');
     }
     if (sum(C.hard9, 'br') < mid.length) bad.push('a hard turn should break it');
-    if (sum(C['hard12.5'], 'fell') < mid.length * 0.75) bad.push('forcing it at speed should end in a fall');
+    const { MOUNTAIN } = await import(new URL('/game/day.js', location.href).href);
+    // a mountain to jump on forgives it
+    if (!MOUNTAIN.lips && sum(C['hard12.5'], 'fell') < mid.length * 0.75) bad.push('forcing it at speed should end in a fall');
     if (sum(C.hard4, 'fell')) bad.push('a slow turn should not fall');
     for (const v of [4, 6, 9, 12.5])
       if (sum(C['ease' + v], 'fell') > sum(F['ease' + v], 'fell')) bad.push('easing off should save him at ' + v);

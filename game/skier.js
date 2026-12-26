@@ -13,9 +13,10 @@ const LIMIT = SET.speed,
   AIR = SET.air;
 const HOP = 4; // m/s: how hard he jumps
 const { gravity: G, hold: HOLD, air: THICK } = MOUNTAIN.world,
+  FLY = G * MOUNTAIN.float, // his weight in the air
   V3 = THREE.Vector3,
   DRAG = [0.0085 * THICK, 0.003 * THICK], // standing up, and tucked
-  LONGEST = (4 * 9.81) / G; // seconds in the air to look ahead
+  LONGEST = (4 * 9.81) / FLY; // seconds in the air to look ahead
 
 const REACH = 1.3; // how far he goes on one push of his poles, m
 export class Skier {
@@ -514,13 +515,15 @@ export class Skier {
     if (this.air > 0 || p.y > gnd + 0.35) {
       // airborne
       const ride = this.taken;
+      if (MOUNTAIN.lips && Math.hypot(v.x, v.z) > 3)
+        this.yaw += clamp(wrap(Math.atan2(v.x, -v.z) - this.yaw), -1, 1) * (1 - Math.exp(-dt * 3)); // he brings his skis round to the way he is flying, to land on
       if (inp.flick && !ride?.move) {
         this.trick.flick(inp.flick.x, inp.flick.y, this.airLeft());
         inp.flick = null;
       }
       if (ride?.move) ride.move(dt, this);
       else {
-        v.y -= G * dt;
+        v.y -= FLY * dt;
         const l = v.length();
         v.multiplyScalar(1 - Math.min(0.5, (DRAG[+!!inp.go] * l + (inp.go ? 0 : (THICK * Math.max(0, l - 13) * 0.55) / (l + 0.1))) * dt));
       }
@@ -630,7 +633,7 @@ export class Skier {
       v.multiplyScalar(0.3);
       g2 = floor(p.x, p.z, p.y);
     } // up against the underside of the overhang
-    if (p.y > g2 + 0.3 + sp * 0.012) this.air = dt;
+    if (p.y > g2 + 0.3 + sp * 0.012 || (!stopping && back < 0.2 && this.lip(g2))) this.air = dt;
     else {
       if (g2 - p.y > 0.55 + sp * 0.05 && sp > 7) return this.crash();
       p.y = g2;
@@ -648,7 +651,7 @@ export class Skier {
         : Math.max(0, this.wash - dt * 1.5);
     if (this.wash > 1) return this.crash('Your skis slid out on the ice');
     this.skid = !stopping && sl < 0.3 && Math.abs(vs) > 6 && Math.abs(vs) > Math.abs(vf) * 1.3 ? this.skid + dt : 0;
-    if (this.skid > 0.35 && this.canGetUp()) return this.crash('You caught an edge'); // skis thrown sideways too fast
+    if (this.skid > (MOUNTAIN.lips ? 0.8 : 0.35) && this.canGetUp()) return this.crash('You caught an edge'); // skis thrown sideways too fast
     if ((stopping || back > 0.2) && this.speed < 0.35 && (inp.stop || this.slope < 14)) this.held = this.swing = true;
     this.up = (inp.go && upAng > 1.75) || (this.up && upAng > 1.5 && sp < 6);
     if (this.up && !inp.go && vf < 0.1) {
@@ -792,7 +795,17 @@ export class Skier {
   // two kinds of fall. On gentler ground at a modest speed he goes down on his hip and gets up again; anything worse takes his skis off and he does not
   // a bunny hop, standing or skiing. Says whether he could
   hop() {
-    if (this.air || this.fall || this.lost || this.climb || this.sit > 0.3 || this.brace > 0.3 || this.trick.easing > 0.25) return false;
+    if (
+      !MOUNTAIN.freestyle ||
+      this.air ||
+      this.fall ||
+      this.lost ||
+      this.climb ||
+      this.sit > 0.3 ||
+      this.brace > 0.3 ||
+      this.trick.easing > 0.25
+    )
+      return false;
     this.again = this.held;
     this.held = false;
     const up = HOP * (1 - 0.25 * this.soft);
@@ -804,13 +817,22 @@ export class Skier {
     this.fx.push(['step', 1]);
     return true;
   }
+  // On a mountain with lips he takes off wherever the snow falls away faster than he does. Elsewhere his legs hold him down on it, and so they do here when he brakes
+  lip(ground) {
+    if (!MOUNTAIN.lips || this.speed < 6) return false;
+    const { p, v } = this,
+      t = 0.25,
+      x = p.x + v.x * t,
+      z = p.z + v.z * t;
+    return ground + v.y * t - 0.5 * FLY * t * t - floor(x, z, p.y) > 0.12;
+  }
   // seconds until he comes down, going on as he is
   airLeft() {
     const p = this.p.clone(),
       v = this.v.clone(),
       dt = 0.04;
     for (let t = dt; t < LONGEST; t += dt) {
-      v.y -= G * dt;
+      v.y -= FLY * dt;
       p.addScaledVector(v, dt);
       if (p.y <= floor(p.x, p.z, p.y)) return t;
     }

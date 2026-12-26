@@ -1,0 +1,32 @@
+{
+"steep": [
+0,
+2.609,
+"It steepens below you. Good landing down there."
+],
+"roll": [
+2.909,
+2.557,
+"Rollover below. Hop off the edge of it, if you like."
+],
+"brevent.summit": [
+5.766,
+6.307,
+"Morning. You're on top of the Brévent, and there's nobody else up here. Go left along the ridge, round the back, and drop in through the gap."
+],
+"brevent.bozon": [
+12.373,
+5.069,
+"This is Charles Bozon. Let them run, and watch for the lips on the left. Big landings under all of them."
+],
+"brevent.planpraz": [
+17.742,
+6.995,
+"Planpraz. Keep your speed over the flat, because the Combe Vioz comes next, roll after roll of it. At the end, stay left of the gullies."
+],
+"brevent.foot": [
+25.037,
+3.013,
+"That's the lifts. Top to bottom. Want to go again?"
+]
+}

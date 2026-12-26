@@ -241,6 +241,7 @@ export function surpriseEnd() {
   cloud.L.fill(0);
 }
 export function surpriseStep(dt) {
+  if (!MOUNTAIN.freestyle) return;
   const s = G.skier,
     busy = G.busy || G.home || G.there || G.arr || s.fall || s.lost;
   if (s.taken) s.taken.t += dt;

@@ -4,7 +4,7 @@ Ideas from the testers. At most one is built an hour, on the test version (`next
 
 ## Waiting
 
-1. **Ramps.** He can ski up ramps and rocks shaped like ramps, take off from them, and land without falling at the bottom. Added 26 December, 01:35, after the vote opened, so it waits for the next one. On Mars too. A tester asks for Mars only, and nothing unrealistic on Everest: to be settled before it is built.
+1. **Ramps.** (On hold: the Brévent, built 26 December, has natural ones. To be looked at again once people have tried it.) He can ski up ramps and rocks shaped like ramps, take off from them, and land without falling at the bottom. Added 26 December, 01:35, after the vote opened, so it waits for the next one. On Mars too. A tester asks for Mars only, and nothing unrealistic on Everest: to be settled before it is built.
 2. **New moves: speed boost and skiing backwards.** Land facing backwards and he skis on backwards. And a boost: two fingers swiped down: he pushes hard with both poles and shoots forward, with the arms and poles to match. A key for it on a computer. Two fingers also move the view now, so how the two get along is to be settled first. Added 26 December, the boost at 03:40, backwards at 03:50.
 3. **A harder Mars.** Clusters of rocks and other things to steer round, as the run is too easy. Added 26 December, 03:56.
 
@@ -23,3 +23,4 @@ Ideas from the testers. At most one is built an hour, on the test version (`next
 - 26 December, 03:00: started and finished Olympus Mons: one run down the cliffs at its edge, from real height maps, with red dust that skis like powder, Mars gravity and sky, and a spacesuit. Agreed with the testers first.
 - 26 December, 04:47: started and finished clearer snow warnings: a big coloured sign at the top just before he gets there (ice blue, deep soft snow white, crust orange, rocks and crevasses red and flashing) with its name and what to do, and a small badge by the speed with the snow he is on. Agreed with the testers first.
 - 26 December, 06:19: started and finished super rare surprises: once in 500 jumps, by luck alone, one of these: a huge fart, an umbrella, a giant eagle, or a snowboarder who cuts across his line. On every mountain. Agreed with the testers first.
+- 26 December, 09:46: started and finished a mountain to play on, asked for by the owner: the Brévent, above Chamonix, from its real laser survey, with its own lips and rolls made bigger. Hops, tricks and surprises are now only there and on Mars, no longer on Everest and K2.

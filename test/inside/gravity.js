@@ -2,7 +2,7 @@
 import { go } from './helpers.js';
 export default async function (g) {
   const { MOUNTAIN } = await import(new URL('/game/day.js', location.href).href),
-    G = MOUNTAIN.world.gravity,
+    G = MOUNTAIN.world.gravity * MOUNTAIN.float,
     out = [];
   g.tilt.step = () => {};
   let bad = 0;
@@ -23,7 +23,10 @@ export default async function (g) {
     const n = s.n.clone(),
       p = s.p.clone(),
       v0 = s.v.dot(n);
-    if (!s.hop()) {
+    if (!MOUNTAIN.freestyle) {
+      s.v.addScaledVector(n, 4); // he does not hop here, so he is thrown up
+      s.air = 0.001;
+    } else if (!s.hop()) {
       out.push(`${Math.round(end * f)} m: no hop here`);
       continue;
     }

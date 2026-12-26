@@ -1,8 +1,8 @@
 // Every check there is, a few at a time: node test/all.js. About ten minutes on four cores. The quick ones come first
 const { spawn } = require('child_process'), path = require('path');
-const FIRST = [['rules.mjs'], ['snow.mjs'], ['view.mjs']], REST = ['pin', 'back', 'menu', 'map', 'settings', 'touch', 'playing', 'switch', 'install', 'opening'].map(n => [n + '.js']);
+const FIRST = [['rules.mjs'], ['snow.mjs'], ['view.mjs']], REST = [['playing.js', 'brevent'], ...['pin', 'back', 'menu', 'map', 'settings', 'touch', 'playing', 'switch', 'install', 'opening'].map(n => [n + '.js'])];
 const run = job => new Promise(done => {
-  const t = Date.now(), p = spawn('node', [path.join(__dirname, job[0]), ...job.slice(1)]); let out = '';
+  const t = Date.now(), p = spawn('node', [path.join(__dirname, job[0]), ...(job[0] === 'playing.js' ? [] : job.slice(1))], { env: { ...process.env, ...(job[0] === 'playing.js' && job[1] ? { DAY: job[1] } : {}) } }); let out = '';
   for (const s of [p.stdout, p.stderr]) s.on('data', d => (out += d));
   p.on('close', code => { console.log(`${code ? 'FAILED' : 'ok    '} ${job.join(' ')}  (${Math.round((Date.now() - t) / 1000)} s)`); if (code) console.log(job[0] === 'run.js' ? out.split(/^(?=== )/m).filter(b => /^== .* {2}FAILED/.test(b)).join('') : out.split('\n').filter(l => !/^ok/.test(l)).join('\n')); done(code ? 1 : 0); });
 });

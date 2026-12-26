@@ -4,6 +4,7 @@ import { cam } from '/game/render.js';
 
 export default async function (g) {
   const s = g.skier,
+    AT = 1870, // how far down the line: open and fairly steep
     V = s.p.constructor,
     o = [],
     say = (good, text) => o.push((good ? '' : 'FAILED ') + text),
@@ -23,7 +24,13 @@ export default async function (g) {
     for (let i = 0; i < n; i++) g.sim(1 / 60);
   };
   // hop, then these keys at these times, until he has been down for a while
-  const jump = (keys, up = 4) => {
+  const jump = (keys, up = 4, there = false) => {
+    if (!there) {
+      const { total, combo } = s.trick,
+        c = g.cam; // each from the same place, as the snow is not the same all the way
+      setOff(AT, c, 40);
+      Object.assign(s.trick, { total, combo });
+    }
     const v0 = s.speed;
     key('keydown', 'b');
     if (up !== 4) s.v.addScaledVector(s.n, up - 4);
@@ -48,13 +55,17 @@ export default async function (g) {
     for (let i = 0; i < 50; i++) g.sim(1 / 60);
     return { t, high, over, news, v0, v: s.speed, fall: !!s.fall, low };
   };
-  setOff(1900, 1);
+  setOff(AT, 1);
   let r = jump([]);
+  const hop = r.t;
   say(
     r.t > 0.6 && r.t < 1.4 && r.high > 0.4 && !r.fall && !s.trick.total,
     `a hop: ${r.t.toFixed(2)} s in the air, ${r.high.toFixed(2)} m up`,
   );
-  r = jump([[0.05, 'ArrowDown']]);
+  r = jump([
+    [0.05, 'ArrowDown'],
+    [0.3, 'ArrowDown', 'keyup'],
+  ]);
   say(/^Backflip \+500$/.test(r.news) && r.over > 0.95 && !r.fall, `down: ${r.news}, upside down on the way`);
   say(r.v > r.v0 * 0.97, `and it costs no speed: ${r.v0.toFixed(1)} before, ${r.v.toFixed(1)} after`);
   r = jump([
@@ -73,17 +84,16 @@ export default async function (g) {
   );
   // too late to finish it
   const [total, combo] = [s.trick.total, s.trick.combo];
-  setOff(1900, 1);
+  setOff(AT, 1);
   s.trick.total = total;
   s.trick.combo = combo;
-  const v = s.speed;
-  r = jump([[0.47, 'ArrowDown']]);
+  r = jump([[hop - 0.54, 'ArrowDown']]);
   say(
-    r.news === 'Failed' && !r.fall && r.v > v * 0.97 && s.trick.combo === 0 && s.trick.total === 1600 && !s.trick.flip,
-    `too late: ${r.news}, no fall, ${v.toFixed(1)} before and ${r.v.toFixed(1)} after, the score stays and the run of them is gone`,
+    r.news === 'Failed' && !r.fall && r.v > r.v0 * 0.97 && s.trick.combo === 0 && s.trick.total === 1600 && !s.trick.flip,
+    `too late: ${r.news}, no fall, ${r.v0.toFixed(1)} before and ${r.v.toFixed(1)} after, the score stays and the run of them is gone`,
   );
   // big air, on the same mountain
-  setOff(1900, 0);
+  setOff(AT, 0);
   r = jump(
     [
       [0.05, 'ArrowDown'],
@@ -109,7 +119,9 @@ export default async function (g) {
   say(!s.trick.flick(1, 0, 0.1) && !s.trick.on, 'no time, no trick');
   // standing: he hops on the spot and stands again
   clear();
-  go(11560, false, 3, 0);
+  go(1300, false, 3, 0, Math.PI / 2);
+  for (let i = 0; i < 150; i++) g.sim(1 / 60); // until he has done with the last one
+  go(1300, false, 3, 0, Math.PI / 2);
   s.held = true;
   s.speed = 0;
   s.v.set(0, 0, 0);
@@ -117,7 +129,14 @@ export default async function (g) {
   const was = s.held;
   s.trick.reset();
   const at = s.p.clone();
-  r = jump([[0.05, 'ArrowRight']]);
+  r = jump(
+    [
+      [0.05, 'ArrowRight'],
+      [0.3, 'ArrowRight', 'keyup'],
+    ],
+    4,
+    true,
+  );
   say(
     s.held && Math.hypot(s.p.x - at.x, s.p.z - at.z) < 0.05 && r.t > 0.6 && /180|360/.test(r.news),
     `standing: ${r.t.toFixed(2)} s up, ${r.news}, and stands where he was (${s.held}, ${Math.hypot(s.p.x - at.x, s.p.z - at.z).toFixed(2)} m off, ${s.slope.toFixed(0)} degrees, now ${s.speed.toFixed(1)} m/s, was ${was})`,

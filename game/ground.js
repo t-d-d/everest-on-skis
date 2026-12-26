@@ -6,6 +6,7 @@ import { smooth, iceShape } from './glacier.js';
 import { satRock, iceAt, cwmAt } from './cover.js';
 import { MOUNTAIN } from './day.js';
 
+const EXACT = MOUNTAIN.measured.exact;
 // the ground without its small shapes
 export const base = (x, z) => ground(x, z, patchAt(x, z));
 function ground(x, z, l) {
@@ -44,7 +45,7 @@ export function height(x, z, q = 0) {
         (vn(x / 4.7, z / 4.7) - 0.5) * 2 +
         (q < 3 ? (vn(x / 1.7, z / 1.7) - 0.5) * 0.9 : 0) -
         1.2);
-  h += (vn(x / 37, z / 37) - 0.5) * 1.1 + (vn(x / 11, z / 11) - 0.5) * 0.28;
+  h += ((vn(x / 37, z / 37) - 0.5) * 1.1 + (vn(x / 11, z / 11) - 0.5) * 0.28) * (EXACT ? 1 - own : 1);
   if (q < 3) h += (vn((x * 0.8 + z * 0.6) / 5.5, (x * -0.6 + z * 0.8) / 1.6) - 0.5) * 0.09;
   if (ic + cw > 0.02 && q < 9) {
     const s = iceShape(x, z, ic, cw);

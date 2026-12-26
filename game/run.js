@@ -1,5 +1,6 @@
 // One step of a run: the skier, his crew, the clock, the places he comes to, and the last metres.
 import { END, clockFor, PLACES, ROPE, place } from './places.js';
+import { MOUNTAIN } from './day.js';
 import { G } from './state.js';
 import { radio, snd, arrive } from './voice.js';
 import { snap, camSign, HEAD, GOGGLES, DRONE } from './cameras.js';
@@ -86,7 +87,7 @@ const scored = () => {
   const s = t.total ? `${t.total.toLocaleString('en-GB')}${t.combo > 1 ? ` ×${t.combo}` : ''}` : '';
   if ($('score').textContent !== s) $('score').textContent = s;
 };
-export const flying = () => G.state === 'play' && !G.busy && !G.home && !G.skier.fall && G.skier.air > 0;
+export const flying = () => MOUNTAIN.freestyle && G.state === 'play' && !G.busy && !G.home && !G.skier.fall && G.skier.air > 0;
 export const hop = () => {
   if (G.state === 'play' && !G.busy && !G.home && !G.there && !G.arr) G.skier.hop();
 };

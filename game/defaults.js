@@ -11,6 +11,10 @@ export const defaults = ({ top, thaw }) => {
     // What is different on another planet. dust: the colour of what lies there in place of snow, 0 to 1 in red, green, blue. sky: colours straight up, along the horizon, and round a low sun; haze: how much thicker the air looks than here; sun: its colour.
     // hold: how well edges hold, as if things weighed this much. air: how much the air slows him, 1 on Earth. suit: he wears a spacesuit
     world: { gravity: 9.81, hold: 9.81, air: 1, dust: null, sky: null, suit: false },
+    // On a mountain for playing on: he can hop and do tricks in the air, and once in a long while something odd happens. A serious one has none of that. float: how much of his weight he feels in the air, 1 is all of it: less gives more time for a trick
+    freestyle: false,
+    lips: false, // he takes off from every lip and roll he goes over fast, unless he brakes, and lands more easily. Left out, his legs hold him down on all but the sharpest
+    float: 1,
     phrases: {}, // what the radio says here in other words than tools/phrases.json
     surveyed: [
       [0, 0],
@@ -21,7 +25,8 @@ export const defaults = ({ top, thaw }) => {
     settings: {}, // changes to game/settings.js for this mountain
 
     // Shapes measured finer than the satellite's, laid over it, each if there is one: a ridge with its overhanging edge and footpath, steep walls, and patches of ground
-    measured: { ridge: false, walls: [], patches: false },
+    // exact: the patches are fine enough to have every bump there is, so chance adds none of its own
+    measured: { ridge: false, walls: [], patches: false, exact: false },
 
     glacier: {
       flow: { broken: [0, 1], smooth: [0, 1] }, // which way the ice moves, as x and z. Crevasses lie across it

@@ -16,10 +16,11 @@ for (let i = 0; i < args.length; i++) {
   else names.push(args[i]);
 }
 // with no names: everything on the first descent, and on each of the others what depends on its ground, its snow and its places
-const EACH = ['down', 'starts', 'seen', 'ice', 'crust', 'soft', 'drone', 'torch', 'gravity', 'signs', 'surprise'];
+const EACH = ['down', 'starts', 'seen', 'ice', 'crust', 'soft', 'drone', 'torch', 'gravity', 'signs', 'play'];
+const PLAY = 'brevent', ONLY = ['tricks', 'surprise']; // these need a mountain to play on
 async function everything() {
   const [first, ...others] = (await import('../mountains/index.js')).default.flatMap(m => m.descents.map(d => d.k)), all = fs.readdirSync(path.join(__dirname, 'inside')).map(f => f.replace('.js', '')).filter(n => n !== 'helpers');
-  return [...others.flatMap(d => EACH.map(n => [n, d])), ...all.map(n => [n, first])];
+  return [...others.flatMap(d => EACH.map(n => [n, d])), ...all.map(n => [n, ONLY.includes(n) ? PLAY : first])];
 }
 
 function start() {
@@ -42,7 +43,7 @@ async function one([name, day], site) {
   console.log(`== ${name}${day && ' on ' + day}${bad ? '  FAILED' : ''}  (${Math.round((Date.now() - t) / 1000)} s)\n${out.join('\n')}`); return bad;
 }
 (async () => {
-  const site = serve(), left = !names.length && !opt.day ? await everything() : (names.length ? names : EACH).map(n => [n, opt.day]); let bad = 0;
+  const site = serve(), left = !names.length && !opt.day ? await everything() : (names.length ? names : EACH).map(n => [n, opt.day || (ONLY.includes(n) ? PLAY : '')]); let bad = 0;
   await Promise.all(Array.from({ length: +opt.at }, async () => { while (left.length) if (await one(left.shift(), site)) bad++; }));
   site.close(); console.log(bad ? bad + ' failed' : 'all ran'); process.exit(bad ? 1 : 0);
 })();

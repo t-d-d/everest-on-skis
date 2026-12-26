@@ -150,6 +150,15 @@ Where the data comes from:
 | Paths, camps, names | OpenStreetMap: `tools/osm.py`. Credit it if used | Yes |
 | What the snow is really like | Film and photographs of a descent. Check the licence before putting anything made from them in the game | |
 
+### Somewhere to play
+
+The Brévent is the example: `mountains/brevent/` and `tools/brevent/`.
+
+- `mountain.js`: `freestyle: true` lets him hop, do tricks and have surprises. With `lips: true` he takes off from any lip he goes over fast, unless he brakes. `float` is how much of his weight he feels in the air. Leave all three out on a serious mountain
+- `measured: { patches: true, exact: true }`: up to two pictures of finer ground, listed in `ground/low.json`. `exact` keeps the game from adding small bumps of its own to them
+- `tools/brevent/fetch.py` gets the laser heights, `run.py` turns them into a snowy surface with bigger bumps and writes the two pictures, and `find.py` sends thousands of made-up skiers down it and keeps the way with the best jumps, in `line.json`. In order: `fetch.py`, `find.py`, `python tools/build.py brevent`, `run.py`
+- `node test/run.js play --day brevent` says how many jumps and falls there are to a kilometre
+
 ### Somewhere that is not on Earth
 
 Olympus Mons, on Mars, is the example. `mountains/olympus/` and `tools/olympus/` have all of it:

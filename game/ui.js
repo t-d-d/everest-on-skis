@@ -19,6 +19,7 @@ export function titles() {
   for (const h of document.querySelectorAll('h1')) h.textContent = t;
   if (MOUNTAIN.credits) $('cred').textContent = MOUNTAIN.credits;
   $('usual').hidden = !MOUNTAIN.climb;
+  document.body.classList.toggle('tricks', MOUNTAIN.freestyle);
 }
 export function buttons() {
   descents();

@@ -11,6 +11,8 @@ You can still ski anywhere on the mountain on either day.
 
 There is also a first try at **K2**, made from satellite data and NASA's 8 m survey, with nothing measured from film: Andrzej Bargiel's line of 22 July 2018, from the summit to the Godwin-Austen Glacier. It is on the start screen, marked Early access.
 
+**The Brévent**, above Chamonix, is for playing: hops, tricks and jumps all the way down. From the top down the Charles Bozon piste to Planpraz, then the rolls of the Combe Vioz to the Cornu lift. The ground is IGN's laser survey, measured to the metre. The jumps are the mountain's own lips and rolls, made bigger, with smooth landings, and he floats a little: in the air he has three quarters of his weight. The flat parts are rolled smooth, so he keeps his speed.
+
 And one that nobody has done: **Olympus Mons**, on Mars. An imagined run off the edge of the volcano and down its cliffs, 7,200 metres of them, to the plain. The shape of the ground is real, measured from orbit. It has the gravity of Mars, and red dust in place of snow. How that would ski is a guess.
 
 **[Play it here](https://t-d-d.github.io/everest-on-skis/)**
@@ -31,8 +33,8 @@ Then go to http://localhost:8000. The page loads three.js and its fonts from the
 | ← → / A D | Steer |
 | ↓ / S | Slow down by skidding while you steer. Once slow, side-slip |
 | Space | Hold for a hockey stop |
-| B | Bunny hop |
-| An arrow, in the air | A trick: sideways spins him, up or down flips him, two at once do both. Hold it to go round again |
+| B | Bunny hop, on the Brévent and Olympus Mons |
+| An arrow, in the air | A trick, on the same two: sideways spins him, up or down flips him, two at once do both. Hold it to go round again |
 | C, or 1 to 4 | Camera: head cam, goggles, follow, drone |
 | R | Radio: say again |
 | F | Scout with the drone (when stopped) |
@@ -45,7 +47,7 @@ Drag to look around and scroll to zoom. On the map, use + and −, scroll, or pi
 
 The drone always follows him and points one way: it does not swing round when he turns. It has a planned shot for each part of the way: from the side on the summit ridge, high over the Icefall, low behind him in the Western Cwm. You can also put it where you like, and it stays there. Drag sideways to circle him, and down or up to lift or lower it. Scroll or pinch for distance. On a touch screen use two fingers, or one finger of the other hand while a thumb steers. Double-click, or tap twice with two fingers, to send it back to its planned shots. Going to another camera does that too, and so does a new start.
 
-On a touch screen, **Hop** jumps, and a flick of the steering thumb in the air does a trick. Land it facing forwards or backwards to score; each one landed in a row multiplies the next, up to ten times. A trick that goes wrong costs only the multiplier. The names, the points and how long each takes are in `game/tricks.js`. And about once in 500 jumps, something happens that nobody expects.
+On the Brévent and Olympus Mons, on a touch screen, **Hop** jumps, and a flick of the steering thumb in the air does a trick. Land it facing forwards or backwards to score; each one landed in a row multiplies the next, up to ten times. A trick that goes wrong costs only the multiplier. The names, the points and how long each takes are in `game/tricks.js`. And about once in 500 jumps, something happens that nobody expects.
 
 A tap, a click, Space or Enter skips the rest of a fall.
 
@@ -152,6 +154,7 @@ Elevation detail is 8 m near the route (images from 2002 to 2016) and 30 m furth
 - Elevation near the route: Shean, D. (2017). High Mountain Asia 8-meter DEM Mosaics Derived from Optical Imagery, Version 1. NASA NSIDC DAAC. [doi:10.5067/KXOVQ9L172S2](https://doi.org/10.5067/KXOVQ9L172S2). Modified.
 - Elevation elsewhere: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA; all rights reserved. Modified.
 - Snow and rock: contains modified Copernicus Sentinel data 2018 and 2025.
+- The Brévent: heights from [LiDAR HD](https://geoservices.ign.fr/lidarhd), © IGN, [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/). Modified: the bumps are bigger, and dips and boulders are under snow. Snow and rock: contains modified Copernicus Sentinel data 2024. Names and pistes: © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/).
 - Olympus Mons: height models and pictures from the Context Camera on Mars Reconnaissance Orbiter, NASA/JPL/MSSS, made and controlled by the USGS Astrogeology Science Center, public domain. Further off: the [HRSC and MOLA blended model](https://astrogeology.usgs.gov/search/map/mars_mgs_mola_mex_hrsc_blended_dem_global_200m), ESA/DLR/FU Berlin, NASA and USGS. Modified.
 - Climbing route (`mountains/everest/ground/routes.json`, `tools/everest/climbers.json`): © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/).
 - Radio voice (`assets/radio.mp3`, `mountains/*/radio.mp3`): made with [Piper](https://github.com/OHF-Voice/piper1-gpl), trained on [OpenSLR 83](https://www.openslr.org/83/), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

@@ -1,0 +1,97 @@
+// Hops, tricks and surprises are only for a mountain to play on (freestyle in its mountain.js). If it has lips, whether he can ski the line flat out, with big jumps and few falls. Anywhere else, that there are none of them
+import { go } from './helpers.js';
+export default async function (g) {
+  const { MOUNTAIN } = await import(new URL('/game/day.js', location.href).href),
+    { bring, now } = await import(new URL('/game/surprise.js', location.href).href),
+    s = g.skier,
+    end = g.PLACES.at(-1).d,
+    out = [],
+    ok = (what, good, more = '') => out.push(`${good ? 'ok  ' : 'FAILED '} ${what} ${more}`),
+    step = () => {
+      g.busy = false;
+      g.sim(1 / 60);
+    },
+    shown = id => getComputedStyle(document.getElementById(id)).display !== 'none';
+  g.tilt.step = () => {};
+  g.scale = 0.1;
+  g.resize();
+  g.radio.on = false;
+  document.body.classList.add('touch');
+  go(end * 0.4, false, 1, 0);
+  g.K.arrowup = 1;
+  for (let i = 0; i < 60; i++) step();
+  if (!MOUNTAIN.freestyle) {
+    ok('no Hop button', !shown('bhop'));
+    ok('no word of it in the help', [...document.querySelectorAll('.tr')].every(e => getComputedStyle(e).display === 'none'));
+    ok('he will not hop', !s.hop());
+    s.v.addScaledVector(s.n, 7);
+    s.air = 0.001;
+    dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    let on = false;
+    bring('umbrella');
+    for (let i = 0; i < 60; i++) {
+      step();
+      on ||= s.trick.on || !!s.taken || !!now().umbrella;
+    }
+    bring('');
+    ok('no trick and no surprise in the air', !on);
+    return out.join('\n');
+  }
+  ok('a Hop button', shown('bhop'));
+  if (!MOUNTAIN.lips) return out.join('\n');
+  // down the line from each start, never slowing: how often he leaves the snow by himself, and how it ends
+  let jumps = 0,
+    big = 0,
+    falls = 0,
+    far = 0,
+    t = 0,
+    longest = 0;
+  for (const from of g.PLACES.slice(0, -1).map(p => p.d)) {
+    go(from + 1, false, 1, 0);
+    let at = from,
+      air = 0;
+    for (let i = 0; i < 60 * 170 && at < end - 30; i++) {
+      if (s.fall || s.lost) {
+        falls++;
+        go((at = Math.min(end - 30, at + 25)), false, 1, 0);
+        air = 0;
+      }
+      if (i % 6 === 0) {
+        let m = 1e9,
+          b = at;
+        for (let q = Math.max(0, at - 60); q < Math.min(end, at + 90); q += 4) {
+          const [x, z] = g.along(q),
+            l = Math.hypot(x - s.p.x, z - s.p.z);
+          if (l < m) [m, b] = [l, q];
+        }
+        at = Math.max(at, b);
+      }
+      const [x, z] = g.along(Math.min(end, at + 12 + s.speed * 1.3)),
+        a = Math.atan2(x - s.p.x, -(z - s.p.z)) - s.yaw,
+        e = Math.atan2(Math.sin(a), Math.cos(a));
+      g.K.arrowup = 1;
+      g.K.arrowleft = +(e < -0.1);
+      g.K.arrowright = +(e > 0.1);
+      step();
+      t += 1 / 60;
+      if (s.air) air += 1 / 60;
+      else {
+        if (air > 0.45) jumps++;
+        if (air > 1.1) big++;
+        longest = Math.max(longest, air);
+        air = 0;
+      }
+    }
+    ok(`from ${Math.round(from)} m he gets to the end`, at >= end - 40, `${Math.round(at)} of ${Math.round(end)} m`);
+    far += at - from;
+  }
+  for (const k in g.K) g.K[k] = 0;
+  const each = n => ((n / far) * 1000).toFixed(1);
+  ok(
+    'jumps',
+    jumps / far > 0.007 && big / far > 0.002,
+    `${each(jumps)} a km, ${each(big)} of them over 1.1 s, the longest ${longest.toFixed(1)} s`,
+  );
+  ok('falls', falls / far < 0.0012, `${each(falls)} a km, at ${((far / t) * 3.6).toFixed(0)} km/h`);
+  return out.join('\n');
+}
