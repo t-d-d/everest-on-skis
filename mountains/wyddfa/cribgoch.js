@@ -12,7 +12,7 @@ export default {
     'The ground is a laser survey, to the metre. The snow on it is made up. The crest is too rocky to ski, so he starts at the end of it',
   blurb: 'From the end of the knife edge, straight down the ridge with a drop on both sides, then out along the walkers’ path to the pass.',
   done: 'Pen-y-Pass',
-  view: { from: 1.3, menu: [2350, 330, 450], map: [3400, 550, 150], far: 2700, hours: 11 },
+  view: { over: { x: 2638, z: 266, alt: 921 }, from: 1.3, menu: [2350, 330, 450], map: [3400, 550, 150], far: 2700, hours: 11 },
   places: [
     {
       k: 'east',

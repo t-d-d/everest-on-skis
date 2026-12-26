@@ -1,5 +1,5 @@
 // The flight that opens the game: from behind the mountain, up over its top, down above the line, and round to where the start screen looks from.
-// It is worked out from the mountain and the line, so every descent has one. A descent can set its own in view.fly: [seconds, x, height, z, then the spot it looks at: x, height, z], one for each bend.
+// It is worked out from the mountain and the line, so every descent has one. A descent that starts from another top says which in view.over: {x, z, alt}. Or it can set its own flight in view.fly: [seconds, x, height, z, then the spot it looks at: x, height, z], one for each bend.
 import { MOUNTAIN, DAY } from './day.js';
 import { G } from './state.js';
 import { along, height, T } from './core.js';
@@ -10,7 +10,7 @@ import { settle } from './tiles.js';
 import { hud, fade } from './hud.js';
 import { $ } from './dom.js';
 
-const { top } = MOUNTAIN,
+const top = DAY.view.over ?? MOUNTAIN.top, // what it flies over
   N = 240, // pieces the way is cut into, to keep it clear of the ground
   CLEAR = 90; // metres
 let F = null;

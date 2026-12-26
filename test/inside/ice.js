@@ -95,7 +95,7 @@ export default async function (g) {
           s.step(0.01, { ...K, stop: true });
           d += s.speed * 0.01;
         }
-        if (s.fall) f++;
+        if (s.fall && s.why !== 'The rocks threw you') f++; // rocks he slides into are not the fault of Stop
         h.push(d);
         e.push(s.speed * 3.6);
         at(p, 3);
