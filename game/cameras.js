@@ -26,7 +26,9 @@ let falling = false,
   camInit = true,
   roll = 0;
 const eye = new V3(); // his eyes, from his feet, with the jolts taken out
-let nodding = 0;
+let nodding = 0,
+  away = 0,
+  spinning = false;
 // go straight to its place, with no easing
 export const snap = () => (camInit = true);
 // the drone's planned shot for this part of the way
@@ -120,7 +122,12 @@ export function camera(dt) {
     LY = clamp(look.y + tilt.y, -1.1, 1.1),
     Y = lookYaw + LX,
     fly = G.cam === DRONE && !G.home,
-    mine = G.cam === GOGGLES && !s.rag && !G.home;
+    flip = s.trick.busy && !s.rag,
+    mine = G.cam === GOGGLES && !s.rag && !G.home && !flip,
+    head = G.cam === HEAD || (G.cam === GOGGLES && flip); // a trick is seen from outside his goggles
+  if (G.cam === GOGGLES && flip !== spinning) camInit = true;
+  spinning = flip;
+  away += ((flip ? 1 : 0) - away) * (camInit ? 1 : 1 - Math.exp(-dt * 7));
   s.eyes = mine;
   s.inside.value = +mine;
   s.gaze = [fly ? lookYaw : Y, clamp(Math.atan(Math.sin(Y) * gx - Math.cos(Y) * gz) * 0.55, -0.6, 0.3) - (fly ? 0 : LY * 0.85)];
@@ -159,14 +166,14 @@ export function camera(dt) {
     lag = 1.7;
     minH = 1.5;
   } // in among the crowd
-  else if (G.cam === HEAD) {
+  else if (head) {
     const f = dirv(Y),
       g = tan(dirv(lookYaw)),
       hp = s.headPos();
     want
       .copy(hp)
-      .addScaledVector(f, -0.5)
-      .add(new V3(0, 0.74, 0));
+      .addScaledVector(f, -0.5 - 2.2 * away)
+      .add(new V3(0, 0.74 + 0.25 * away, 0)); // room for him to turn in
     at.copy(hp)
       .addScaledVector(f, 6)
       .add(new V3(0, clamp(g, -1.1, 0.4) * 3.6 - 2.5 - LY * 6, 0));

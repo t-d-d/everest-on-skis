@@ -11,6 +11,18 @@ export function toast(t) {
   clearTimeout(toastT);
   toastT = setTimeout(() => e.classList.remove('on'), 1900);
 }
+let trickT;
+export function trickSay(w) {
+  const e = $('trick');
+  e.innerHTML = w.good
+    ? `<b>${w.name}</b><span>+${w.points.toLocaleString('en-GB')}${w.times > 1 ? ` ×${w.times}` : ''}</span>`
+    : '<b>Failed</b>';
+  e.className = '';
+  void e.offsetWidth; // so that the same one twice moves twice
+  e.className = w.good ? 'on' : 'on bad';
+  clearTimeout(trickT);
+  trickT = setTimeout(() => (e.className = ''), w.good ? 1700 : 1100);
+}
 export function note(h, b, ms = 9500) {
   const e = $('note');
   clearTimeout(noteT);

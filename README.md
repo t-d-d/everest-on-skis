@@ -29,6 +29,8 @@ Then go to http://localhost:8000. The page loads three.js and its fonts from the
 | ← → / A D | Steer |
 | ↓ / S | Slow down by skidding while you steer. Once slow, side-slip |
 | Space | Hold for a hockey stop |
+| B | Bunny hop |
+| An arrow, in the air | A trick: sideways spins him, up or down flips him, two at once do both. Hold it to go round again |
 | C, or 1 to 4 | Camera: head cam, goggles, follow, drone |
 | R | Radio: say again |
 | F | Scout with the drone (when stopped) |
@@ -40,6 +42,8 @@ Then go to http://localhost:8000. The page loads three.js and its fonts from the
 Drag to look around and scroll to zoom. On the map, use + and −, scroll, or pinch; two fingers together slide it. On a touch screen, put a thumb anywhere and drag to ski: up to go, sideways to steer, down to slow. Turn or tip the phone to look around, or drag with two fingers (with the drone, two fingers move it, and moving the phone does nothing). **Move phone to look** in the settings turns that off.
 
 The drone always follows him and points one way: it does not swing round when he turns. It has a planned shot for each part of the way: from the side on the summit ridge, high over the Icefall, low behind him in the Western Cwm. You can also put it where you like, and it stays there. Drag sideways to circle him, and down or up to lift or lower it. Scroll or pinch for distance. On a touch screen use two fingers, or one finger of the other hand while a thumb steers. Double-click, or tap twice with two fingers, to send it back to its planned shots. Going to another camera does that too, and so does a new start.
+
+On a touch screen, **Hop** jumps, and a flick of the steering thumb in the air does a trick. Land it facing forwards or backwards to score; each one landed in a row multiplies the next, up to ten times. A trick that goes wrong costs only the multiplier. The names, the points and how long each takes are in `game/tricks.js`.
 
 A tap, a click, Space or Enter skips the rest of a fall.
 

@@ -6,7 +6,7 @@ import { G, tilt } from './state.js';
 import { begin, map, pause, menu, recover } from './flow.js';
 import { nextCam } from './cameras.js';
 import { scout } from './shots.js';
-import { guard } from './input.js';
+import { guard, act } from './input.js';
 import { zoomBy } from './overview.js';
 import { radio, snd } from './voice.js';
 import { tiltShow, tiltAsk } from './phone.js';
@@ -113,6 +113,7 @@ function screens() {
   const sb = $('bstop');
   sb.onpointerdown = () => (G.stopBtn = true);
   sb.onpointerup = sb.onpointerleave = sb.onpointercancel = () => (G.stopBtn = false);
+  $('bhop').onpointerdown = () => act.hop();
   click('bradio', () => radio.again(G.skier));
   // what a new player does not need is folded away
   click('bset', () => {

@@ -5,13 +5,42 @@ import { $ } from './dom.js';
 import { clamp } from './math.js';
 import { toast } from './hud.js';
 
-export const act = {}; // { nextCam, nthCam, hurry, scout, map, pause, recover, skip, again, zoomBy, mapZoom, mapSlide }
+export const act = {}; // { nextCam, nthCam, hurry, hop, flying, scout, map, pause, recover, skip, again, zoomBy, mapZoom, mapSlide }
 export const K = {};
-export const inp = { steer: 0, go: false, back: 0, stop: false };
+export const inp = { steer: 0, go: false, back: 0, stop: false, flick: null, hold: false }; // flick, hold: a trick, see tricks.js
 export const look = { x: 0, y: 0, t: 9 }; // how far the player has turned the view, and how long ago
 let drag = null,
   stick = null;
 export const dragging = () => !!drag;
+// In the air the same thumb does tricks: a quick move of it any way, or an arrow key pressed anew. Kept there, he goes on turning
+const WAYS = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] },
+  FAR = 26, // pixels, within
+  QUICK = 170, // ms
+  flicked = { keys: new Set(), from: null, x: 0, y: 0 },
+  trail = []; // where the thumb has just been
+const flickStep = e => {
+  trail.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
+  while (trail[0].t < e.timeStamp - QUICK) trail.shift();
+  if (!act.flying()) return void trail.splice(0, trail.length - 1); // on the snow it steers, and none of that counts
+  // from the place in that time which was furthest from here
+  let a = null,
+    far = FAR;
+  for (const q of trail) {
+    const l = Math.hypot(e.clientX - q.x, e.clientY - q.y);
+    if (l > far) [a, far] = [q, l];
+  }
+  if (!a) return;
+  const x = (e.clientX - a.x) / far,
+    y = (e.clientY - a.y) / far,
+    o = flicked.from;
+  trail.length = 0;
+  trail.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
+  if (o && x * flicked.x + y * flicked.y > 0.7) return; // the same flick, still going
+  if (o && Math.hypot(e.clientX - o.x, e.clientY - o.y) < FAR) return void (flicked.from = null); // the thumb coming back to where it was
+  inp.flick = { x, y };
+  Object.assign(flicked, { from: a, x, y });
+};
+let tuck = 0; // seconds for which he goes on as he took off, after a trick, whatever the thumb is doing
 addEventListener('keydown', e => {
   if (e.target.closest?.('input')) return;
   const k = e.key.toLowerCase();
@@ -22,6 +51,11 @@ addEventListener('keydown', e => {
   K[k] = 1;
   act.skip();
   if (G.state === 'play') {
+    if (WAYS[k] && act.flying()) {
+      inp.flick = { x: WAYS[k][0], y: WAYS[k][1] };
+      flicked.keys.add(k);
+    }
+    if (k === 'b') act.hop();
     if (k === 'c') act.nextCam();
     if (k >= '1' && k <= '4') act.nthCam(+k - 1);
     if (k === ' ' || k === 'enter') act.hurry();
@@ -97,6 +131,9 @@ const press = e => {
   }
   if (e.pointerType !== 'mouse' && G.state === 'play' && !stick && !drag) {
     stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, t: e.timeStamp };
+    flicked.from = null;
+    trail.length = 0;
+    trail.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
     $('stick').style.cssText = `left:${e.clientX}px;top:${e.clientY}px;display:block`;
   } else {
     drag ??= { at: new Map() };
@@ -146,6 +183,8 @@ cv.addEventListener('pointerdown', press);
 
 cv.addEventListener('pointermove', e => {
   if (stick?.id === e.pointerId) {
+    flickStep(e);
+    [stick.px, stick.py] = [e.clientX, e.clientY];
     stick.dx = clamp((e.clientX - stick.x) / 55, -1, 1);
     stick.dy = clamp((e.clientY - stick.y) / 55, -1, 1);
     $('nub').style.transform = `translate(${stick.dx * 34}px,${stick.dy * 34}px)`;
@@ -175,6 +214,7 @@ cv.addEventListener('pointermove', e => {
 });
 const noStick = () => {
     stick = null;
+    flicked.from = null;
     $('stick').style.display = 'none';
     $('nub').style.transform = '';
   },
@@ -253,7 +293,39 @@ cv.addEventListener(
   },
   { passive: false },
 );
-export function readInput() {
+// a thumb or a key that did the trick does not steer or brake as well, in the air or after it, until it is moved again
+const rest = () => {
+  for (const k of flicked.keys) K[k] = 0;
+  flicked.keys.clear();
+  if (stick?.px !== undefined && flicked.from) {
+    Object.assign(stick, { x: stick.px, y: stick.py, dx: 0, dy: 0 });
+    $('stick').style.left = stick.x + 'px';
+    $('stick').style.top = stick.y + 'px';
+    $('nub').style.transform = '';
+  }
+  flicked.from = null;
+};
+let tricking = false;
+export function readInput(dt = 0) {
+  const o = flicked.from,
+    on = !!G.skier?.trick.on;
+  if (!on && !tricking && !inp.flick && !act.flying?.()) {
+    flicked.from = null;
+    flicked.keys.clear();
+  }
+  inp.hold = [...flicked.keys].some(k => K[k]) || !!(o && stick && (stick.px - o.x) * flicked.x + (stick.py - o.y) * flicked.y > FAR * 0.7);
+  if (tricking && !on) {
+    rest();
+    if (tuck) tuck = 1.2;
+  } else if (on && !tricking) tuck = inp.go ? 9 : 0;
+  tricking = on;
+  if (on || inp.flick) {
+    inp.steer = inp.back = 0;
+    inp.go = !!tuck || (inp.go && !on);
+    inp.stop = false;
+    return;
+  }
+  tuck = G.skier?.held || G.skier?.fall ? 0 : Math.max(0, tuck - dt);
   let s = (K.arrowright || K.d ? 1 : 0) - (K.arrowleft || K.a ? 1 : 0),
     u = K.arrowup || K.w,
     b = K.arrowdown || K.s ? 1 : 0;
@@ -264,7 +336,8 @@ export function readInput() {
   }
   inp.steer += (s - inp.steer) * 0.16;
   if (Math.abs(inp.steer) < 0.01) inp.steer = 0;
-  inp.go = !!u;
+  if (b || inp.stop) tuck = 0;
+  inp.go = !!u || tuck > 0;
   inp.back += (b - inp.back) * (b > inp.back ? 0.1 : 0.25);
   if (inp.back < 0.02) inp.back = 0;
   inp.stop = !!K[' '] || G.stopBtn;

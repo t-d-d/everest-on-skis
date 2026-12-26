@@ -49,6 +49,8 @@ export async function begin(k) {
   G.crew.reset(G.morning, p);
   G.path = [];
   G.stats = { t0: 0, max: 0, falls: 0, off: 0, dist: 0, top: G.skier.p.y };
+  G.skier.trick.reset();
+  $('score').textContent = '';
   G.seen = new Set(PLACES.filter(q => q.d < p.d - 5).map(q => q.k));
   G.focus = G.skier.p;
   G.state = 'play';
@@ -244,6 +246,9 @@ export function finish() {
     f('Time on skis', m + ' min ' + Math.round(s.t0 % 60) + ' s') +
     f('Top speed', Math.round(s.max * 3.6) + ' km/h') +
     f('Rescues', s.falls) +
+    (G.skier.trick.total
+      ? f('Tricks', G.skier.trick.total.toLocaleString('en-GB') + (G.skier.trick.best > 1 ? `, best run ×${G.skier.trick.best}` : ''))
+      : '') +
     f('Furthest from his line', Math.round(s.off) + ' m');
   hud();
 }

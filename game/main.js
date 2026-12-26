@@ -11,7 +11,7 @@ import { MOUNTAIN } from './day.js';
 import { clamp, ss } from './math.js';
 import { iceAt, height, along, progress, T } from './core.js';
 import { radio, snd } from './voice.js';
-import { pace, game } from './run.js';
+import { pace, game, hop, flying } from './run.js';
 import { camera, setCam, nextCam, nthCam, snap, shotList, HEAD, GOGGLES } from './cameras.js';
 import { scoutCam, shotCam, shot, SHOT, scout, shotSkip } from './shots.js';
 import { opening, flyCam, flySkip, flight } from './fly.js';
@@ -210,6 +210,8 @@ Object.assign(act, {
   nextCam,
   nthCam,
   canHurry,
+  hop,
+  flying,
   hurry,
   scout,
   map,

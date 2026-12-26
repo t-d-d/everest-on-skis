@@ -4,7 +4,7 @@ import { G } from './state.js';
 import { radio, snd, arrive } from './voice.js';
 import { snap, camSign, HEAD, GOGGLES, DRONE } from './cameras.js';
 import { look, readInput, inp } from './input.js';
-import { fade, toast, note } from './hud.js';
+import { fade, toast, note, trickSay } from './hud.js';
 import { homeOff, finish, lost, hint, abseil, night } from './flow.js';
 import { sprayStep } from './snowfall.js';
 import { trackAdd } from './track.js';
@@ -73,6 +73,21 @@ const noises = () => {
   for (const [k, f] of G.skier.fx) snd.hit(k, f);
   G.skier.fx.length = 0;
 };
+// what came of his last trick, and his score once he has one
+const scored = () => {
+  const t = G.skier.trick,
+    w = t.news;
+  if (w) {
+    t.news = null;
+    trickSay(w);
+  }
+  const s = t.total ? `${t.total.toLocaleString('en-GB')}${t.combo > 1 ? ` ×${t.combo}` : ''}` : '';
+  if ($('score').textContent !== s) $('score').textContent = s;
+};
+export const flying = () => G.state === 'play' && !G.busy && !G.home && !G.skier.fall && G.skier.air > 0;
+export const hop = () => {
+  if (G.state === 'play' && !G.busy && !G.home && !G.there && !G.arr) G.skier.hop();
+};
 export const pace = dt => {
   G.downT = G.skier.fall ? G.downT + dt : 0;
   if (G.skier.slow > 0) {
@@ -83,7 +98,7 @@ export const pace = dt => {
 }; // slow motion as the first bone goes
 let hT = 0;
 export function game(dt) {
-  readInput();
+  readInput(dt);
   const n = Math.max(1, Math.ceil(dt / 0.0112));
   if (G.busy && G.skier.lost) {
     if (G.skier.rag) {
@@ -100,6 +115,8 @@ export function game(dt) {
   }
   G.skier.rocks.update(G.skier.p);
   if (!G.busy) for (let i = 0; i < n; i++) G.skier.step(dt / n, inp);
+  inp.flick = null;
+  scored();
   trackAdd();
   sprayStep(dt);
   const s = G.stats;

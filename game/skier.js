@@ -5,11 +5,13 @@ import { figure } from './figure.js';
 import { Ragdoll } from './ragdoll.js';
 import { clamp, wrap } from './math.js';
 import { SET } from './day.js';
+import { Tricks } from './tricks.js';
 // speeds in m/s on ordinary snow (bumpiness 1): the skis start to chatter, start to leave the ground, and are past holding
 const LIMIT = SET.speed,
   { tips: TIPS, rise: RISE } = SET.soft,
   CRUST = SET.crust,
   AIR = SET.air;
+const HOP = 4; // m/s: how hard he jumps
 const G = 9.81,
   V3 = THREE.Vector3;
 
@@ -56,6 +58,8 @@ export class Skier {
     this.rattle = this.wobble = this.run = 0;
     this.slow = 0;
     this.downT = 0;
+    this.trick = new Tricks();
+    this.hopped = this.again = false; // he jumped by himself; he was standing when he did, and stands again after it
     this.oar = { a: 0, on: false, pole: false, k: 0, u: 0, leg: 0 }; // how he pushes himself along: see drive()
     this.soft =
       this.sink =
@@ -77,6 +81,8 @@ export class Skier {
   // yaw: the way he should go. On a slope he is put across it, on that side, and turns to yaw when he sets off
   place(x, z, yaw) {
     this.endFall();
+    this.trick.stop();
+    this.hopped = this.again = false;
     this.neck = null;
     this.calm();
     this.hit = this.dive = this.tip = this.late = this.wash = this.strain = this.through = this.eased = this.gone = 0;
@@ -331,6 +337,7 @@ export class Skier {
   }
   step(dt, inp) {
     this.clock = (this.clock || 0) + dt;
+    this.trick.step(dt, inp.hold);
     let was = this.soft;
     if (!this.air) {
       was = this.crusty(dt, inp);
@@ -502,6 +509,10 @@ export class Skier {
     const s = new V3().crossVectors(f, n).normalize(); // skier's right
     if (this.air > 0 || p.y > gnd + 0.35) {
       // airborne
+      if (inp.flick) {
+        this.trick.flick(inp.flick.x, inp.flick.y, this.airLeft());
+        inp.flick = null;
+      }
       v.y -= G * dt;
       {
         const l = v.length();
@@ -518,6 +529,7 @@ export class Skier {
         }
         p.y = h;
         this.air = 0;
+        const tried = this.trick.land();
         this.landed = hit;
         this.hit = hit;
         const cush = 1 + softAt(p.x, p.z) * 0.45;
@@ -526,11 +538,18 @@ export class Skier {
           const l = v.length() + 0.1,
             side = Math.abs(v.dot(s)) / l;
           this.run = -3.5;
-          this.wobble += clamp((sp - LIMIT.hop) / (LIMIT.wild - LIMIT.hop), 0, 2.2) * (hit * 0.07 + side * 0.28);
+          this.wobble += clamp((sp - LIMIT.hop) / (LIMIT.wild - LIMIT.hop), 0, 2.2) * (hit * 0.07 + side * 0.28) * (this.hopped ? 0.4 : 1);
+          if (tried) this.wobble = Math.min(0.8, this.wobble); // a trick that goes wrong is no fall
+          this.hopped = false;
         }
         if (this.wobble > 1) return this.crash('You lost control');
         v.addScaledVector(n, hit);
         this.puff = hit;
+        if (this.again) {
+          this.again = false;
+          this.held = true;
+          v.set(0, 0, 0);
+        }
       }
       this.speed = v.length();
       this.poseVars(dt, 0, steer, inp);
@@ -763,10 +782,38 @@ export class Skier {
     return s.mark;
   } // on a steep slope he starts sitting down
   // two kinds of fall. On gentler ground at a modest speed he goes down on his hip and gets up again; anything worse takes his skis off and he does not
+  // a bunny hop, standing or skiing. Says whether he could
+  hop() {
+    if (this.air || this.fall || this.lost || this.climb || this.sit > 0.3 || this.brace > 0.3 || this.trick.easing > 0.25) return false;
+    this.again = this.held;
+    this.held = false;
+    const up = HOP * (1 - 0.25 * this.soft);
+    if (this.again) this.v.set(0, up, 0);
+    else this.v.addScaledVector(this.n, up);
+    this.air = 0.001;
+    this.hopped = true;
+    this.liftV += 5;
+    this.fx.push(['step', 1]);
+    return true;
+  }
+  // seconds until he comes down, going on as he is
+  airLeft() {
+    const p = this.p.clone(),
+      v = this.v.clone(),
+      dt = 0.04;
+    for (let t = dt; t < 4; t += dt) {
+      v.y -= G * dt;
+      p.addScaledVector(v, dt);
+      if (p.y <= floor(p.x, p.z, p.y)) return t;
+    }
+    return 4;
+  }
   canGetUp() {
     return this.slope < 34 && this.speed < 13 + this.soft * 3;
   }
   crash(why, hard) {
+    this.trick.lose();
+    this.hopped = this.again = false;
     this.sink = this.tip = 0;
     this.dive = this.strain = this.through = this.gone = 0;
     this.fall = 1;
@@ -938,7 +985,8 @@ export class Skier {
               Math.abs(steer) * ss(3, 12, sp) * 0.14 +
               (inp.back || 0) * ss(1, 8, sp) * 0.14 +
               (inp.go ? ss(11, 23, sp) * 0.24 : 0) +
-              Math.min(0.5, this.hit * 0.07);
+              Math.min(0.5, this.hit * 0.07) +
+              (this.trick.now ? 0.45 : 0);
     this.hit *= Math.exp(-dt * 2.2);
     this.crouch += (Math.min(1, want) - this.crouch) * k * 0.6;
     this.phase += dt * 1.5;
@@ -1175,7 +1223,19 @@ export class Skier {
     this.head.visible = this.torso.visible = this.hip.visible = !first;
     this.legs.forEach(l => l.forEach(m => (m.visible = !first || st > 0.4)));
     this.arms.forEach(a => (a[0].visible = !first));
+    this.spun();
     this.g.updateMatrixWorld(true);
+  }
+  // in a trick he is turned about his middle, on top of however he stands
+  spun() {
+    const t = this.trick;
+    if (!t.flip && !t.turn) return;
+    const [flip, turn] = t.angles,
+      g = this.g,
+      q = new THREE.Quaternion().setFromAxisAngle(new V3(1, 0, 0), -flip).multiply(new THREE.Quaternion().setFromAxisAngle(UP, -turn)),
+      mid = new V3(0, 0.95, 0);
+    g.position.add(mid.clone().sub(mid.clone().applyQuaternion(q)).applyQuaternion(g.quaternion));
+    g.quaternion.multiply(q);
   }
   // His head points where he looks (gaze: [compass direction, how far up], set with the view), and stays there while his body turns, sits down or gets up under it, as far as a neck goes.
   // w: how much of it, none when he lies on the snow. A hard landing still nods it
