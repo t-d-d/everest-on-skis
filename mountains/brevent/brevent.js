@@ -153,7 +153,7 @@ export default {
       on: ['nants'],
       way: ['nants'],
       about: '4.3 km',
-      radio: 'This is Nants, the home run. Narrow, with hairpins, right down to Chamonix. Watch your speed.',
+      radio: 'This is Nants, the home run. Narrow, with hairpins, through the trees right down to Chamonix. Watch your speed.',
       n: 'Nants',
       alt: 1815,
       x: -1141,

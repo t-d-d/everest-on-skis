@@ -181,7 +181,7 @@ A mountain with people on it looks wrong without them. Put them where they reall
 4. **Write down what is a guess** in the table below, so that somebody who has been there can put it right.
 5. **Move the line off them.** `find.py` takes walls and pylons for rock. A rolled piste (`groomed` under `run` in `build.json`) must go round them too.
 
-In order, for the Brévent: `fetch.py`, `points.py`, `lifts.py`, `find.py`, `pistes.py`, all in `tools/brevent/`, then `python tools/build.py brevent`, then `tools/brevent/run.py`. If the line has moved, move the places in the descent's file with it.
+In order, for the Brévent: `fetch.py`, `points.py`, `lifts.py`, `find.py`, `pistes.py`, `trees.py`, all in `tools/brevent/`, then `python tools/build.py brevent`, then `tools/brevent/run.py`. If the line has moved, move the places in the descent's file with it.
 
 6. **Check it**: `node test/run.js built`. Nothing may stand within 8 m of the line, every pylon must reach out of the snow, no cable may touch it, and he must not get through a wall or a pylon. Then look at each building from close by and from the piste.
 
@@ -197,7 +197,17 @@ Guessed on the Brévent, as no good photograph was found:
 | Small huts | Dark boards with one row of windows |
 | The gondola's valley station | Left out: it is far below and never seen |
 
-### Somewhere that is not on Earth
+### Trees
+
+Only where a way down goes through a real forest. The Brévent has them: `woods` in `mountain.js` is the box they are in, and `tools/brevent/trees.py` writes `ground/trees.bin` and `ground/trees.json`. A mountain with trees needs `built` too, for their shadows.
+
+1. **Where they stand and how tall they are**: the laser. Take the bare ground from the top surface, and each peak in what is left is the top of a tree. How far it slopes away all round is the width of its crown.
+2. **What they are**: the national forest map says spruce, larch or broad-leaved for each patch. Larches and broad-leaved trees are bare in winter.
+3. **Where there must be none**: the script leaves out those in buildings, within 9 m of a lift and within 5 m of the middle of a piste. Run it again when a piste or a lift moves.
+4. **How much they cost**: `game/trees.js` has four shapes, from twelve rows of branches close by to a plain cone far off, and draws one 128 m square at a time. Beyond 2.3 km the ground is painted as forest instead. Keep the box to what he skis through: each 10,000 trees are 40 kB to load.
+5. **Check it**: `node test/run.js woods`. None may stand on a piste, in a house or under a lift, he must not get through one, and none may come between him and the camera.
+
+## Somewhere that is not on Earth
 
 Olympus Mons, on Mars, is the example. `mountains/olympus/` and `tools/olympus/` have all of it:
 

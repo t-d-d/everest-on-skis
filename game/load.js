@@ -47,7 +47,7 @@ export async function load(tick) {
     pic = f => pixels(GROUND + f, tick),
     both = f => Promise.all([pic(f + '.webp'), json(f + '.json')]);
   const patches = measured.patches ? (await json('low.json')).filter(p => !p.on || p.on === DAY.k) : [];
-  const [builtUp, ice, nearH, farH, nearM, farM, nearC, nearI, routes, rg, walls, lows, pistes] = await Promise.all([
+  const [builtUp, ice, nearH, farH, nearM, farM, nearC, nearI, routes, rg, walls, lows, pistes, woods] = await Promise.all([
     MOUNTAIN.built ? json('built.json') : null,
     pixels(new URL('../assets/ice.webp', import.meta.url), tick),
     pic('near_h.webp'),
@@ -61,6 +61,9 @@ export async function load(tick) {
     Promise.all(measured.walls.map(both)),
     Promise.all(patches.map(l => pic(l.f))),
     MOUNTAIN.pistes ? json('pistes.json') : null,
+    MOUNTAIN.woods
+      ? Promise.all([json('trees.json'), fetch(GROUND + 'trees.bin').then(r => r.arrayBuffer())]).then(([w, bin]) => ({ ...w, bin }))
+      : null,
   ]);
   T.ice = unpack(ice, 1024, 100, -16);
   T.near = unpack(nearH, NEAR.n, ...MOUNTAIN.store);
@@ -74,6 +77,7 @@ export async function load(tick) {
   T.walls = walls.map(w => wall(...w));
   if (rg) lipSink(T.ridge);
   T.built = builtUp; // lifts and buildings
+  T.woods = woods; // trees
   T.routes = routes;
   routes.forEach(measure);
   T.pistes = pistes?.map(p => ({ ...p, ...routes.find(r => r.name === p.k) })); // the marked pistes, piece by piece

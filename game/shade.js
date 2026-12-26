@@ -7,6 +7,10 @@ import { V3 } from './render.js';
 import { terr } from './tiles.js';
 
 const drawn = new V3();
+let tv, // the trees' part of the picture, which is made a little at a time
+  tg,
+  wood,
+  todo = null;
 let cv,
   g,
   map,
@@ -32,6 +36,48 @@ export function shadeInit(all) {
   terr.uniforms.tBu.value = map;
   terr.uniforms.uBu.value.set(...box);
 }
+// trees: see trees.js. There are far too many to do at once while he skis
+export function shadeTrees(all) {
+  const a = all.at,
+    [x0, z0, w, h] = box;
+  wood = [];
+  for (let k = 0; k < a.length; k += 7) if (a[k] > x0 && a[k + 2] > z0 && a[k] < x0 + w && a[k + 2] < z0 + h) wood.push(k);
+  wood.at = a;
+  tv = Object.assign(document.createElement('canvas'), { width: cv.width, height: cv.height });
+  tg = tv.getContext('2d');
+  drawn.set(0, 0, 0);
+}
+function wooded(n) {
+  const { s } = todo,
+    a = wood.at;
+  tg.globalCompositeOperation = 'lighten';
+  for (const to = Math.min(wood.length, todo.i + n); todo.i < to; todo.i++) {
+    const q = wood[todo.i],
+      x = a[q],
+      y = a[q + 1],
+      z = a[q + 2],
+      h = a[q + 3],
+      r = a[q + 4],
+      bare = a[q + 5] > 0,
+      X = (x - box[0]) * k,
+      Z = (z - box[1]) * k;
+    tg.fillStyle = bare ? '#003000' : '#006a00'; // less of the sky is seen under it
+    tg.beginPath();
+    tg.arc(X, Z, Math.max(1, r * 1.25 * k), 0, 7);
+    tg.fill();
+    if (s.y < 0.02) continue;
+    const tip = cast([x, y + h, z], s);
+    if (!tip) continue;
+    const l = Math.hypot(tip[0] - X, tip[1] - Z) || 1,
+      n = [(-(tip[1] - Z) / l) * r * 0.8 * k, ((tip[0] - X) / l) * r * 0.8 * k];
+    tg.fillStyle = bare ? '#700000' : '#e00000';
+    tg.beginPath();
+    tg.moveTo(X + n[0], Z + n[1]);
+    tg.lineTo(...tip);
+    tg.lineTo(X - n[0], Z - n[1]);
+    tg.fill();
+  }
+}
 // where the shadow of a place falls
 function cast([x, y, z], s) {
   let a = 0,
@@ -50,9 +96,26 @@ function cast([x, y, z], s) {
   return [(x - s.x * b - box[0]) * k, (z - s.z * b - box[1]) * k];
 }
 export function shadeStep() {
-  const s = U.uSun.value;
-  if (!things || drawn.distanceTo(s) < (G.state === 'play' ? 0.07 : 0.012)) return;
-  drawn.copy(s);
+  const s = U.uSun.value,
+    still = G.state !== 'play';
+  if (!things) return;
+  if (!todo) {
+    const far = drawn.distanceTo(s);
+    if (far < (still ? 0.012 : 0.07)) return;
+    todo = { i: 0, s: s.clone(), n: !drawn.lengthSq() ? 1e9 : still || far > 0.2 ? 5000 : 600 }; // how many trees in a frame
+    drawn.copy(s);
+    if (wood) {
+      tg.globalCompositeOperation = 'source-over';
+      tg.fillStyle = '#000';
+      tg.fillRect(0, 0, tv.width, tv.height);
+    }
+  }
+  if (wood) wooded(todo.n);
+  if (wood && todo.i < wood.length) return; // the old picture stays until the new one is whole
+  paint(todo.s);
+  todo = null;
+}
+function paint(s) {
   g.globalCompositeOperation = 'source-over';
   g.fillStyle = '#000';
   g.fillRect(0, 0, cv.width, cv.height);
@@ -119,6 +182,10 @@ export function shadeStep() {
         }
       }
     }
+  }
+  if (wood) {
+    g.globalCompositeOperation = 'lighten';
+    g.drawImage(tv, 0, 0);
   }
   map.needsUpdate = true;
 }

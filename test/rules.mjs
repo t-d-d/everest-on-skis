@@ -74,6 +74,9 @@ for (const m of MOUNTAINS) {
       if (!fs.existsSync(at(home, 'ground', p.f))) bad.push(`${home}/ground/${p.f} is missing, and low.json asks for it`);
   if (!!m.built !== fs.existsSync(at(home, 'ground/built.json')))
     bad.push(`${home}: built in mountain.js and ground/built.json go together`);
+  for (const f of ['trees.json', 'trees.bin'])
+    if (!!m.woods !== fs.existsSync(at(home, 'ground', f))) bad.push(`${home}: woods in mountain.js and ground/${f} go together`);
+  if (m.woods && !m.built) bad.push(`${home}: woods need built as well, for their shadows and to run into`);
   const lines = json(home, 'ground/routes.json'),
     radio = json(home, 'radio.json');
   if (Math.abs(Math.hypot(...m.wind) - 1) > 0.02) bad.push(`${home}: wind must have length 1`);

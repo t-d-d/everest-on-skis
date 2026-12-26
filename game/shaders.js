@@ -94,6 +94,7 @@ void main(){
   mediump vec3 N=normalize(mix(normalize(vN),tn,smoothstep(260.,800.,dist)*(1.-vR.x)));
   mediump vec4 lp=vec4(0.); { vec2 a=(vW.xz-uP[0].xy)/uP[0].zw, b=(vW.xz-uP[1].xy)/uP[1].zw; if(all(greaterThan(a,vec2(0.)))&&all(lessThan(a,vec2(1.)))) lp=texture2D(tP0,a); else if(all(greaterThan(b,vec2(0.)))&&all(lessThan(b,vec2(1.)))) lp=texture2D(tP1,b); } // measured patches lower down
   mediump float own=lp.g*(1.-vR.x); if(own>.004){ mediump vec2 q=lp.ba*2.-1.; m.r=mix(m.r,lp.r,own); N=normalize(mix(N,vec3(q.x,sqrt(max(.02,1.-dot(q,q))),q.y),own*smoothstep(25.,90.,dist))); }
+  ${MOUNTAIN.woods ? `mediump float wood; { vec2 b=min(vW.xz-${vec(MOUNTAIN.woods.slice(0, 2))},${vec(MOUNTAIN.woods.slice(2))}-vW.xz); wood=smoothstep(0.,60.,min(b.x,b.y))*(1.-${rise(trees, 'vW.y')})*(1.-smoothstep(1500.,2300.,dist)); m.r*=mix(1.,mix(.30,1.,smoothstep(.36,.5,1.-N.y)),wood); }` : ''} // the trees themselves stand here (trees.js), so the ground under them is not painted as wood until they are too far off to draw
   mediump vec4 d1=vec4(.5),d2=vec4(.5),d3=vec4(.5); if(dist<1600.||m.r>.05||lp.g>0.||ice+firn>0.){ d1=texture2D(tD,vW.xz/90.); d2=texture2D(tD,vec2(vW.x+vW.z*.7,vW.y*1.7+vW.z*.6)/31.); } if(dist<150.) d3=texture2D(tD,vW.xz/7.3+d1.xy*.15);
   mediump float nearK=1.-smoothstep(20.,150.,dist), midK=1.-smoothstep(150.,1600.,dist);
   // breakable crust: the same sum as crustAt() in surface.js, faded far off, where single patches are too small to see
@@ -135,6 +136,7 @@ void main(){
   ${DUST ? `snow*=${vec(DUST.map(v => v * 1.08))}*(1.-.16*smoothstep(.42,.62,d1.r*.5+d2.g*.5))*(1.+.12*(m.b-.5));` : ''}
   mediump vec3 rc=vec3(0.), Nr=N; if(rock>0.){
   float y=vW.y+(d1.g-.5)*70.; ${ROCK}
+  ${MOUNTAIN.woods ? `rc=mix(rc,${vec(MOUNTAIN.rock.base)}*.8,wood);` : ''}
   mediump vec4 r2=mix(texture2D(tD,ruv/vec2(38.,24.)),texture2D(tD,vec2(ruv.x*.83+ruv.y*.55,ruv.y*.83-ruv.x*.55)/vec2(71.,97.)+r1.xy*.12),.55), r3=texture2D(tD,vec2(ruv.x*.77-ruv.y*.64,ruv.y*.77+ruv.x*.64)/6.5+r1.xy*.2); // two turned scales, so the pattern never repeats in rows
   mediump float bed=texture2D(tD,vec2(ruv.x/900.+r1.r*.05,vW.y/95.+r1.r*.35)).g; mediump float crk=mix(.72,smoothstep(.38,.56,r2.g),.35+.65*midK)*mix(1.,.5+.7*smoothstep(.3,.6,r3.g),nearK);
   rc*=(.55+.9*r1.g)*(.55+.75*bed)*(.42+.85*crk);

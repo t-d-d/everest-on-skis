@@ -13,7 +13,7 @@ const V3 = THREE.Vector3,
   CAP = DUST ?? [0.96, 0.95, 0.95];
 
 // ---- boulders: solid rocks wherever the mountain is rocky, kept off the known lines ----------------
-const hash = (a, b, c) => {
+export const hash = (a, b, c) => {
   const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
   return s - Math.floor(s);
 };
