@@ -11,7 +11,7 @@ Ideas from the testers. At most one is built an hour, on the test version (`next
 ## Votes
 
 - Opened 26 December, 01:25. Closes 01:40. 1 is tricks and a bunny hop, 2 is Olympus Mons, 3 is clearer snow warnings (joined at 01:25). Result: 1 won, with two votes to one for 2 and none for 3. The details were agreed with the testers before it was built.
-- Opened 26 December, 02:07. Closes 02:43, when the next build is allowed. 1 is Olympus Mons, 2 is clearer snow warnings, 3 is ramps.
+- Opened 26 December, 02:07. Closes 02:43, when the next build is allowed. 1 is Olympus Mons, 2 is clearer snow warnings, 3 is ramps. Result: 1 won with two votes, the others had none. The details are being agreed with the testers before it is built.
 
 ## Builds
 
