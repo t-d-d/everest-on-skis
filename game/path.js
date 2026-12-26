@@ -1,4 +1,4 @@
-// The way drawn on the snow, for those who want it: a ribbon from the skier to the line and on down it.
+// The way drawn on the snow, for those who want it: a ribbon from the skier to the line and on down it. Not while he is falling.
 import * as THREE from 'three';
 import { U } from './light.js';
 import { scene } from './render.js';
@@ -6,7 +6,7 @@ import { G } from './state.js';
 import { progress, along, height } from './core.js';
 import { ss } from './math.js';
 
-let ribbon;
+export let ribbon;
 export function ribbonInit() {
   const n = 90,
     g = new THREE.BufferGeometry(),
@@ -43,7 +43,8 @@ export function ribbonInit() {
 }
 let rbT = 0;
 export function ribbonStep(dt) {
-  ribbon.visible = G.show && (G.state === 'play' || G.state === 'pause' || G.state === 'scout');
+  const him = G.skier;
+  ribbon.visible = G.show && !him.fall && !him.lost && (G.state === 'play' || G.state === 'pause' || G.state === 'scout');
   if (!ribbon.visible || (rbT -= dt) > 0) return;
   rbT = 0.1;
   const s = G.skier.p,

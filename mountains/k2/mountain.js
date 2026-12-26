@@ -8,7 +8,7 @@ export default {
   descents: [bargiel2018],
   lat: 35.8825,
   lon: 76.5133,
-  top: { x: -32, z: 140, alt: 8611 },
+  top: { x: -5, z: 115, alt: 8611 },
   wind: [0.94, 0.34], // from the west
   thaw: { warm: 6400, cold: 4200 }, // eight degrees further north than Everest, but with hot, dry summers
   peaks: [{ n: 'Broad Peak', alt: 8051, x: 4790, z: 7780 }],

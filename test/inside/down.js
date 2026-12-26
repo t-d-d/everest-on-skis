@@ -31,7 +31,7 @@ export default async function (g) {
           y = g.height(x + a, z + b, 1);
         if (l <= 40 && y > top[0]) top = [y, l];
       }
-    o.push(top[1] < 12 ? 'ok   he starts on the top' : `LOOK: he starts ${Math.round(top[1])} m from the highest ground. Is that meant?`);
+    say(`he starts on the top: the highest ground is ${Math.round(top[1])} m away`, top[1] < 12);
   }
   const off = P.filter(p => Math.abs(high(p) - p.alt) > 45);
   say('at the heights they are said to be' + off.map(p => `, but ${p.k} is at ${Math.round(high(p))}, not ${p.alt}`).join(''), !off.length);
