@@ -8,6 +8,7 @@ Ideas from the testers. At most one is built an hour, on the test version (`next
 2. **New moves: speed boost and skiing backwards.** Land facing backwards and he skis on backwards. And a boost: two fingers swiped down: he pushes hard with both poles and shoots forward, with the arms and poles to match. A key for it on a computer. Two fingers also move the view now, so how the two get along is to be settled first. Added 26 December, the boost at 03:40, backwards at 03:50.
 3. **A harder Mars.** Clusters of rocks and other things to steer round, as the run is too easy. Added 26 December, 03:56.
 4. **Yr Wyddfa, in Eryri.** Ski down the hiking paths (Llanberis, Watkin, Rhyd Ddu and the rest) and along Crib Goch, with the mountain railway and its trains. The data is there: laser heights to the metre of the whole mountain, open licence, and the paths and the railway from OpenStreetMap. Too big for an hour, so in parts: first the mountain with the Llanberis path and Crib Goch, then the railway with moving trains, then the other paths. The Snowdon Ranger path must be among them. On skis and with snow first. Later perhaps by bike in summer, which could then come to the other mountains too. To be settled first: snow on all the views, or only up high. Added 26 December, 17:38.
+5. **Hop and tricks on one button.** Agreed, and next to be built. Tap Hop to hop; in the air, press it and swipe for a trick. The thumb that steers only ever steers. Added 26 December, 18:22. Not before 19:08.
 
 ## Votes
 
