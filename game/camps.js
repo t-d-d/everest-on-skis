@@ -11,7 +11,7 @@ import { lamp, GLOW } from './light.js';
 export const tents = []; // [x, z, radius]: what he can run into
 const std = (c, r = 0.8) => new THREE.MeshStandardMaterial({ color: c, roughness: r, side: THREE.DoubleSide });
 const still = new THREE.Group(); // things that never move are put here first, then joined into one shape for each camp and finish, so a camp is two draws and not a hundred
-const FLAGS = [0x2a62c9, 0xf2f2ee, 0xd02c2c, 0x2f9a4a, 0xf0c22a];
+const FLAGS = MOUNTAIN.flags;
 
 const dome = new THREE.SphereGeometry(1, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2);
 function tent(x, z, c, ry = 0, s = 1) {
@@ -68,7 +68,7 @@ function flags(a, b, hgt, k) {
       q = f((i + 0.92) / k),
       h = 0.24;
     P.push(...p, ...q, q[0], q[1] - h, q[2], ...p, q[0], q[1] - h, q[2], p[0], p[1] - h, p[2]);
-    c.set(FLAGS[i % 5]);
+    c.set(FLAGS[i % FLAGS.length]);
     for (let j = 0; j < 6; j++) C.push(c.r, c.g, c.b);
   }
   const g = new THREE.BufferGeometry();

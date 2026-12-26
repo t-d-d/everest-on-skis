@@ -43,6 +43,7 @@ export default {
   },
   tint: { haze: CLEAR, low: CLEAR, walls: CLEAR },
   trees: [1750, 2150],
+  flags: [0xc8202a, 0xf2f2ee], // red and white, as Savoy's
   settings: {
     soft: { patches: [0.3, 0.2], tips: { lean: 0.5, brake: 0.4, run: 0.45 } }, // forgiving powder
     speed: { chatter: 13, hop: 23, wild: 42 },

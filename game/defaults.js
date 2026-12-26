@@ -61,6 +61,7 @@ export const defaults = ({ top, thaw }) => {
 
     climb: null, // the usual climbing route, if there is one: { line: its name in routes.json, places: the descent whose places lie along it }
     camps: [], // game/camps.js
+    flags: [0x2a62c9, 0xf2f2ee, 0xd02c2c, 0x2f9a4a, 0xf0c22a], // the colours of the strings of flags at the finish and in the camps. These are prayer flags
     people: { who: [], trail: null }, // game/people.js
     download: 6e6, // about how many bytes are fetched, for the loading bar
   };
