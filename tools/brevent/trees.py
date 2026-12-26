@@ -16,7 +16,7 @@ from fetch import LAYER, get
 from mountain import Mountain
 from points import ask
 
-BOX = (-2200, -5500, 600, -2600)  # x and z from, x and z to
+BOX = (-2712, -5500, 600, -2600)  # x and z from, x and z to
 CELL, LEAST = 128, 3.5  # metres
 SPRUCE, LARCH, BROAD = 0, 1, 2
 

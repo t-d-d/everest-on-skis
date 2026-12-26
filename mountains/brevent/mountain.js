@@ -44,7 +44,7 @@ export default {
   tint: { haze: CLEAR, low: CLEAR, walls: CLEAR },
   trees: [1750, 2150],
   pistes: true,
-  woods: [-2200, -5500, 600, -2600], // from x and z, to x and z
+  woods: [-2712, -5500, 600, -2600], // from x and z, to x and z
   built: true, // the lifts, and the restaurants and huts along them
   flags: [0xc8202a, 0xf2f2ee], // red and white, as Savoy's
   settings: {
