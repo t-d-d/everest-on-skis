@@ -1,15 +1,16 @@
-"""Looks for the way down the Brévent with the best jumps, and writes it to line.json: python tools/brevent/find.py. Half a minute.
+"""Looks for the way down the Brévent with the best jumps, and writes it to line.json: python tools/brevent/find.py, after lifts.py. Half a minute.
 Thousands of made-up skiers set off together, steer roughly along the points below, and wander. Each long flight with a soft landing scores. Every second and a bit those who did well are copied and those who did badly are dropped, so the last ones left have found the good take-offs."""
 import json, math, pathlib, sys
 import numpy as np
 from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates
 HERE = pathlib.Path(__file__).parent
 sys.path[:0] = [str(HERE.parent), str(HERE)]
+from lifts import solid
 from mountain import Mountain
 from run import groom, laser, smooth_way, winter
 
 BOWL = [[-2745, -4386], [-2650, -4345], [-2560, -4370], [-2440, -4480], [-2320, -4490]]
-ROLLS = [[-1700, -4562], [-1640, -4625], [-1540, -4655], [-1470, -4712], [-1405, -4775], [-1350, -4840], [-1300, -4888], [-1250, -4910], [-1195, -4920], [-1150, -4945], [-1090, -4985]]
+ROLLS = [[-1700, -4562], [-1640, -4625], [-1540, -4655], [-1470, -4712], [-1405, -4775], [-1350, -4840], [-1300, -4888], [-1250, -4910], [-1195, -4920], [-1150, -4945], [-1112, -4975], [-1096, -5006]]
 G, FLOAT = 9.81, .75
 DT = 1 / 40
 
@@ -103,7 +104,7 @@ if __name__ == '__main__':
     b = m.build['run']
     zero = np.array([b['x'], b['z']])
     snow, rock = groom(m, *winter(laser(m), b['step']))
-    rock = gaussian_filter(rock, 3)
+    rock = np.maximum(gaussian_filter(rock, 3), solid(m, snow))
     bowl = find(snow, rock, BOWL - zero, 11, 1, 75) + zero
     rolls = find(snow, rock, ROLLS - zero, 13, 2, 38) + zero
     ridge, flat = (smooth_way(p) for p in b['groomed'])

@@ -21,9 +21,20 @@ def laser(m):
     b = m.build['run']
     n = lambda k: round(b[k] / b['step']) + 1
     o = np.full((n('h'), n('w')), np.nan, 'f4')
-    with rasterio.open(m.data / 'run.tif') as d:
-        reproject(rasterio.band(d, 1), o, dst_transform=from_origin(m.E + b['x'] - b['step'] / 2, m.N - b['z'] + b['step'] / 2, b['step'], b['step']), dst_crs=m.crs, resampling=Resampling.average)
-    return o
+    c = o.copy()
+    for f, a in (('run.tif', o), ('crag.tif', c)):
+        with rasterio.open(m.data / f) as d:
+            reproject(rasterio.band(d, 1), a, dst_transform=from_origin(m.E + b['x'] - b['step'] / 2, m.N - b['z'] + b['step'] / 2, b['step'], b['step']), dst_crs=m.crs, resampling=Resampling.average)
+    return crag(b, o, c)
+
+
+def crag(b, z, top):
+    """The rock of the summit, which is missing from the bare ground (fetch.py). The hut on it is taken off again, and under the cable car's station it stays below the platform"""
+    X, Z = np.meshgrid(b['x'] + np.arange(z.shape[1]) * b['step'], b['z'] + np.arange(z.shape[0]) * b['step'])
+    top = np.where(np.hypot(X + 2825, Z + 4052) < 7, np.minimum(top, 2521.6), top)
+    top = np.where(Z > -4034, np.minimum(top - 1, 2510.5 - 1.2 * np.maximum(0, X + 2822)), top)
+    w = ss(-2870, -2862, X) * ss(-2796, -2804, X) * ss(-4072, -4064, Z) * ss(-4008, -4016, Z)
+    return z + np.where(np.isfinite(top), w * np.maximum(0, top - z), 0)
 
 
 def slope(z, c):

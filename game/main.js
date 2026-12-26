@@ -31,6 +31,7 @@ import { Boulders } from './ragdoll.js';
 import { trackInit } from './track.js';
 import { troddenInit } from './trodden.js';
 import { camps } from './camps.js';
+import { liftsInit, liftsStep } from './lifts.js';
 import { People, bootTrack } from './people.js';
 import { surpriseInit, surpriseShow } from './surprise.js';
 import { wands } from './wands.js';
@@ -96,6 +97,7 @@ function frame(dt) {
   weather(dt);
   ribbonStep(dt);
   sunStep(false);
+  liftsStep(U.uTime.value, rt.height);
   lights(dt);
   terrain(G.state === 'play' ? 3 : 9, G.state === 'play');
   draw(dt);
@@ -259,6 +261,7 @@ async function boot() {
   troddenInit();
   ribbonInit();
   camps();
+  liftsInit();
   G.crew = new People(scene);
   G.boots = bootTrack(scene, G.crew);
   surpriseInit(scene);

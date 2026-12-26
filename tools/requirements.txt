@@ -4,3 +4,5 @@ rasterio
 scipy
 scikit-image
 piper-tts
+shapely
+laspy[lazrs]

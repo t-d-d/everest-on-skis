@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { height, normal, floor, floorNormal, rockAt, softAt, slickAt, routeDist, out } from './core.js';
 import { clamp } from './math.js';
 import { MOUNTAIN } from './day.js';
+import { built } from './lifts.js';
 const V3 = THREE.Vector3,
   Q4 = THREE.Quaternion,
   UP = new V3(0, 1, 0),
@@ -134,7 +135,8 @@ export class Boulders {
     });
   }
   near(p, d) {
-    return this.list.filter(b => Math.abs(b.x - p.x) < d + b.r && Math.abs(b.z - p.z) < d + b.r && Math.abs(b.y - p.y) < d + b.r);
+    const near = this.list.filter(b => Math.abs(b.x - p.x) < d + b.r && Math.abs(b.z - p.z) < d + b.r && Math.abs(b.y - p.y) < d + b.r);
+    return [...near, ...built.near(p, d)]; // walls and pylons too
   }
 }
 

@@ -43,6 +43,7 @@ export default {
   },
   tint: { haze: CLEAR, low: CLEAR, walls: CLEAR },
   trees: [1750, 2150],
+  built: true, // the lifts, and the restaurants and huts along them
   flags: [0xc8202a, 0xf2f2ee], // red and white, as Savoy's
   settings: {
     soft: { patches: [0.3, 0.2], tips: { lean: 0.5, brake: 0.4, run: 0.45 } }, // forgiving powder
@@ -51,5 +52,5 @@ export default {
   phrases: { steep: 'It steepens below you. Good landing down there.', roll: 'Rollover below. Hop off the edge of it, if you like.' },
   download: 9.3e6,
   credits:
-    'Terrain: LiDAR HD © IGN, Licence Ouverte 2.0, made bumpier here, and Copernicus DEM © DLR/Airbus, provided under Copernicus by the EU and ESA. Snow and rock: modified Copernicus Sentinel data 2024. Pistes and places: © OpenStreetMap contributors.',
+    'Terrain: LiDAR HD © IGN, Licence Ouverte 2.0, made bumpier here. Lifts and buildings: BD TOPO © IGN, Licence Ouverte 2.0. Copernicus DEM © DLR/Airbus, provided under Copernicus by the EU and ESA. Snow and rock: modified Copernicus Sentinel data 2024. Pistes and places: © OpenStreetMap contributors.',
 };

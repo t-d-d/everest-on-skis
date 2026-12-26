@@ -284,6 +284,8 @@ export function groundLook() {
       uCap: Array.from({ length: 6 }, () => new THREE.Vector4()),
       uCloudSh: 0.4,
       uDrift: new THREE.Vector4(),
+      tBu: null,
+      uBu: new THREE.Vector4(0, 0, 1, 1),
     }),
   });
   makeIndex();

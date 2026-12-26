@@ -76,7 +76,7 @@ export const TERR_F =
   COMMON +
   /* glsl */ `
 varying vec3 vW; varying vec3 vN; varying float vC; varying vec3 vR; // vR: 1 on the measured summit ridge, how rocky it is there, how hollow
-uniform mediump sampler2D tNM,tFM,tNN,tFN,tNC,tSh,tShF,tD,tP0,tP1,tIce; uniform vec4 uP[2]; uniform vec4 uCap[6]; uniform float uCloudSh; uniform vec3 uZen,uHz; uniform vec4 uLamp; uniform vec3 uLampD; uniform vec4 uDrift; // blowing snow: how far it has run (m), how hard the gust blows, -, how much there is
+uniform mediump sampler2D tNM,tFM,tNN,tFN,tNC,tSh,tShF,tD,tP0,tP1,tIce; uniform vec4 uP[2]; uniform vec4 uCap[6]; uniform float uCloudSh; uniform vec3 uZen,uHz; uniform vec4 uLamp; uniform vec3 uLampD; uniform vec4 uDrift; ${MOUNTAIN.built ? 'uniform mediump sampler2D tBu; uniform vec4 uBu;' : ''} // blowing snow: how far it has run (m), how hard the gust blows, -, how much there is
 #define SPOT(i) fract(vec2(.7548777,.5698403)*(i)+vec2(.13,.71))
 float shadowAt(vec3 p,float e){ vec2 a=${NEAR_UV('p.xz')}, b=${FAR_UV('p.xz')};
   if(e>=1.) return texture2D(tSh,a).r; float f=texture2D(tShF,b).r; return e>0.?mix(f,texture2D(tSh,a).r,e):f; }
@@ -144,10 +144,12 @@ void main(){
   mediump float ledge=smoothstep(.50,.66,r4.a*.55+r3.a*.30*nearK+r2.a*.35+(N.y-.5)*.45-.02)*midK; rock*=1.-.85*ledge*(1.-veg)*(1.-.8*vR.x); }
   mediump vec3 alb=mix(snow,rc,rock); mediump vec3 Nf=normalize(mix(Ns,Nr,rock));
   mediump float sh=shadowAt(vW,e);
+  ${MOUNTAIN.built ? 'mediump vec2 bu=vec2(0.); { vec2 b=(vW.xz-uBu.xy)/uBu.zw; if(b.x>0.&&b.y>0.&&b.x<1.&&b.y<1.) bu=texture2D(tBu,b).rg; } sh*=1.-.96*bu.r;' : ''} // the shadows of lifts and buildings (shade.js)
   if(dist<120.&&uCap[0].w>0.){ vec3 cw=uCap[0].xyz-vW; float ct=dot(cw,uSun); if(length(cw-uSun*ct)<3.+.05*abs(ct)) for(int i=0;i<3;i++){ vec4 a=uCap[i*2],b=uCap[i*2+1]; if(a.w>0.) sh*=cap(vW,a.xyz,b.xyz,a.w); } }
   mediump float cs=texture2D(tD,vW.xz/9000.+uTime*.0011).r; sh*=1.-uCloudSh*smoothstep(.45,.7,cs)*.75;
   mediump float ndl=dot(Nf,uSun), geo=smoothstep(-.02,.10,dot(N,uSun)); float dif=mix(mix(sat(ndl*.84+.16),sat(ndl*.76+.24),ks),sat(ndl),rock)*geo;
   mediump float hol=vR.z>1.?vR.z-1.:vR.z; sh*=1.-smoothstep(.85,1.05,vR.z); /* above 1: the underside of a cornice, always in its own shade */ mediump float ao=m.g*mix(1.,.35,smoothstep(.05,.8,vC))*(1.-.55*hol)*clamp(1.+1.6*ib.y,.45,1.15); dif*=1.-.50*hol;
+  ${MOUNTAIN.built ? 'ao*=1.-.6*bu.g;' : ''}
   mediump vec3 zen=uZen, hz=uHz;
   mediump vec3 amb=(mix(hz*.8,zen*1.7+hz*.30,.5+.5*Nf.y))*ao*.95; amb=mix(vec3(dot(amb,vec3(.2126,.7152,.0722))),amb,.78); amb*=1.+.75*dot(Nf.xz-N.xz,normalize(uSun.xz))+.55*max(ice,own)*dot(N.xz,normalize(uSun.xz)); amb+=sunColor()*.045*ao*smoothstep(0.,.4,uSun.y);
   amb*=mix(vec3(1.),vec3(1.18,1.02,.80),rock*(1.-${rise(tint.low, 'vW.y')}));

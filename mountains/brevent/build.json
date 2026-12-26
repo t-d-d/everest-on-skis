@@ -96,27 +96,110 @@
      -4470
     ],
     [
-     -1950,
-     -4500
+     -1960,
+     -4498
+    ],
+    [
+     -1910,
+     -4512
     ],
     [
      -1870,
-     -4500
+     -4522
     ],
     [
-     -1790,
-     -4490
-    ],
-    [
-     -1720,
+     -1800,
      -4540
     ],
     [
-     -1665,
-     -4605
+     -1750,
+     -4556
+    ],
+    [
+     -1700,
+     -4575
+    ],
+    [
+     -1660,
+     -4610
     ]
    ]
   ]
  },
- "lines": []
+ "lines": [],
+ "lifts": {
+  "box": [
+   -3200,
+   -6700,
+   700,
+   -2800
+  ],
+  "measured": [
+   -2900,
+   -6350,
+   0,
+   -3950
+  ],
+  "lines": [
+   {
+    "map": "Télécabine de Planpraz",
+    "kind": "cabin",
+    "every": 90,
+    "speed": 5.5
+   },
+   {
+    "map": "Téléphérique du Brévent",
+    "kind": "tram",
+    "speed": 11,
+    "cables": [
+     -1.2,
+     5.2
+    ],
+    "sag": 3.5e-05,
+    "ends": [
+     2013.5,
+     2521
+    ],
+    "back": [
+     0,
+     9
+    ]
+   },
+   {
+    "map": "Téléphérique Brévent-Flégère",
+    "kind": "tram",
+    "speed": 8
+   },
+   {
+    "map": "Télésiège du Col Cornu",
+    "kind": "chair6",
+    "every": 40,
+    "speed": 5
+   },
+   {
+    "map": "Télésiège de la Parsa",
+    "kind": "chair6",
+    "every": 40,
+    "speed": 5
+   },
+   {
+    "map": "Télésiège les Sources",
+    "kind": "chair4",
+    "every": 14,
+    "speed": 2.3
+   },
+   {
+    "map": "Télésiège de Charlanon",
+    "kind": "chair4",
+    "every": 16.5,
+    "speed": 2.3
+   },
+   {
+    "map": "Téléski 2000",
+    "kind": "tow",
+    "every": 14,
+    "speed": 2.5
+   }
+  ]
+ }
 }

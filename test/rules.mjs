@@ -48,6 +48,7 @@ for (const m of MOUNTAINS) {
   for (const f of ['near_h.webp', 'far_h.webp', 'near_m.webp', 'far_m.webp', 'near_c.png', 'near_i.webp', 'routes.json'])
     if (!fs.existsSync(at(home, 'ground', f))) bad.push(`${home}/ground/${f} is missing. Run tools/build.py ${m.k}`);
   if (m.measured?.patches) for (const p of json(home, 'ground/low.json')) if (!fs.existsSync(at(home, 'ground', p.f))) bad.push(`${home}/ground/${p.f} is missing, and low.json asks for it`);
+  if (!!m.built !== fs.existsSync(at(home, 'ground/built.json'))) bad.push(`${home}: built in mountain.js and ground/built.json go together`);
   const lines = json(home, 'ground/routes.json'),
     radio = json(home, 'radio.json');
   if (Math.abs(Math.hypot(...m.wind) - 1) > 0.02) bad.push(`${home}: wind must have length 1`);

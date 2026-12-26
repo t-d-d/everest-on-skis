@@ -1,0 +1,225 @@
+// Things people have built: a shape made of plain pieces, and the one material they all share. It is lit as the snow is (shaders.js), and its boards, stones, seams and windows are drawn by the shader, so a house is a few dozen triangles.
+import * as THREE from 'three';
+import { V3, scene } from './render.js';
+import { COMMON } from './shaders.js';
+import { NEAR, HALF } from './map.js';
+import { terr } from './tiles.js';
+
+export const PLAIN = 0,
+  BOARDS = 1, // lying
+  PLANKS = 2, // upright
+  STONE = 3,
+  CONCRETE = 4,
+  METAL = 5, // sheets with a raised seam, and a little snow where they lie flat
+  SNOW = 6,
+  GLASS = 7; // from floor to roof
+
+const VERT = /* glsl */ `
+attribute vec3 tone; attribute vec4 face; attribute vec2 eave; varying vec3 vW,vN,vC; varying vec4 vF; varying vec2 vE;
+void main(){ vec4 p=vec4(position,1.); vec3 n=normal;
+  #ifdef USE_INSTANCING
+  p=instanceMatrix*p; n=mat3(instanceMatrix)*n;
+  #endif
+  vN=n; vC=tone; vF=face; vE=eave; vW=(modelMatrix*p).xyz; gl_Position=projectionMatrix*(modelViewMatrix*p); }`;
+// face: metres along the wall, metres above its eaves, what it is made of, and which window along the wall this is (below 0: none). eave: metres below the edge of the roof, and how far that stands out
+const FRAG =
+  COMMON +
+  /* glsl */ `
+uniform sampler2D tSh; uniform vec3 uZen,uHz; uniform vec4 uLamp; varying vec3 vW,vN,vC; varying vec4 vF; varying vec2 vE;
+float h1(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+float line(float x,float w,float px){ float d=abs(fract(x)-.5); return smoothstep(.5-w-px,.5-w+px,d)*sat(1.5-px*4.); } // a joint every whole step, gone once it is too fine to see
+void main(){
+  vec3 V=normalize(cameraPosition-vW), N=normalize(vN); if(dot(N,V)<0.) N=-N;
+  float kind=floor(vF.z+.5); vec2 q=vF.xy, px=fwidth(q)+1e-4; vec3 alb=vC; float glass=0., glow=0., snow=0.;
+  if(kind==1.||kind==2.){ vec2 b=kind==1.?q.yx/vec2(.15,3.7):q/vec2(.17,2.9); float p=(kind==1.?px.y:px.x)/.15; float r=floor(b.x); alb*=mix(1.,.72+.5*h1(vec2(r,floor(b.y+h1(vec2(r,3.))))),sat(1.4-p)); alb*=1.-.6*line(b.x,.05,p); }
+  else if(kind==3.){ float y=q.y/.27, r=floor(y), x=q.x/.52+h1(vec2(r,1.))*7.+.18*sin(y*5.+r), p=max(px.x/.5,px.y/.27), k=h1(vec2(floor(x),r)); alb*=mix(1.,.55+.85*k,sat(1.4-p)); alb=mix(alb,alb*vec3(1.12,1.,.8),step(.6,fract(k*7.))*sat(1.4-p)); alb*=1.-.5*max(line(x,.05,p),line(y,.09,p)); }
+  else if(kind==4.){ alb*=(.93+.14*h1(floor(q/vec2(2.4,1.2))))*(1.-.28*max(line(q.x/2.4,.006,px.x/2.4),line(q.y/1.2,.012,px.y/1.2))); }
+  else if(kind==5.){ alb*=1.-.35*line(q.x/.5,.05,px.x/.5); snow=smoothstep(.93,.985,N.y+.03*sin(vW.x*.9+vW.z*.7)); }
+  else if(kind==6.) snow=1.;
+  else if(kind==7.){ float m=max(line(q.x/1.25,.035,px.x/1.25),line(q.y/2.6+.5,.02,px.y/2.6)); glass=1.-m; alb=vC; }
+  if(vF.w>=0.){ vec2 w=vec2(fract(vF.w)-.5,fract(-q.y/2.75)-.52), pw=fwidth(vec2(vF.w,q.y/2.75))+1e-4; float on=step(.2,-q.y)*step(.45,vE.x);
+    vec2 in1=smoothstep(vec2(.30,.27)+pw,vec2(.30,.27)-pw,abs(w)), in2=smoothstep(vec2(.265,.225)+pw,vec2(.265,.225)-pw,abs(w)); float bar=smoothstep(.008+pw.x,.018+pw.x,abs(w.x));
+    alb=mix(alb,kind==4.?vec3(.62,.62,.60):vec3(.10,.055,.03),in1.x*in1.y*on); glass=max(glass,in2.x*in2.y*bar*on); glow=step(.45,h1(floor(vec2(vF.w,-q.y/2.75))+7.)); }
+  float s=texture2D(tSh,(vW.xz+${HALF.toFixed(1)})/${NEAR.size.toFixed(1)}).r, sh=s;
+  if(vE.y>0.) sh*=smoothstep(-.06,.06,vE.x-vE.y*uSun.y/max(.04,dot(uSun.xz,N.xz))); // the eaves shade the wall
+  if(snow>0.) alb=mix(alb,vec3(.90,.925,.955)*.86,snow);
+  float ndl=dot(N,uSun), dif=mix(sat(ndl),sat(ndl*.84+.16),snow), up=.5+.5*N.y;
+  vec3 day=sunColor()*.335, bounce=day*s*max(uSun.y,0.)*.55*(1.-up), amb=(mix(uHz*.8,uZen*1.7+uHz*.3,up)*.95+sunColor()*.045)*.66;
+  if(vE.y>0.) amb*=mix(.62,1.,smoothstep(0.,1.6,vE.x));
+  vec3 col=alb*(day*dif*sh+amb+bounce);
+  if(glass>0.){ vec3 r=reflect(-V,N); float f=1.-sat(dot(N,V)); f=.06+.6*f*f*f*f*f; vec3 seen=r.y>0.02?skyColor(r,3000.)*.8:(uHz*.2+day*s*.16); float sp=pow(sat(dot(r,uSun)),900.)*30.*sh;
+    vec3 g=vec3(.012,.015,.018)*(amb+day*sh)+seen*f+sunColor()*sp*f+glow*uLamp.w*vec3(2.2,1.25,.5); col=mix(col,g,glass); }
+  gl_FragColor=vec4(aerial(col,cameraPosition,vW),1.); }`;
+let mat;
+const material = () =>
+  (mat ??= new THREE.ShaderMaterial({
+    vertexShader: VERT,
+    fragmentShader: FRAG,
+    side: THREE.DoubleSide,
+    uniforms: Object.fromEntries(['uSun', 'uSunC', 'uTime', 'uZen', 'uHz', 'uLamp', 'tSh'].map(k => [k, terr.uniforms[k]])),
+  }));
+
+const X = new V3(),
+  Y = new V3(),
+  Z = new V3();
+export class Solid {
+  // o: what its places are counted from
+  constructor(o = [0, 0, 0]) {
+    this.o = o;
+    this.P = [];
+    this.N = [];
+    this.C = [];
+    this.F = [];
+    this.E = [];
+  }
+  // a triangle or a flat piece with more corners, all listed round its edge
+  piece(pts, c, { kind = PLAIN, uv, n, bays, eave } = {}) {
+    if (!n) {
+      X.set(...pts[1].map((v, i) => v - pts[0][i]));
+      Y.set(...pts.at(-1).map((v, i) => v - pts[0][i]));
+      Z.crossVectors(X, Y).normalize();
+      n = [Z.x, Z.y, Z.z];
+    }
+    for (let i = 2; i < pts.length; i++)
+      for (const k of [0, i - 1, i]) {
+        this.P.push(pts[k][0] - this.o[0], pts[k][1] - this.o[1], pts[k][2] - this.o[2]);
+        this.N.push(...(Array.isArray(n[0]) ? n[k] : n));
+        this.C.push(...c);
+        this.F.push(...(uv ? uv[k] : [0, 0]), kind, bays ? bays[k] : -1);
+        this.E.push(...(eave ? eave[k] : [0, 0]));
+      }
+  }
+  // a beam from a to b, w wide across (to the side given) and h high
+  beam(a, b, w, h, c, side, kind = PLAIN) {
+    const d = new V3(...b).sub(new V3(...a)),
+      l = d.length(),
+      s = side ? new V3(...side) : Math.abs(d.y) > 0.9 * l ? new V3(1, 0, 0) : new V3(-d.z, 0, d.x);
+    s.addScaledVector(d, -s.dot(d) / l / l).normalize();
+    const u = new V3().crossVectors(s, d).normalize(),
+      at = (e, i, j) => [0, 1, 2].map(k => e[k] + (s.getComponent(k) * i * w + u.getComponent(k) * j * h) / 2),
+      R = [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ];
+    R.forEach((p, i) => {
+      const q = R[(i + 1) % 4],
+        t = i % 2 ? h : w,
+        uv =
+          kind === BOARDS || kind === METAL
+            ? [0, 1, 2, 3].map(k => [k > 1 ? l : 0, k % 3 ? t : 0])
+            : [0, 1, 2, 3].map(k => [k % 3 ? t : 0, k > 1 ? l : 0]);
+      this.piece([at(a, ...p), at(a, ...q), at(b, ...q), at(b, ...p)], c, { kind, uv });
+    });
+    this.piece(
+      R.map(p => at(a, ...p)),
+      c,
+    );
+    this.piece(
+      R.map(p => at(b, ...p)),
+      c,
+    );
+  }
+  // a round post or pipe from a to b
+  tube(a, b, r0, r1, c, n = 8) {
+    const d = new V3(...b).sub(new V3(...a)).normalize(),
+      s = new V3(Math.abs(d.y) > 0.9 ? 1 : 0, Math.abs(d.y) > 0.9 ? 0 : 1, 0).cross(d).normalize(),
+      u = new V3().crossVectors(d, s),
+      way = i => [0, 1, 2].map(k => s.getComponent(k) * Math.cos((i / n) * 6.2832) + u.getComponent(k) * Math.sin((i / n) * 6.2832)),
+      at = (e, w, r) => e.map((v, k) => v + w[k] * r);
+    for (let i = 0; i < n; i++) {
+      const p = way(i),
+        q = way(i + 1);
+      this.piece([at(a, p, r0), at(a, q, r0), at(b, q, r1), at(b, p, r1)], c, { n: [p, q, q, p] });
+    }
+  }
+  // a wheel about an axle through m
+  wheel(m, axle, r, w, c, rim = c, spokes = 0) {
+    const a = m.map((v, k) => v - (axle[k] * w) / 2),
+      b = m.map((v, k) => v + (axle[k] * w) / 2),
+      n = r > 0.6 ? 20 : 10;
+    this.tube(a, b, r, r, rim, n);
+    const s = new V3(...(Math.abs(axle[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])),
+      t = new V3(...axle).cross(s),
+      at = (e, i, k) => e.map((v, j) => v + (s.getComponent(j) * Math.cos(i) + t.getComponent(j) * Math.sin(i)) * k);
+    if (!spokes)
+      return [a, b].forEach(e =>
+        this.piece(
+          Array.from({ length: n }, (_, i) => at(e, (i / n) * 6.2832, r)),
+          c,
+          { n: axle },
+        ),
+      );
+    for (let i = 0; i < n; i++)
+      for (const e of [a, b])
+        this.piece(
+          [
+            at(e, (i / n) * 6.2832, r),
+            at(e, ((i + 1) / n) * 6.2832, r),
+            at(e, ((i + 1) / n) * 6.2832, r * 0.82),
+            at(e, (i / n) * 6.2832, r * 0.82),
+          ],
+          c,
+          { n: axle },
+        );
+    for (let i = 0; i < spokes; i++) this.beam(m, at(m, (i / spokes) * 6.2832, r * 0.9), w * 0.7, r * 0.16, c, axle);
+  }
+  // a rounded cabin: rings [height, half its width, half its length, colour of what is above it, made of], from the bottom up
+  hull(rings, round = 0.3, m = [0, 0, 0]) {
+    const N = 4,
+      ring = ([y, w, l]) =>
+        [
+          [1, 1],
+          [-1, 1],
+          [-1, -1],
+          [1, -1],
+        ].flatMap(([i, j], q) =>
+          Array.from({ length: N }, (_, k) => {
+            const a = ((q + k / (N - 1)) * Math.PI) / 2,
+              r = Math.min(round, w, l);
+            return [m[0] + i * (w - r) + Math.cos(a) * r, m[1] + y, m[2] + j * (l - r) + Math.sin(a) * r];
+          }),
+        );
+    rings.forEach((r, i) => {
+      const a = ring(r);
+      if (!i || i === rings.length - 1) this.piece(a, r[3], { n: [0, i ? 1 : -1, 0], kind: i ? (r[4] ?? PLAIN) : PLAIN });
+      if (i === rings.length - 1) return;
+      const b = ring(rings[i + 1]);
+      a.forEach((p, k) => {
+        const e = (k + 1) % a.length;
+        this.piece([p, a[e], b[e], b[k]], r[3], { kind: r[4] ?? PLAIN, uv: r[4] === GLASS ? Array(4).fill([0.6, 0.6]) : null });
+      });
+    });
+  }
+  geometry() {
+    const g = new THREE.BufferGeometry(),
+      put = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k));
+    put('position', this.P, 3);
+    put('normal', this.N, 3);
+    put('tone', this.C, 3);
+    put('face', this.F, 4);
+    put('eave', this.E, 2);
+    return g;
+  }
+  stand() {
+    if (!this.P.length) return;
+    const m = new THREE.Mesh(this.geometry(), material());
+    m.position.set(...this.o);
+    m.updateMatrix();
+    m.matrixAutoUpdate = false;
+    scene.add(m);
+    return m;
+  }
+  // many of the same, which move
+  many(n, o) {
+    const m = new THREE.InstancedMesh(this.geometry(), material(), n);
+    m.position.set(...o);
+    m.updateMatrix();
+    m.matrixAutoUpdate = false;
+    m.frustumCulled = false;
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(m);
+    return m;
+  }
+}

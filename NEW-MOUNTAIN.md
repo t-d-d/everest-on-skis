@@ -156,8 +156,33 @@ The Brévent is the example: `mountains/brevent/` and `tools/brevent/`.
 
 - `mountain.js`: `freestyle: true` lets him hop, do tricks and have surprises. With `lips: true` he takes off from any lip he goes over fast, unless he brakes. `float` is how much of his weight he feels in the air. Leave all three out on a serious mountain
 - `measured: { patches: true, exact: true }`: up to two pictures of finer ground, listed in `ground/low.json`. `exact` keeps the game from adding small bumps of its own to them
-- `tools/brevent/fetch.py` gets the laser heights, `run.py` turns them into a snowy surface with bigger bumps and writes the two pictures, and `find.py` sends thousands of made-up skiers down it and keeps the way with the best jumps, in `line.json`. In order: `fetch.py`, `find.py`, `python tools/build.py brevent`, `run.py`
+- `tools/brevent/fetch.py` gets the laser heights, `run.py` turns them into a snowy surface with bigger bumps and writes the two pictures, and `find.py` sends thousands of made-up skiers down it and keeps the way with the best jumps, in `line.json`. The order to run them all in is under Lifts and buildings
 - `node test/run.js play --day brevent` says how many jumps and falls there are to a kilometre
+
+### Lifts and buildings
+
+A mountain with people on it looks wrong without them. Put them where they really stand, and make them look as they really do. The Brévent has them: `built: true` in `mountain.js`, and `ground/built.json`, which `tools/brevent/lifts.py` writes.
+
+1. **Where they stand**: the national map. In France that is BD TOPO from IGN, which has every pylon and the outline of every building. OpenStreetMap has most lifts elsewhere, but not all their pylons. `tools/brevent/points.py` fetches both the map and the laser's hits near them.
+2. **How high they are**: the laser. A roof is fitted to its hits, and the arms of a pylon and the sag of a cable are read from them. Do not trust the map's heights: two pylons were 30 m too low and one pylon was missing. The script prints how far each roof is from its hits. Something built after the laser flew over has none: then it takes the map's height.
+3. **How they look**: photographs. Look at them only, and copy nothing from them. `LOOKS` in `tools/brevent/lifts.py` says which building gets which look, and `game/houses.js` has the looks: stone, boards, concrete, a barrel roof and so on. `lines` under `lifts` in `build.json` says what kind each lift is, how fast it runs and how far apart its cabins or chairs hang. `game/lifts.js` has the kinds.
+4. **Write down what is a guess** in the table below, so that somebody who has been there can put it right.
+5. **Move the line off them.** `find.py` takes walls and pylons for rock. A rolled piste (`groomed` under `run` in `build.json`) must go round them too.
+
+In order, for the Brévent: `fetch.py`, `points.py`, `lifts.py`, `find.py`, all in `tools/brevent/`, then `python tools/build.py brevent`, then `tools/brevent/run.py`. If the line has moved, move the places in the descent's file with it.
+
+6. **Check it**: `node test/run.js built`. Nothing may stand within 8 m of the line, every pylon must reach out of the snow, no cable may touch it, and he must not get through a wall or a pylon. Then look at each building from close by and from the piste.
+
+Guessed on the Brévent, as no good photograph was found:
+
+| What | Guess |
+| --- | --- |
+| Altitude 2000 | Stone below and timber above, like La Bergerie. From the air the walls look partly grey metal |
+| Lower cable car station and the old gondola's buildings at Planpraz | Plain concrete with one row of windows |
+| Parsa lift | Chairs and end stations as on the Cornu lift, six seats |
+| Charlanon and Sources lifts | Four seats, plain end stations |
+| Small huts | Dark boards with one row of windows |
+| The gondola's valley station | Left out: it is far below and never seen |
 
 ### Somewhere that is not on Earth
 

@@ -411,7 +411,7 @@ export class Skier {
           R = b.r + 0.3;
         if (Math.hypot(dx, b.y - p.y - 0.4, dz) > R) continue;
         const into = -(v.x * dx + v.z * dz) / l;
-        if (into > 7 || (into > 3.5 && this.canGetUp())) return this.crash('You hit a rock', into > 10);
+        if (into > 7 || (into > 3.5 && this.canGetUp())) return this.crash(b.name ?? 'You hit a rock', into > 10);
         p.x = b.x + (dx / l) * R;
         p.z = b.z + (dz / l) * R;
         if (into > 0) {
@@ -914,7 +914,7 @@ export class Skier {
         R = b.r + 0.5;
       if (Math.hypot(dx, b.y - p.y - 0.3, dz) > R) continue;
       const into = -(v.x * dx + v.z * dz) / l;
-      if (into > 9) return this.crash('You hit a rock', true);
+      if (into > 9) return this.crash(b.name ?? 'You hit a rock', true);
       p.x = b.x + (dx / l) * R;
       p.z = b.z + (dz / l) * R;
       if (into > 0) {
