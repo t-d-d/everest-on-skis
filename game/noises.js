@@ -125,7 +125,53 @@ function pop(rate) {
   }
   return loudest(d, 0.9);
 }
+// a steam whistle: three pipes that wind up to their note, with the hiss of the steam in them
+function whistle(rate) {
+  const d = new Float32Array(Math.floor(rate * 2.4)),
+    pipes = [622, 784, 932],
+    ph = [0, 0.3, 0.6];
+  let lo = 0,
+    hi = 0;
+  for (let i = 0; i < d.length; i++) {
+    const t = i / rate,
+      long = t < 0.42 ? t / 0.36 : (t - 0.5) / 1.1, // a short one and a long one
+      k = Math.max(0, Math.min(1, long)),
+      l = long > 0 && long < 1 ? Math.min(1, k * 9) * Math.min(1, (1 - k) * 7) : 0,
+      w = Math.random() * 2 - 1;
+    lo += (w - lo) * 0.45;
+    hi += (lo - hi) * 0.12;
+    let y = (lo - hi) * 0.5;
+    pipes.forEach((f, j) => {
+      ph[j] += (f * (0.955 + 0.045 * Math.min(1, k * 8)) * (1 + 0.004 * Math.sin(t * 41 + j))) / rate;
+      y += (Math.sin(ph[j] * TAU) + 0.35 * Math.sin(ph[j] * 2 * TAU) + 0.12 * Math.sin(ph[j] * 3 * TAU)) * 0.5;
+    });
+    d[i] = y * l;
+  }
+  for (const [s, v] of [
+    [0.41, 0.22],
+    [0.83, 0.1],
+  ])
+    for (let i = d.length - 1, o = Math.floor(s * rate); i >= o; i--) d[i] += d[i - o] * v; // off the hill
+  return loudest(d, 0.8);
+}
+// one beat of a small steam engine
+function chuff(rate, long, low) {
+  const d = new Float32Array(Math.floor(rate * long)),
+    r = ring(low, 1.4, rate),
+    s = ring(low * 3.1, 1.2, rate);
+  let a = 0;
+  for (let i = 0; i < d.length; i++) {
+    const t = i / rate,
+      w = Math.random() * 2 - 1;
+    a += (w - a) * 0.5;
+    d[i] = (r(a) * 4 + s(a) * 3 + a * 0.25) * Math.min(1, t * 70) * Math.exp((-t * 7) / long) * (1 - i / d.length);
+  }
+  return loudest(d, 0.8);
+}
 export const NOISES = {
+  whistle,
+  chuff: r => chuff(r, 0.38, 260),
+  hiss: r => whoosh(r, 0.9, 1800, 5200),
   fart: r => fart(r, 1.7, true),
   toot: r => fart(r, 0.28, false),
   scream,

@@ -136,6 +136,27 @@ for (const m of MOUNTAINS) {
       if (list?.some((q, i) => i && q[0] <= list[i - 1][0])) say(`snow.${what} must run from low to high`);
   }
 }
+// trains: never two on the same stretch, never faster than they say, and one at each platform
+{
+  const { timetable } = await import('../game/timetable.js'),
+    stops = [30, 1760, 3620, 5430, 7446],
+    t = timetable({ stops, speed: 2.2 }),
+    station = s => stops.findIndex(q => Math.abs(q - s) < 48);
+  for (let s = 0, was; s < t.all; s += 5) {
+    const all = Array.from({ length: t.trains }, (_, k) => t.at(k, s));
+    all.forEach((a, i) => {
+      if (was && Math.abs(a.s - was[i].s) > 2.2 * 5 + 0.01) say(`train ${i} jumps from ${was[i].s} to ${a.s}`);
+      if (a.s < stops[0] || a.s > stops.at(-1)) say(`train ${i} is off the end of the line`);
+      for (const b of all.slice(i + 1)) {
+        if (Math.abs(a.s - b.s) < 25 && (station(a.s) < 0 || station(b.s) < 0))
+          say(`two trains meet at ${Math.round(a.s)} m, ${Math.round(s)} s`);
+        if (a.v === 0 && b.v === 0 && a.stop === b.stop && [0, stops.length - 1].includes(a.stop) && a.k % 2 === b.k % 2)
+          say(`two trains at one platform, stop ${a.stop}`);
+      }
+    });
+    was = all;
+  }
+}
 console.log(
   bad.length
     ? bad.join('\n') + `\n${bad.length} to put right`

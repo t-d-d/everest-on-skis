@@ -4,6 +4,7 @@ import { along, base, T } from './core.js';
 import { V3, scene } from './render.js';
 import { G } from './state.js';
 import { TONE } from './pistes.js';
+import { spot } from './railway.js';
 
 // lines on the map: hidden behind mountains, but let through a little so that the snow they lie on does not swallow them; thinner as you zoom in
 export const lineS = { value: 1 },
@@ -39,10 +40,29 @@ export function routeLines() {
     scene.add(m);
     return m;
   };
+  const rail = T.built?.rail,
+    iron = [];
+  if (rail) {
+    // the railway, a thin dark line
+    const v = [];
+    for (let s = 0; s < rail.long; s += 60) {
+      const p = spot(s);
+      v.push(new V3(p[0], p[1] + 14, p[2]));
+    }
+    const m = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v), v.length * 2, 5, 5),
+      lineMat(new THREE.Color(0.02, 0.02, 0.03), 5),
+    );
+    m.renderOrder = 4;
+    m.visible = false;
+    scene.add(m);
+    iron.push(m);
+  }
   if (T.pistes) return (G.routeM = T.pistes.map(p => tube(p, new THREE.Color(TONE[p.grade]), 9, 16, p.shown)));
   G.routeM = [
     T.climb && tube(T.climb, new THREE.Color(0.75, 0.85, 1), 7, 14),
     tube(T.line, new THREE.Color(0.62, 0.012, 0.004), 13, 22),
+    ...iron,
   ].filter(Boolean);
 }
 // your own way down

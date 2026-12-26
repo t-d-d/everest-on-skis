@@ -8,8 +8,9 @@ export default {
   date: [2026, 3, 4], // only for how high the sun stands
   when: 'a white winter',
   zone: 0,
-  basis: 'The ground is a laser survey, to the metre. This much snow is made up, and so is the railway being missing',
-  blurb: 'Snow all the way from the highest top in Wales to Llanberis, six and a half kilometres down the walkers’ path.',
+  basis: 'The ground is a laser survey, to the metre. This much snow is made up, and in a real winter no train gets to the top',
+  blurb:
+    'Snow all the way from the highest top in Wales to Llanberis, six and a half kilometres down the walkers’ path, with steam trains on the railway beside it.',
   done: 'Llanberis',
   view: { from: -2.2, menu: [700, 60, 200], map: [-200, 500, -1300], far: 4300, hours: 14.4 },
   places: [
@@ -43,7 +44,7 @@ export default {
     },
     {
       k: 'clogwyn',
-      radio: "This is Clogwyn. The steepest part of the path is next. After that it's wide open.",
+      radio: "This is Clogwyn. Go under the railway bridge. Then it's the steepest part of the path, and after that it's wide open.",
       n: 'Clogwyn',
       alt: 778,
       x: 876,
@@ -52,12 +53,12 @@ export default {
         [0, 30, 0.18, 32],
         [700, 45, 0.12, 38],
       ],
-      say: 'The steepest part of the path, then it opens out.',
+      say: 'Under the railway bridge, then the steepest part of the path.',
       grade: 'red',
     },
     {
       k: 'halfway',
-      radio: 'Halfway House. Easy from here. Let them run, and hop off anything you like.',
+      radio: 'Halfway House. Easy from here. Let them run, and hop off anything you like. Lower down you go back under the railway.',
       n: 'Halfway House',
       alt: 480,
       x: -240,

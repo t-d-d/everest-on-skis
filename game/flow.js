@@ -1,4 +1,5 @@
 // From one screen to the next: setting off, falling, the night, the rope, the map, the pause, the end.
+import { railwayReset } from './railway.js';
 import { MOUNTAIN, DAY } from './day.js';
 import { signOff } from './signs.js';
 import { surpriseEnd } from './surprise.js';
@@ -59,6 +60,7 @@ export async function begin(k) {
   tread();
   if (!first && p.k !== ROPE?.rope.to) arrived(p.d);
   G.crew.reset(G.morning, p);
+  railwayReset(p.d, G.to.d);
   G.path = [];
   G.stats = { t0: 0, max: 0, falls: 0, off: 0, dist: 0, top: G.skier.p.y };
   G.skier.trick.reset();

@@ -32,6 +32,7 @@ import { trackInit } from './track.js';
 import { troddenInit } from './trodden.js';
 import { camps } from './camps.js';
 import { liftsInit, liftsStep } from './lifts.js';
+import { railwayInit, railwayStep } from './railway.js';
 import { treesInit, treesStep } from './trees.js';
 import { People, bootTrack } from './people.js';
 import { surpriseInit, surpriseShow } from './surprise.js';
@@ -99,6 +100,7 @@ function frame(dt) {
   ribbonStep(dt);
   sunStep(false);
   liftsStep(U.uTime.value, rt.height);
+  railwayStep(dt, U.uTime.value, rt.height);
   treesStep();
   lights(dt);
   terrain(G.state === 'play' ? 3 : 9, G.state === 'play');
@@ -266,6 +268,7 @@ async function boot() {
   ribbonInit();
   camps();
   liftsInit();
+  railwayInit();
   treesInit();
   G.crew = new People(scene);
   G.boots = bootTrack(scene, G.crew);

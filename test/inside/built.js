@@ -58,10 +58,11 @@ export default async () => {
     hits[name] = why;
     if (!why.includes(word)) bad.push(`straight at a ${name}: ${why || 'nothing happened'}${through ? ', and he went through it' : ''}`);
   };
+  // where there are no lifts, only the walls are left to try
   const L = lifts.find(l => l.kind === 'chair6' && l.at.some(p => off(p[0], p[1]) < 400)),
     end = T.line.pts.at(-1),
     clear = q => Math.hypot(q[0] - end[0], q[1] - end[1]) > 200, // not by the finish, where he stops by himself
-    feet = L.at.slice(1, -1).map(([x, z, , lean], i) => {
+    feet = (L?.at ?? []).slice(1, -1).map(([x, z, , lean], i) => {
       const a = L.at[i],
         b = L.at[i + 2],
         l = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -71,10 +72,12 @@ export default async () => {
   // from above and from close by, as deep snow would stop him
   const drop = (x, z, dx, dz) =>
       Math.min(...[6, 4, 2].map((r, i) => height(x - dx * r, z - dz * r, 1) - height(x - dx * [4, 2, 1][i], z - dz * [4, 2, 1][i], 1))),
-    from = Array.from({ length: 16 }, (_, i) => [Math.sin((i * Math.PI) / 8), Math.cos((i * Math.PI) / 8)]).sort(
-      (a, b) => drop(p[0], p[1], ...b) - drop(p[0], p[1], ...a),
-    )[0];
-  at('pylon', 'pylon', p[0], p[1], ...from);
+    from =
+      p &&
+      Array.from({ length: 16 }, (_, i) => [Math.sin((i * Math.PI) / 8), Math.cos((i * Math.PI) / 8)]).sort(
+        (a, b) => drop(p[0], p[1], ...b) - drop(p[0], p[1], ...a),
+      )[0];
+  if (p) at('pylon', 'pylon', p[0], p[1], ...from);
   // the nearest wall to the line that is below the snow in front of it
   let best = [1e9];
   for (const h of houses.filter(h => h.look !== 'cover')) {
@@ -96,7 +99,7 @@ export default async () => {
     'nearest to the line, m': +least.toFixed(1),
     'lowest cable over the line, m': low > 1e8 ? null : +low.toFixed(1),
     hits,
-    near: built.near({ x: p[0], y: height(p[0], p[1], 1), z: p[1] }, 1).length,
+    near: p ? built.near({ x: p[0], y: height(p[0], p[1], 1), z: p[1] }, 1).length : 0,
     bad,
   };
 };

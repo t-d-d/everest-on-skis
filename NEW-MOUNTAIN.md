@@ -210,6 +210,15 @@ Guessed on the Brévent, as no good photograph was found:
 | Small huts | Dark boards with one row of windows |
 | The gondola's valley station | Left out: it is far below and never seen |
 
+### A railway
+
+Yr Wyddfa has one. `tools/wyddfa/rail.py` writes it into `ground/built.json` as `rail`, and `game/railway.js` lays the track, builds the bridges and runs the trains. It needs `built: true` too. When the trains run is in `game/timetable.js`: they set off from both ends at even strokes of the clock and meet where there are two tracks.
+
+1. **Where it runs**: OpenStreetMap, moved onto the level bed that the laser shows. On Yr Wyddfa the map was up to 10 m out near the top. The script prints how much, and the steepest grade: check that against the real one.
+2. **Its height**: the laser along that bed, straight across under each bridge.
+3. **The ground**: `rails` in `tools/wyddfa/run.py` clears the bed and opens the way under a bridge. The laser may have seen the bridge and not the way under it, so a path that crosses there counts as a gap as well.
+4. **Check it**: `node test/run.js railway`. No snow on the track, room under every bridge that a way goes through, trains that keep their speed and pass each other clear, and a fall if he skis into one.
+
 ### Trees
 
 Only where a way down goes through a real forest. The Brévent has them: `woods` in `mountain.js` is the box they are in, and `tools/brevent/trees.py` writes `ground/trees.bin` and `ground/trees.json`. A mountain with trees needs `built` too, for their shadows.

@@ -16,6 +16,7 @@ export default {
   store: [7, -100],
   freestyle: true,
   lips: true,
+  built: true, // the railway and its stations
   float: 0.85,
   surveyed: [
     [0, 0],
@@ -56,7 +57,7 @@ export default {
     speed: { chatter: 13, hop: 23, wild: 42 },
   },
   phrases: { steep: 'It steepens below you. Pick your line.', roll: 'Rollover below. Hop off the edge of it, if you like.' },
-  download: 9e6,
+  download: 10e6,
   credits:
-    'Terrain: 1 m LiDAR 2020 to 2023, Welsh Government. Contains public sector information licensed under the Open Government Licence v3.0. Further off: Copernicus DEM © DLR/Airbus, provided under Copernicus by the EU and ESA. Paths and names: © OpenStreetMap contributors.',
+    'Terrain: 1 m LiDAR 2020 to 2023, Welsh Government. Contains public sector information licensed under the Open Government Licence v3.0. Further off: Copernicus DEM © DLR/Airbus, provided under Copernicus by the EU and ESA. Paths, railway, buildings and names: © OpenStreetMap contributors.',
 };

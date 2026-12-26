@@ -15,6 +15,8 @@ const LOOKS = {
   hut: { wall: [[0.21, 0.125, 0.075], BOARDS], trim: DARK, out: 0.4, bay: 3, rows: 1 },
   concrete: { wall: [[0.33, 0.32, 0.295], CONCRETE], trim: GREY, out: 0.15, bay: 4.6, rows: 1 },
   stone: { wall: [[0.33, 0.3, 0.27], STONE], trim: GREY, out: 0.15, bay: 3 },
+  granite: { wall: [[0.25, 0.25, 0.24], STONE], trim: [0.2, 0.2, 0.195], out: 0.15, bay: 2.4, rows: 1 },
+  station: { wall: [[0.46, 0.42, 0.33], CONCRETE], gable: [[0.3, 0.035, 0.03], PLANKS], trim: [0.3, 0.035, 0.03], out: 0.4, bay: 3 },
   metal: { wall: [[0.33, 0.37, 0.41], METAL], trim: GREY, out: 0.15, bay: 0 },
   barrel: {
     wall: [[0.1, 0.1, 0.1], GLASS],

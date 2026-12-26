@@ -40,7 +40,7 @@ def write_parts(m, b, s, rock, parts):
     near = read_heights(m.ground / 'near_h.webp', m.store)
     c = b['step']
     X, Z = np.meshgrid(b['x'] + np.arange(s.shape[1]) * c, b['z'] + np.arange(s.shape[0]) * c)
-    under = map_coordinates(near, [(Z + HALF) / RES - .5, (X + HALF) / RES - .5], order=3, mode='nearest')
+    under = map_coordinates(near, [(Z + HALF) / RES - .5, (X + HALF) / RES - .5], order=3, prefilter=False, mode='nearest')  # rounded off, as game/map.js does it
     has = np.zeros((s.shape[0] + 2, s.shape[1] + 2), bool)
     at = lambda x, z: (round((x - b['x']) / c), round((z - b['z']) / c))
     parts = [(*p, c)[:6] for p in parts]

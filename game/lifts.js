@@ -556,7 +556,7 @@ export function liftsInit() {
   shadeInit({ houses: houses.map(shadow), posts: bars, lines });
 }
 export function liftsStep(t, h) {
-  if (!moving.length) return;
+  if (!T.built) return;
   shadeStep();
   uPx.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / h;
   if (G.state !== 'pause') for (const f of moving) f(t);
