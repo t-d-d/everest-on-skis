@@ -3,6 +3,7 @@
 // The slow score is seven chords, each in a soft and a bright version, and nine single notes, with their echo already in them (assets/music.mp3; assets/music.json says at which byte each starts and ends).
 // The game picks the notes and their moments. Only the chord playing and the next one are kept unpacked, so the music takes little memory.
 import { lerp } from './math.js';
+import { NOISES } from './noises.js';
 const sat = x => Math.max(0, Math.min(1, x)),
   rnd = (a, b) => a + Math.random() * (b - a);
 const CHORDS = [
@@ -303,6 +304,31 @@ export class Sound {
   } // the nearest one there is, at most two semitones up or down
   rumble() {
     this.play('fall', { v: 1.5, to: this.fx });
+  }
+  // a sound worked out here and not recorded (noises.js). v: how loud, pan: -1 left to 1 right
+  odd(k, v = 1, pan = 0, r = 1) {
+    if (!this.on || this.c.state !== 'running') return;
+    const c = this.c,
+      b = ((this.odds ??= {})[k] ??= NOISES[k](44100));
+    if (b instanceof Float32Array) {
+      const a = (this.odds[k] = c.createBuffer(1, b.length, 44100));
+      a.copyToChannel(b, 0);
+    }
+    const s = c.createBufferSource(),
+      g = c.createGain();
+    s.buffer = this.odds[k];
+    s.playbackRate.value = r;
+    g.gain.value = v;
+    let out = g;
+    if (pan && c.createStereoPanner) {
+      out = c.createStereoPanner();
+      out.pan.value = Math.max(-1, Math.min(1, pan));
+      g.connect(out);
+    }
+    s.connect(g);
+    out.connect(this.blow);
+    s.onended = () => out.disconnect();
+    s.start();
   }
   // one clap in thick gloves, v: how near
   clap(v) {

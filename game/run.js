@@ -9,6 +9,7 @@ import { homeOff, finish, lost, hint, abseil, night } from './flow.js';
 import { sprayStep } from './snowfall.js';
 import { trackAdd } from './track.js';
 import { progress, T, hudAlt } from './core.js';
+import { surpriseStep } from './surprise.js';
 import { signStep } from './signs.js';
 import { $ } from './dom.js';
 
@@ -117,6 +118,7 @@ export function game(dt) {
   G.skier.rocks.update(G.skier.p);
   if (!G.busy) for (let i = 0; i < n; i++) G.skier.step(dt / n, inp);
   inp.flick = null;
+  surpriseStep(dt);
   scored();
   trackAdd();
   sprayStep(dt);
@@ -162,7 +164,7 @@ export function game(dt) {
   const hh = Math.floor(G.hours),
     mm = Math.floor((G.hours - hh) * 60);
   $('now').textContent = `${near.n}, ${$('alt').textContent} m, ${hh}:${String(mm).padStart(2, '0')}`;
-  if (ROPE && !G.busy && !G.skier.fall && !G.skier.lost && Math.hypot(ROPE.x - G.skier.p.x, ROPE.z - G.skier.p.z) < 260) {
+  if (ROPE && !G.busy && !G.skier.taken && !G.skier.fall && !G.skier.lost && Math.hypot(ROPE.x - G.skier.p.x, ROPE.z - G.skier.p.z) < 260) {
     const a = progress(G.skier.p.x, G.skier.p.z),
       f = place(ROPE.rope.to);
     if (a.d > ROPE.d - 12 && a.d < f.d - 15 && a.off < 70) {

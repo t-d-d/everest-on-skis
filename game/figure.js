@@ -226,6 +226,7 @@ function topSheet() {
   return t;
 }
 
+export { join, round, box, rod, ball, ring, cap };
 export function figure(o, scene) {
   const env = skyBall(),
     bump = cloth(),

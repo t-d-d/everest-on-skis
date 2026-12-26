@@ -32,6 +32,7 @@ import { trackInit } from './track.js';
 import { troddenInit } from './trodden.js';
 import { camps } from './camps.js';
 import { People, bootTrack } from './people.js';
+import { surpriseInit, surpriseShow } from './surprise.js';
 import { wands } from './wands.js';
 import { routeLines } from './maplines.js';
 
@@ -43,6 +44,7 @@ export function draw(dt) {
   sky.position.copy(cam.position);
   if (skier.g.visible) skier.pose(false);
   skier.show();
+  surpriseShow();
   torch(skier);
   shadowOf(skier);
   windStep(dt);
@@ -259,6 +261,7 @@ async function boot() {
   camps();
   G.crew = new People(scene);
   G.boots = bootTrack(scene, G.crew);
+  surpriseInit(scene);
   wands();
   routeLines();
   const m = await maps.made;

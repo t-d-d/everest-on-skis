@@ -1,6 +1,7 @@
 // From one screen to the next: setting off, falling, the night, the rope, the map, the pause, the end.
 import { MOUNTAIN, DAY } from './day.js';
 import { signOff } from './signs.js';
+import { surpriseEnd } from './surprise.js';
 import { along, T, hudAlt } from './core.js';
 import { G, tilt, drone } from './state.js';
 import { guard, look } from './input.js';
@@ -51,6 +52,7 @@ export async function begin(k) {
   G.path = [];
   G.stats = { t0: 0, max: 0, falls: 0, off: 0, dist: 0, top: G.skier.p.y };
   G.skier.trick.reset();
+  surpriseEnd();
   $('score').textContent = '';
   G.seen = new Set(PLACES.filter(q => q.d < p.d - 5).map(q => q.k));
   G.focus = G.skier.p;

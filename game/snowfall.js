@@ -116,6 +116,15 @@ function overhang(c, dt) {
   for (const [k, f] of c.fx) G.skier.fx.push([k, f]);
   c.fx.length = 0;
 }
+// snow thrown up by someone else than him: where, how fast, and how wide it scatters
+export function throwUp(p, v, wide) {
+  const i = (SP.i = (SP.i + 1) % SP.n),
+    r = () => Math.random() - 0.5;
+  SP.c[i] = 0;
+  SP.p[i].copy(p).add(v3.set(r() * 0.8, 0.05, r() * 0.8));
+  SP.v[i].copy(v).add(v3.set(r(), Math.random() * 0.8, r()).multiplyScalar(wide));
+  SP.l[i] = 0.7 + Math.random() * 0.4;
+}
 export function sprayStep(dt) {
   if (T.corn) overhang(T.corn, dt);
   const s = G.skier;

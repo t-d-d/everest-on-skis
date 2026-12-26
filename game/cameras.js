@@ -122,9 +122,10 @@ export function camera(dt) {
     LY = clamp(look.y + tilt.y, -1.1, 1.1),
     Y = lookYaw + LX,
     fly = G.cam === DRONE && !G.home,
-    flip = s.trick.busy && !s.rag,
+    flip = (s.trick.busy || !!s.taken) && !s.rag,
+    far = (!s.rag && s.taken?.room) || 0, // what carries him is big, and is seen from further back
     mine = G.cam === GOGGLES && !s.rag && !G.home && !flip,
-    head = G.cam === HEAD || (G.cam === GOGGLES && flip); // a trick is seen from outside his goggles
+    head = !far && (G.cam === HEAD || (G.cam === GOGGLES && flip)); // a trick is seen from outside his goggles
   if (G.cam === GOGGLES && flip !== spinning) camInit = true;
   spinning = flip;
   away += ((flip ? 1 : 0) - away) * (camInit ? 1 : 1 - Math.exp(-dt * 7));
@@ -205,17 +206,17 @@ export function camera(dt) {
     fov = 84;
     lag = 0;
     minH = 0.3;
-  } else if (G.cam === FOLLOW) {
+  } else if (G.cam === FOLLOW || (far && G.cam !== DRONE)) {
     const f = dirv(Y),
       g = tan(f),
-      D = (6.4 + s.speed * 0.07) * z;
+      D = (6.4 + far + s.speed * 0.07) * z;
     want
       .copy(p)
       .addScaledVector(f, -D)
-      .add(new V3(0, -g * D * 0.72 + 2.5 + LY * 4 + s.flex * 0.8, 0));
+      .add(new V3(0, -g * D * 0.72 + 2.5 + far * 0.12 + LY * 4 + s.flex * 0.8, 0));
     at.copy(p)
       .addScaledVector(f, 5)
-      .add(new V3(0, clamp(g, -1, 0.5) * 4 + 1.1 + s.flex * 0.8, 0));
+      .add(new V3(0, clamp(g, -1, 0.5) * (far ? 2 : 4) + 1.1 + far * 0.15 + s.flex * 0.8, 0));
     /* it goes with his body, not with every bump under his skis */ fov = 60 + s.speed * 0.35;
     lag = 9;
   } else {

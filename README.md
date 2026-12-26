@@ -45,7 +45,7 @@ Drag to look around and scroll to zoom. On the map, use + and −, scroll, or pi
 
 The drone always follows him and points one way: it does not swing round when he turns. It has a planned shot for each part of the way: from the side on the summit ridge, high over the Icefall, low behind him in the Western Cwm. You can also put it where you like, and it stays there. Drag sideways to circle him, and down or up to lift or lower it. Scroll or pinch for distance. On a touch screen use two fingers, or one finger of the other hand while a thumb steers. Double-click, or tap twice with two fingers, to send it back to its planned shots. Going to another camera does that too, and so does a new start.
 
-On a touch screen, **Hop** jumps, and a flick of the steering thumb in the air does a trick. Land it facing forwards or backwards to score; each one landed in a row multiplies the next, up to ten times. A trick that goes wrong costs only the multiplier. The names, the points and how long each takes are in `game/tricks.js`.
+On a touch screen, **Hop** jumps, and a flick of the steering thumb in the air does a trick. Land it facing forwards or backwards to score; each one landed in a row multiplies the next, up to ten times. A trick that goes wrong costs only the multiplier. The names, the points and how long each takes are in `game/tricks.js`. And about once in 500 jumps, something happens that nobody expects.
 
 A tap, a click, Space or Enter skips the rest of a fall.
 

@@ -22,8 +22,8 @@ export default async function (g) {
       beam = uLampD.value,
       face = new V(0, 0, -1).transformDirection(s.head.matrixWorld),
       at = s.head.getWorldPosition(new V()),
-      flat = Math.hypot(face.x, face.z),
-      side = flat > 0.7 ? Math.abs(wrap(turn(beam) - turn(face))) : 0, // looking steeply up or down there is no left or right
+      own = beam.clone().transformDirection(s.head.matrixWorld.clone().invert()),
+      side = Math.abs(Math.atan2(own.x, -own.z)) * D, // by his own left and right, as his head may be tipped over in a fall
       apart = beam.angleTo(face) * D,
       off = at.distanceTo(new V(uLamp.value.x, uLamp.value.y, uLamp.value.z)),
       view = cam.getWorldDirection(new V()),

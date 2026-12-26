@@ -61,6 +61,7 @@ export class Skier {
     this.slow = 0;
     this.downT = 0;
     this.trick = new Tricks();
+    this.taken = null; // something else has hold of him in the air: see surprise.js
     this.hopped = this.again = false; // he jumped by himself; he was standing when he did, and stands again after it
     this.oar = { a: 0, on: false, pole: false, k: 0, u: 0, leg: 0 }; // how he pushes himself along: see drive()
     this.soft =
@@ -84,6 +85,7 @@ export class Skier {
   place(x, z, yaw) {
     this.endFall();
     this.trick.stop();
+    this.taken = null;
     this.hopped = this.again = false;
     this.neck = null;
     this.calm();
@@ -396,11 +398,11 @@ export class Skier {
     const upAng = Math.abs(wrap(this.yaw - down));
     this.nag = Math.max(0, this.nag - dt); // upAng: 0 = skis point down the hill, pi = straight up it
     // crevasse
-    if (carve > 0.45 && p.y < gnd + 1.2 && this.speed < 60) {
+    if (carve > 0.45 && !this.taken && p.y < gnd + 1.2 && this.speed < 60) {
       this.lost = 'You went into a crevasse';
       return;
     }
-    if (this.rocks && !this.held)
+    if (this.rocks && !this.held && !this.taken)
       for (const b of this.rocks.near(p, 1)) {
         const dx = p.x - b.x,
           dz = p.z - b.z,
@@ -511,12 +513,14 @@ export class Skier {
     const s = new V3().crossVectors(f, n).normalize(); // skier's right
     if (this.air > 0 || p.y > gnd + 0.35) {
       // airborne
-      if (inp.flick) {
+      const ride = this.taken;
+      if (inp.flick && !ride?.move) {
         this.trick.flick(inp.flick.x, inp.flick.y, this.airLeft());
         inp.flick = null;
       }
-      v.y -= G * dt;
-      {
+      if (ride?.move) ride.move(dt, this);
+      else {
+        v.y -= G * dt;
         const l = v.length();
         v.multiplyScalar(1 - Math.min(0.5, (DRAG[+!!inp.go] * l + (inp.go ? 0 : (THICK * Math.max(0, l - 13) * 0.55) / (l + 0.1))) * dt));
       }
@@ -535,13 +539,16 @@ export class Skier {
         this.landed = hit;
         this.hit = hit;
         const cush = 1 + softAt(p.x, p.z) * 0.45;
-        if (hit > 11.5 * cush || (hit > 7.5 * cush && this.canGetUp())) return this.crash('You fell', hit > 14);
+        this.taken = null;
+        if (ride)
+          this.hit = Math.min(hit, 5); // he comes out of it on his feet, whatever it was
+        else if (hit > 11.5 * cush || (hit > 7.5 * cush && this.canGetUp())) return this.crash('You fell', hit > 14);
         {
           const l = v.length() + 0.1,
             side = Math.abs(v.dot(s)) / l;
           this.run = -3.5;
           this.wobble += clamp((sp - LIMIT.hop) / (LIMIT.wild - LIMIT.hop), 0, 2.2) * (hit * 0.07 + side * 0.28) * (this.hopped ? 0.4 : 1);
-          if (tried) this.wobble = Math.min(0.8, this.wobble); // a trick that goes wrong is no fall
+          if (tried || ride) this.wobble = Math.min(0.8, this.wobble); // a trick that goes wrong is no fall
           this.hopped = false;
         }
         if (this.wobble > 1) return this.crash('You lost control');
@@ -813,6 +820,7 @@ export class Skier {
     return this.slope < 34 && this.speed < 13 + this.soft * 3;
   }
   crash(why, hard) {
+    this.taken = null;
     this.trick.lose();
     this.hopped = this.again = false;
     this.sink = this.tip = 0;
@@ -1186,6 +1194,7 @@ export class Skier {
       if (st) hand.lerp(this.legs[i].knee.clone().add(new V3(0, 0.1, -0.02)), st);
       if (br && s === hs) hand.lerp(new V3(hs * 0.62, 0.1 + Math.abs(up.x) * 0.1, -0.25), br); // hands on knees; or uphill hand on the snow
       if (L) hand.lerp(s === hs ? sh.clone().add(new V3(hs * 0.3, -0.36, -0.3)) : sh.clone().add(new V3(-hs * 0.12, 0.34, -0.3)), L); // one arm down on the snow, the other thrown up
+      if (this.taken?.hands) this.taken.hands(hand, sh, s, up);
       const h = this.limb(sh, hand, 0.29, 0.27, new V3(s * 0.8, -0.7, 0.5), a[0], a[1]);
       a[2].position.copy(h);
       const po = this.poles[i];
@@ -1229,9 +1238,10 @@ export class Skier {
   }
   // in a trick he is turned about his middle, on top of however he stands
   spun() {
-    const t = this.trick;
-    if (!t.flip && !t.turn) return;
-    const [flip, turn] = t.angles,
+    const t = this.trick,
+      hang = this.taken?.hang || 0; // he swings under what holds him
+    if (!t.flip && !t.turn && !hang) return;
+    const [flip, turn] = [t.angles[0] + hang, t.angles[1]],
       g = this.g,
       q = new THREE.Quaternion().setFromAxisAngle(new V3(1, 0, 0), -flip).multiply(new THREE.Quaternion().setFromAxisAngle(UP, -turn)),
       mid = new V3(0, 0.95, 0);
