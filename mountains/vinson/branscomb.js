@@ -6,12 +6,13 @@ export default {
   line: 'The normal route',
   road: 'branscomb',
   date: [2026, 11, 20],
-  when: 'Look test',
+  when: 'a summer evening',
   zone: -3, // the camps keep Chile's time. The sun never sets from November to January, and is lowest at a quarter to three at night. At this hour it stands in the west, and there is not a shadow on the way down: later the whole upper half lies in the shade
   basis:
-    'A test of how Antarctica looks. The ground is a 2 metre satellite survey and the way down is the climbers’ normal route. The snow is a guess',
+    'The ground is a satellite survey, finest on the steep slope and the top, and the way down is the climbers’ normal route. The snow is a guess: hard, and carved by the wind',
   blurb: 'Summit to Low Camp, 2,100 metres down, late in the evening, in full sun.',
   done: 'Low Camp',
+  crowd: 'small',
   view: { from: -1.95, menu: [900, 3700, -1300], map: [700, 3700, -1200], far: 7500, hours: 23 },
   places: [
     {

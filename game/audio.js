@@ -377,6 +377,7 @@ export class Sound {
     else this.play(k, { v: k === 'clack' ? 1.6 : 1.9, r: rnd(0.95, 1.05) });
   }
   update(o) {
+    // hush: how still the air is on this mountain. hard: how hard and rough the snow is under his skis
     // {speed, slip, edge, air, rock, high (how hard the wind howls up here), exert, cloud, held, reveal, inside, ice, stop, breath, near}
     if (!this.on || this.c.state !== 'running') return;
     const c = this.c,
@@ -384,31 +385,36 @@ export class Sound {
       set = (p, v, k = 0.12) => p.setTargetAtTime(v, t, k),
       gust = o.gust ?? 0.5 + 0.5 * Math.sin(t * 0.23) * Math.sin(t * 0.37 + 1) + 0.2 * Math.sin(t * 1.7);
     const hi = o.high,
+      loud = 1 - 0.85 * (o.hush || 0),
       v = Math.min(1, o.speed / 24),
       on = o.air || o.held ? 0 : 1,
       snow = on * (1 - o.rock * 0.8),
       sl = on * Math.min(1, Math.abs(o.slip) / 5 + o.edge * 0.1),
       B = this.bed;
     if (B) {
-      const w = (0.2 + 0.5 * hi) * (0.55 + 0.9 * gust) + 0.8 * v;
+      const w = (0.2 + 0.5 * hi) * (0.55 + 0.9 * gust) * loud + 0.8 * v;
       set(B.storm.g.gain, 0.56 * w, 0.3);
       set(B.storm.f.frequency, Math.min(20000, 2500 + 6000 * gust * hi + 14000 * v), 0.4);
-      set(B.howl.g.gain, 0.28 * hi * (0.3 + gust) + 0.1 * v, 0.5);
-      set(B.whoosh.g.gain, 0.2 * hi * gust + 0.25 * v + o.cloud * 0.06, 0.4);
+      set(B.howl.g.gain, 0.28 * hi * (0.3 + gust) * loud + 0.1 * v, 0.5);
+      set(B.whoosh.g.gain, 0.2 * hi * gust * loud + 0.25 * v + o.cloud * 0.06, 0.4);
       const m = Math.min(1, o.speed / 14);
       set(B.ski.g.gain, snow * Math.min(1, o.speed / 8) * (0.75 - 0.2 * m) * (1 + 0.5 * (o.soft || 0)) * (1 - 0.6 * (o.slick || 0)), 0.08);
       const so = o.soft || 0,
         ic = o.slick || 0,
-        cr = o.crust || 0;
+        cr = o.crust || 0,
+        ha = (o.hard || 0) * (1 - ic) * (1 - cr);
       set(B.ski.f.frequency, (1500 + 15000 * m * m) * (1 - 0.86 * Math.min(1, so * 1.15 + (o.under || 0) * 0.3)), 0.12);
       /* deep snow: a low, dull hiss */ set(
         B.skid.g.gain,
         snow *
           Math.min(1, o.speed / 5) *
-          (sat(sl * 1.3 - 0.25) * 0.8 * (1 - 0.7 * so) + ic * (0.35 + 0.4 * sl) * (0.45 + 0.9 * Math.random()) + cr * (0.22 + 0.25 * sl)),
-        ic > 0.1 ? 0.02 : 0.07,
+          (sat(sl * 1.3 - 0.25) * 0.8 * (1 - 0.7 * so) +
+            ic * (0.35 + 0.4 * sl) * (0.45 + 0.9 * Math.random()) +
+            cr * (0.22 + 0.25 * sl) +
+            ha * (0.1 + 0.3 * sl) * (0.5 + 0.8 * Math.random())),
+        ic > 0.1 || ha > 0.1 ? 0.02 : 0.07,
       );
-      set(B.skid.s.playbackRate, 1 + 0.4 * ic - 0.38 * cr, 0.05);
+      set(B.skid.s.playbackRate, 1 + 0.4 * ic - 0.38 * cr + 0.2 * ha, 0.05);
       /* ice: a loud, hard scrape that chatters */ set(B.skid.f.frequency, (18000 - 15500 * Math.min(1, so * 1.2)) * (1 - 0.82 * cr), 0.12);
       /* on crust that holds: a lower scrape, hollow underneath */ set(
         B.grind.g.gain,
@@ -477,14 +483,14 @@ export class Sound {
         b.forEach((x, i) => this.note(x, T, (i ? lift : 1 - lift) * this.mi.v.chord));
         this.chord = CHORDS[this.ch % CHORDS.length];
         this.tune(++this.ch);
-        this.nextM = T + 13;
+        this.nextM = T + 13 + 14 * (o.hush || 0);
       }
     }
     if (t > this.nextP && this.chord) {
       const n = this.chord[Math.floor(Math.random() * 4)] + 12;
       this.pluck(t + 0.02, n, 0.055);
       if (Math.random() < 0.5) this.pluck(t + 0.75, n + (Math.random() < 0.5 ? 7 : 5), 0.035);
-      this.nextP = t + 2.8 + Math.random() * 5;
+      this.nextP = t + (2.8 + Math.random() * 5) * (1 + 1.5 * (o.hush || 0));
     }
   }
 }

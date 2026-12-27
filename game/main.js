@@ -37,6 +37,7 @@ import { treesInit, treesStep } from './trees.js';
 import { People, bootTrack } from './people.js';
 import { surpriseInit, surpriseShow } from './surprise.js';
 import { wands } from './wands.js';
+import { ropes } from './rope.js';
 import { routeLines } from './maplines.js';
 
 let ridgeStep;
@@ -117,6 +118,8 @@ function frame(dt) {
     near,
     breath: s.lost || (s.fall && (s.rag || !s.downT)) ? 0 : near,
     gust: G.gust * QUIET,
+    hush: MOUNTAIN.quiet,
+    hard: s.air || s.fall ? 0 : MOUNTAIN.ridges * (1 - s.soft),
     speed: G.state === 'play' ? s.speed : 0,
     slip: s.slip,
     edge: Math.min(3, s.edge),
@@ -274,6 +277,7 @@ async function boot() {
   G.boots = bootTrack(scene, G.crew);
   surpriseInit(scene);
   wands();
+  ropes();
   routeLines();
   const m = await maps.made;
   T.detail = m.detail;

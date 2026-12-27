@@ -435,7 +435,7 @@ const SHG = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0),
   });
 
 // Everyone on the mountain. Who they are and where is in the mountain's file (people.who), in terms of its places:
-//   walking the climbing route: suit, when ('day', 'morning' or left out for both), from: [place, metres past it], pace: m/s, up the hill if below 0, to: [place, metres past it]; inTrail: keeps to the trodden path;
+//   walking the climbing route: suit, when ('day', 'morning' or left out for both), from: [place, metres past it], pace: m/s, up the hill if below 0, to: [place, metres past it]; inTrail: keeps to the trodden path; beside: metres to the right of the line;
 //     follows: [place, metres]: walks down after the skier, if he starts no further down than that; said: { clip, above }: what the radio says about him, above that height
 //   standing at a camp: suit, when, at: place, x, z: metres from its middle, face, and pack, sit or job
 const WHEN = { day: false, morning: true };
@@ -443,8 +443,8 @@ export class People {
   constructor(scene) {
     const { climb, people } = MOUNTAIN;
     this.scene = scene;
-    this.L = T.climb;
-    const along = climb ? DESCENTS.find(d => d.k === climb.places).places : [];
+    this.L = T.climb ?? (people.who.length ? T.line : null); // with no climbing route of their own they are on his line
+    const along = climb ? DESCENTS.find(d => d.k === climb.places).places : DESCENTS[0].places;
     this.P = Object.fromEntries(along.map(p => [p.k, p]));
     this.trail = people.trail && this.L ? this.at(people.trail) : 0; // how far down there is a trodden trail
     this.list = [];
@@ -464,14 +464,14 @@ export class People {
   add(suit, o) {
     this.list.push(new Person(this.scene, suit, o));
   }
-  walk({ suit, when, from, pace, to, inTrail, follows, said }) {
+  walk({ suit, when, from, pace, to, inTrail, follows, said, beside = 0 }) {
     const wide = (Math.random() - 0.5) * 0.8;
     this.add(suit, {
       am: WHEN[when] ?? null,
       d0: this.at(from),
       v: pace,
       axe: true,
-      off: inTrail || follows ? 0 : wide,
+      off: beside + (inTrail || follows ? 0 : wide),
       end: to ? this.at(to) : pace > 0 ? this.L.len - 60 : 40,
       follows: follows && this.at(follows),
       said,

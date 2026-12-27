@@ -65,6 +65,7 @@ export const defaults = ({ top, thaw }) => {
     },
     plume: { x: top.x, z: top.z, along: [0, 1], length: 0 }, // the great one off the summit: the stretch of crest it streams from, and which way that runs. No length: none
 
+    quiet: 0, // how still it is. 0: the wind is always heard, and the music never stops. 1: hardly a sound when he stands, and long gaps in the music
     blue: 0, // the colour of bare ice, and of snow in the shade. 0: more grey than blue, as filmed on Everest. 1: deep blue, as under a clear sky with a low sun
     // How the film was graded: greener and warmer low on the mountain
     tint: { haze: [below(1549), below(549)], low: [below(2249), below(1049)], walls: [below(2349), below(1549)] },
@@ -74,7 +75,9 @@ export const defaults = ({ top, thaw }) => {
     pistes: false, // marked pistes: ground/pistes.json, a net of them (pistes.js). The places then have `on` and `way`, and the descent has `more` of them
     climb: null, // the usual climbing route, if there is one: { line: its name in routes.json, places: the descent whose places lie along it }
     camps: [], // game/camps.js
+    ropes: [], // fixed by climbers on steep ground: game/rope.js
     built: false, // lifts and buildings, as they really stand: built.json among its ground files (game/lifts.js, game/houses.js)
+    // null: no strings of flags, and the finish is marked with bamboo wands
     flags: [0x2a62c9, 0xf2f2ee, 0xd02c2c, 0x2f9a4a, 0xf0c22a], // the colours of the strings of flags at the finish and in the camps. These are prayer flags
     people: { who: [], trail: null }, // game/people.js
     download: 6e6, // about how many bytes are fetched, for the loading bar

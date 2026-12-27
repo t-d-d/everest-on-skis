@@ -1,6 +1,6 @@
 // The camps: tents, flags and a mess tent wherever the mountain's file puts them, and the welcome at the end of each descent.
-// A camp: at: the name of a place, or [x, z]; beside: [d, s], tents stand in sight of the line, d metres further along it than the place and s to its right; tents: [x, z, colour, which way it faces, size] from there;
-// village: { tents, colours }, so many in a widening ring; mess: [x, z, which way it faces]; flags: strings of prayer flags, each [from, to, height, how many]
+// A camp: at: the name of a place, or [x, z]; beside: [d, s], tents stand in sight of the line, d metres further along it than the place and s to its right (not for the place where a descent ends); tents: [x, z, colour, which way it faces, size] from there;
+// village: { tents, colours }, so many in a widening ring; mess: [x, z, which way it faces]; walls: metres high, blocks of snow round the windward side of every tent; sledges: [x, z, which way it points]; flags: strings of prayer flags, each [from, to, height, how many]
 import * as THREE from 'three';
 import { height, T, along, progress } from './core.js';
 import { lerp } from './math.js';
@@ -30,6 +30,56 @@ function tent(x, z, c, ry = 0, s = 1) {
     r.rotation.y = a;
     m.add(r);
   }
+}
+// blocks sawn out of the snow and stacked round the side the wind comes from
+function wall(x, z, s, high) {
+  const [wx, wz] = MOUNTAIN.wind,
+    into = Math.atan2(-wz, -wx),
+    r = 2.35 * s,
+    long = 0.62,
+    tall = 0.32,
+    each = long / r,
+    n = Math.round(3.5 / each);
+  for (let k = 0; k < Math.round(high / tall); k++)
+    for (let i = k; i < n - k; i++) {
+      const h = Math.sin(i * 12.99 + k * 78.2 + x) * 43758.5,
+        odd = h - Math.floor(h),
+        a = into + (i - (n - 1) / 2 + (k % 2) / 2) * each,
+        px = x + Math.cos(a) * r,
+        pz = z + Math.sin(a) * r,
+        m = new THREE.Mesh(new THREE.BoxGeometry(0.34, tall * 0.96, long * (0.9 + 0.08 * odd)), std(odd > 0.5 ? 0xe9eff6 : 0xdfe8f2, 0.95));
+      m.position.set(px, height(px, pz, 1) + tall * (k + 0.38), pz);
+      m.rotation.set(0.05 * (odd - 0.5), -a + 0.14 * (odd - 0.5), 0.06 * (odd - 0.5));
+      still.add(m);
+    }
+  tents.at(-1)[2] = Math.max(tents.at(-1)[2], r - 0.2);
+}
+// what is pulled up a glacier: a long plastic sledge with a bag strapped on it
+function sledge(x, z, ry) {
+  const g = new THREE.Group();
+  for (const [w, h, d, c, y, k] of [
+    [0.56, 0.1, 1.5, 0xd8541c, 0.08, 0],
+    [0.44, 0.3, 0.95, 0x23262c, 0.26, -0.12],
+    [0.46, 0.31, 0.05, 0xe8e4da, 0.26, 0.1],
+    [0.46, 0.31, 0.05, 0xe8e4da, 0.26, -0.34],
+  ]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), std(c));
+    m.position.set(0, y, k);
+    g.add(m);
+  }
+  g.position.set(x, height(x, z, 1), z);
+  g.rotation.y = ry;
+  still.add(g);
+}
+// a bamboo wand with a scrap of cloth on it
+function wand(x, z, i) {
+  const y = height(x, z, 1),
+    p = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 2, 5), std(0xc9a35a)),
+    c = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.26), std(i % 2 ? 0x16181c : 0xff4a1c));
+  p.position.set(x, y + 0.85, z);
+  c.rotation.y = Math.atan2(-MOUNTAIN.wind[1], MOUNTAIN.wind[0]) + 0.25 * Math.sin(i * 7.7);
+  c.position.set(x + Math.cos(c.rotation.y) * 0.22, y + 1.68, z - Math.sin(c.rotation.y) * 0.22);
+  still.add(p, c);
 }
 function village(x, z, { tents: n, colours }) {
   for (let i = 0; i < n; i++) {
@@ -80,10 +130,14 @@ function flags(a, b, hgt, k) {
   m.position.set(a[0], 0, a[1]);
   still.add(m);
 }
-// the end of a descent: flags on poles down both sides of the last metres, and what tents its place asks for ([metres past the spot where he stops, metres to the right, colour, which way it faces])
+// the end of a descent: flags on poles down both sides of the last metres, or wands, and what tents its place asks for ([metres past the spot where he stops, metres to the right, colour, which way it faces])
 function finish(b) {
   const at = (a, s) => [b.tx + b.ux * a - b.uz * s, b.tz + b.uz * a + b.ux * s];
   for (const s of [-5.4, 5.4]) {
+    if (!FLAGS) {
+      for (let i = 0; i < 9; i++) wand(...at(6 - i * 4.5, s * (1 + i * 0.03)), i);
+      continue;
+    }
     flags(at(-30, s * 1.25), at(-11, s), 2.6, 30);
     flags(at(-11, s), at(6, s), 2.6, 27);
     for (const q of [at(-30, s * 1.25), at(-11, s), at(6, s)]) {
@@ -137,7 +191,11 @@ export function camps() {
   settleOn();
   const all = MOUNTAIN.camps.map(c => [c, ...middle(c)]);
   for (const [c, x, z] of all) {
-    for (const [a, b, ...rest] of c.tents ?? []) tent(x + a, z + b, ...rest);
+    for (const [a, b, ...rest] of c.tents ?? []) {
+      tent(x + a, z + b, ...rest);
+      if (c.walls) wall(x + a, z + b, rest[2] ?? 1, c.walls);
+    }
+    for (const [a, b, r] of c.sledges ?? []) sledge(x + a, z + b, r);
     if (c.village) village(x, z, c.village);
     if (c.mess) mess(x + c.mess[0], z + c.mess[1], c.mess[2]);
   }
