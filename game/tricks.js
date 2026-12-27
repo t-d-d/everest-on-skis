@@ -9,6 +9,7 @@ export const KINDS = {
 };
 const CHANCE = 0.85, // how much of the time a trick takes he must have, to try it
   NEAR = 0.12, // how much of a turn may be missing when he touches down
+  ROUND = [0.24, 0.3], // turning forwards again is easier: a hop will do. With at least this many seconds in the air, he takes no less than that many
   TOP = 10; // the multiplier goes no higher
 const TIMES = ['', '', 'Double ', 'Triple ', 'Quadruple '];
 export class Tricks {
@@ -23,22 +24,29 @@ export class Tricks {
     this.stop();
   }
   stop() {
-    this.flip = this.turn = 0; // how far round he is, in turns. Front flips and turns to his right are above 0
+    this.rear = false; // skiing backwards
+    this.rest();
+  }
+  // how he stands on the snow
+  rest() {
+    this.flip = 0; // how far round he is, in turns. Front flips and turns to his right are above 0
+    this.turn = this.rear ? 0.5 : 0;
     this.now = this.next = null;
     this.did = [];
     this.easing = 0;
+    this.easy = false; // only coming round to face forwards again
   }
   get on() {
     return !!(this.now || this.did.length);
   }
   // for the camera: he needs room round him
   get busy() {
-    return this.on || this.easing > 0;
+    return !this.easy && (this.on || this.easing > 0);
   }
   // x: right, y: down, as on the screen. left: seconds until he comes down
   flick(x, y, left) {
     const l = Math.hypot(x, y) || 1,
-      q = { x: Math.abs(x / l) > 0.42 ? Math.sign(x) : 0, y: Math.abs(y / l) > 0.42 ? Math.sign(y) : 0, k: 0 },
+      q = { x: Math.abs(x / l) > 0.42 ? Math.sign(x) : 0, y: Math.abs(y / l) > 0.42 ? Math.sign(y) : 0, k: 0, rear: this.rear },
       n = this.now;
     if (n && n.k * n.time < 0.13 && !(q.x && q.y) && !(n.x && n.y) && !!n.x !== !!q.x) {
       Object.assign(q, { x: n.x || q.x, y: n.y || q.y, k: (n.k * n.time) / KINDS.cork.time });
@@ -50,7 +58,10 @@ export class Tricks {
       this.next = q;
       return true;
     }
-    if (left < q.time * CHANCE) return false; // no chance
+    const easy = this.rear && q.kind === 'spin' && left < q.time * CHANCE;
+    if (easy && left > ROUND[0]) q.time = Math.max(ROUND[1], left * 0.9);
+    else if (left < q.time * CHANCE) return false; // no chance
+    this.easy = easy;
     this.easing = 0;
     this.now = q;
     return true;
@@ -58,6 +69,7 @@ export class Tricks {
   step(dt, hold) {
     const n = this.now;
     if (n) {
+      if (this.easy) hold = false;
       const K = KINDS[n.kind],
         k = Math.min(1, n.k + dt / n.time),
         d = k - n.k;
@@ -73,7 +85,7 @@ export class Tricks {
       const k = Math.min(1, dt / this.easing);
       this.flip += (this.to[0] - this.flip) * k;
       this.turn += (this.to[1] - this.turn) * k;
-      if ((this.easing -= dt) <= 0) this.stop();
+      if ((this.easing -= dt) <= 0) this.rest();
     }
   }
   // he touches down. Says whether it was a trick at all
@@ -90,10 +102,16 @@ export class Tricks {
     this.now = this.next = null;
     this.did = [];
     if (!was) return false;
-    // back to how he skis: round the short way if he landed backwards or badly
-    const half = Math.round(this.turn * 2);
-    this.to = [Math.round(this.flip), n ? Math.round(this.turn) : (half % 2 ? half + Math.sign(half) : half) / 2];
-    this.easing = n ? 0.4 : 0.55;
+    if (this.easy) {
+      this.about(0.25);
+      return true;
+    }
+    // he skis on the way he landed, or after a bad one the way he was
+    const side = this.rear ? 0.5 : 0,
+      half = Math.round(this.turn * 2);
+    this.to = [Math.round(this.flip), n ? Math.round(this.turn - side) + side : half / 2];
+    if (!n) this.rear = half % 2 !== 0;
+    this.easing = 0.4;
     if (n) {
       this.combo = 0;
       this.news = { good: false };
@@ -105,6 +123,15 @@ export class Tricks {
       this.news = { good: true, name: name(all), points, times: this.combo };
     }
     return true;
+  }
+  // he comes round to face forwards, on the snow
+  about(secs) {
+    this.now = this.next = null;
+    this.did = [];
+    this.rear = false;
+    this.easy = true;
+    this.to = [Math.round(this.flip), Math.round(this.turn + (this.turn % 1 > 0 ? 0.01 : -0.01))];
+    this.easing = secs;
   }
   // a fall ends the run of good landings
   lose() {
@@ -125,9 +152,10 @@ export function name(all) {
     else L.push({ ...q, n: 1 });
   }
   return L.map(q =>
-    q.kind === 'spin'
+    q.kind === 'spin' // skiing backwards, what flips him over on to his back is a front flip
       ? `${q.n * 180}`
-      : (TIMES[q.n] ?? q.n + ' × ') + (q.kind === 'flip' ? (q.y > 0 ? 'backflip' : 'front flip') : q.y > 0 ? 'cork' : 'misty'),
+      : (TIMES[q.n] ?? q.n + ' × ') +
+        (q.kind === 'flip' ? (q.y > 0 !== !!q.rear ? 'backflip' : 'front flip') : q.y > 0 !== !!q.rear ? 'cork' : 'misty'),
   )
     .join(' + ')
     .replace(/^./, c => c.toUpperCase());

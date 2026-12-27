@@ -12,6 +12,7 @@ const LIMIT = SET.speed,
   { tips: TIPS, rise: RISE } = SET.soft,
   CRUST = SET.crust,
   AIR = SET.air;
+const REAR = 1.3; // backwards, rough snow is as hard as it is this much faster
 const HOP = 1.7; // m/s: how hard he jumps. A little more air off a bump, and not enough for a trick
 const { gravity: G, hold: HOLD, air: THICK } = MOUNTAIN.world,
   FLY = G * MOUNTAIN.float, // his weight in the air
@@ -58,6 +59,7 @@ export class Skier {
     this.shake = 0;
     this.small = this.lie = this.skid = 0;
     this.hs = 1;
+    this.glance = this.shoulder = 0; // how far his shoulders are turned to look behind him, and to which side
     this.judder = this.gap = this.stony = 0;
     this.rattle = this.wobble = this.run = 0;
     this.slow = 0;
@@ -148,13 +150,16 @@ export class Skier {
   } // the shortest turn that puts him across the hill
   // small bumps at speed: rattle and lost grip first, then hops, and each rough landing costs some balance
   rough(dt, sp, n) {
-    const b = (this.bump = bumpAt(this.p.x, this.p.z));
+    const b = (this.bump = bumpAt(this.p.x, this.p.z)),
+      rear = this.trick.rear;
+    if (rear) sp *= REAR; // he feels it as if he went faster
     this.rattle = clamp((sp - LIMIT.chatter) / (LIMIT.wild - LIMIT.chatter), 0, 1.5) * b;
-    this.run += sp * dt;
+    this.run += (rear ? sp / REAR : sp) * dt;
     if (this.run < 2.2 || !this.rattle) return 0;
     this.run = 0;
     const s = clamp((vn(this.p.x / 2.3 + 40, this.p.z / 2.3) - 0.35) / 0.5, 0, 1);
     this.fx.push(['chatter', Math.min(1, this.rattle * (0.35 + s * 0.65))]); // the same bump is always in the same place
+    if (rear) this.wobble += this.rattle * s * 0.3;
     const pop = clamp((sp - LIMIT.hop) / (LIMIT.wild - LIMIT.hop), 0, 2.2) * b * s * 2.3;
     return pop > 0.5 ? pop : 0;
   }
@@ -349,6 +354,14 @@ export class Skier {
   step(dt, inp) {
     this.clock = (this.clock || 0) + dt;
     this.trick.step(dt, inp.hold);
+    // slow, pushing or stopping, he comes round to face forwards
+    if (
+      this.trick.rear &&
+      !this.air &&
+      !this.trick.on &&
+      (this.held || inp.stop || this.slipping || this.climb || this.kit || this.oar.on || this.speed < 2.5)
+    )
+      this.trick.about(0.7);
     let was = this.soft;
     if (!this.air) {
       was = this.crusty(dt, inp);
@@ -574,8 +587,9 @@ export class Skier {
       this.poseVars(dt, 0, steer, inp);
       return;
     }
-    this.wobble *= Math.exp(-dt * (sp < LIMIT.hop ? 1.2 : inp.stop ? 0.7 : 0.16 + 0.3 * back));
+    this.wobble *= Math.exp(-dt * (sp * (this.trick.rear ? REAR : 1) < LIMIT.hop ? 1.2 : inp.stop ? 0.7 : 0.16 + 0.3 * back));
     const pop = this.rough(dt, sp, n);
+    if (this.trick.rear && this.wobble > 1) return this.crash('You lost control');
     this.stones(dt, sp, n);
     v.addScaledVector(n, -v.dot(n));
     if (pop) {
@@ -856,6 +870,7 @@ export class Skier {
   }
   crash(why, hard) {
     this.taken = null;
+    if (this.trick.turn) this.yaw = wrap(this.yaw + this.trick.angles[1]); // he falls the way he was facing
     this.trick.lose();
     this.hopped = this.again = false;
     this.sink = this.tip = 0;
@@ -1034,6 +1049,10 @@ export class Skier {
                 Math.min(0.5, this.hit * 0.07) +
                 (this.trick.now ? 0.45 : 0);
     this.hit *= Math.exp(-dt * 2.2);
+    // backwards he looks over one shoulder: the one down the hill, and he does not change it for a little
+    const over = Math.sin(this.yaw - Math.atan2(this.n.x, -this.n.z)) * steep;
+    if (Math.abs(over) > 0.3 || !this.shoulder) this.shoulder = over > 0 ? 1 : -1;
+    this.glance += ((this.trick.rear && !this.trick.on ? this.shoulder * 0.95 : 0) - this.glance) * (1 - Math.exp(-dt * 6));
     this.crouch += (Math.min(1, want) - this.crouch) * k * 0.6;
     this.phase += dt * 1.5;
   }
@@ -1066,13 +1085,17 @@ export class Skier {
     // called once per rendered frame
     if (this.rag) return this.rag.draw();
     const { n, g } = this,
-      yw = this.yaw + this.yo,
+      spin = this.trick.angles[1],
+      ways = Math.cos(spin), // 1 facing the way he goes, -1 backwards. Then what leans to his left was to his right
+      lean = this.lean * ways,
+      dive = this.tip * ways,
+      yw = this.yaw + this.yo + spin,
       f = new V3(Math.sin(yw), 0, -Math.cos(yw));
     f.addScaledVector(n, -f.dot(n)).normalize();
     const r = new V3().crossVectors(f, n).normalize();
     g.position.copy(this.p).addScaledVector(n, -this.sink * (1 - 0.6 * Math.min(1, this.sit)));
-    if (this.tip) f.multiplyScalar(Math.cos(this.tip)).addScaledVector(n, Math.sin(this.tip)).normalize();
-    const nn = this.tip ? new V3().crossVectors(r, f).normalize() : n;
+    if (dive) f.multiplyScalar(Math.cos(dive)).addScaledVector(n, Math.sin(dive)).normalize();
+    const nn = dive ? new V3().crossVectors(r, f).normalize() : n;
     g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, nn, f.clone().negate()));
     // everything below is in the skis' frame: +x right, +y off the snow, -z forward
     const inv = g.quaternion.clone().invert(),
@@ -1087,8 +1110,8 @@ export class Skier {
     // across the slope he stands upright, not square to the hill: hips in towards it, bent at the waist so the shoulders stay out over the lower ski. In a turn he leans in as well. Along the skis, sliding, he does stand square to the slope
     const across = Math.atan2(up.x, Math.hypot(up.y, up.z)),
       hang = Math.sin(across),
-      into = clamp(across + hang * 0.12 + this.lean * 0.75, -0.9, 0.9),
-      over = clamp(across - hang * 0.1 + this.lean * 0.52, -1.05, 1.05),
+      into = clamp(across + hang * 0.12 + lean * 0.75, -0.9, 0.9),
+      over = clamp(across - hang * 0.1 + lean * 0.52, -1.05, 1.05),
       lev = this.flat ? this.flat.clone().applyQuaternion(inv) : null,
       off = this.kit > 0, // his skis are off his feet
       stoop = Math.sin(this.kit * Math.PI), // down to take them off, or put them on
@@ -1200,7 +1223,10 @@ export class Skier {
           oa * (0.05 + 0.1 * (1 - row))) *
           (1 - st) +
         (0.3 + Math.sin(this.phase * 0.9) * 0.02) * st,
-      tw = (off ? -0.1 * swing(this) : clamp(side * 1.0 + this.lean * -0.3, -0.7, 0.7)) * (1 - st) + hs * 1.15 * st * (1 - L * 0.6); // shoulders turn down the hill
+      tw =
+        (off ? -0.1 * swing(this) : clamp(side * 1.0 + lean * -0.3, -0.7, 0.7) * (1 - 0.6 * Math.abs(this.glance)) + this.glance) *
+          (1 - st) +
+        hs * 1.15 * st * (1 - L * 0.6); // shoulders turn down the hill
     this.torso.position.copy(hip).addScaledVector(chest, 0.06);
     this.torso.quaternion
       .setFromUnitVectors(UP, chest)
@@ -1290,10 +1316,10 @@ export class Skier {
   spun() {
     const t = this.trick,
       hang = this.taken?.hang || 0; // he swings under what holds him
-    if (!t.flip && !t.turn && !hang) return;
+    if (!t.flip && !hang) return;
     const [flip, turn] = [t.angles[0] + hang, t.angles[1]],
       g = this.g,
-      q = new THREE.Quaternion().setFromAxisAngle(new V3(1, 0, 0), -flip).multiply(new THREE.Quaternion().setFromAxisAngle(UP, -turn)),
+      q = new THREE.Quaternion().setFromAxisAngle(new V3(1, 0, 0).applyAxisAngle(UP, turn), -flip), // over the way he flies, whichever way he faces: that he is turned is in g already
       mid = new V3(0, 0.95, 0);
     g.position.add(mid.clone().sub(mid.clone().applyQuaternion(q)).applyQuaternion(g.quaternion));
     g.quaternion.multiply(q);
@@ -1332,7 +1358,7 @@ export class Skier {
       yw = this.yaw + this.yo,
       a = (this.n.x * Math.cos(yw) + this.n.z * Math.sin(yw)) * 0.35 * (1 - k),
       dip = (this.flex - this.deep) * (1 - k) - (Math.max(0, -this.flex) * 0.1 + this.fold * 0.36) * (1 - k),
-      fw = this.fold * 0.3 * (1 - k); // across the slope he is upright, so his head is over his feet. Seated: lower, and back into the hill
+      fw = this.fold * 0.3 * (1 - k) * Math.cos(this.trick.angles[1]); // across the slope he is upright, so his head is over his feet. Seated: lower, and back into the hill
     return new V3(
       this.p.x + this.n.x * (0.35 + back) - Math.cos(yw) * a + Math.sin(yw) * fw,
       this.p.y +

@@ -80,12 +80,22 @@ const noises = () => {
   G.skier.fx.length = 0;
 };
 // what came of his last trick, and his score once he has one
+let told = false; // how to face forwards again, the first time he lands backwards
 const scored = () => {
   const t = G.skier.trick,
     w = t.news;
   if (w) {
     t.news = null;
     trickSay(w);
+    if (t.rear && !told) {
+      told = true;
+      setTimeout(
+        () =>
+          t.rear &&
+          toast(document.body.classList.contains('touch') ? 'Swipe sideways from Hop to turn round' : 'B and ← or → turns him round'),
+        1500,
+      );
+    }
   }
   const s = t.total ? `${t.total.toLocaleString('en-GB')}${t.combo > 1 ? ` ×${t.combo}` : ''}` : '';
   if ($('score').textContent !== s) $('score').textContent = s;

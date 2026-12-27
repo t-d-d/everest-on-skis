@@ -95,7 +95,7 @@ export default async function (g) {
     [0.05, 'ArrowRight'],
     [0.2, 'ArrowRight', 'keyup'],
   ]);
-  say(/^180 \+100 ×2$/.test(r.news) && !s.trick.turn, `right: ${r.news}, and he has come round`);
+  say(/^180 \+100 ×2$/.test(r.news) && s.trick.rear, `right: ${r.news}, and he skis on backwards`);
   r = jump([
     [0.05, 'ArrowLeft'],
     [0.9, 'ArrowLeft', 'keyup'],
