@@ -6,7 +6,7 @@ export default async () => {
     { railway: W, railwayStep } = await import('/game/railway.js'),
     { snd } = await import('/game/voice.js'),
     bad = [];
-  if (!T.built?.rail) return { bad: ['no railway here'] };
+  if (!T.built?.rails) return { bad: ['no railway here'] };
   const { spot, R, line } = W,
     s = g.skier,
     say = (what, p) => bad.push(`${what} at ${Math.round(p[0])}, ${Math.round(p[2])}`),

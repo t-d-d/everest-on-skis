@@ -47,7 +47,7 @@ export async function load(tick) {
     json = f => fetch(GROUND + f, ASK).then(r => r.json()),
     pic = f => pixels(GROUND + f, tick),
     both = f => Promise.all([pic(f + '.webp'), json(f + '.json')]);
-  const patches = measured.patches ? (await json('low.json')).filter(p => !p.on || p.on === DAY.k) : [];
+  const patches = measured.patches ? (await json('low.json')).filter(p => !p.on || [].concat(p.on).includes(DAY.k)) : [];
   const [builtUp, ice, nearH, farH, nearM, farM, nearC, nearI, routes, rg, walls, lows, pistes, woods] = await Promise.all([
     MOUNTAIN.built ? json('built.json') : null,
     pixels(new URL('../assets/ice.webp', import.meta.url), tick),

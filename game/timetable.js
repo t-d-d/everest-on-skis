@@ -3,12 +3,13 @@
 const RAMP = 12; // seconds to get up to speed, and to stop
 
 // o: stops, metres along the line, from the bottom station up, speed in m/s, stay: how many strokes a train stands at each end
-export function timetable({ stops, speed, stay = 2, wait = 20 }) {
+// trains: how many there are, if fewer than would fit
+export function timetable({ stops, speed, stay = 2, wait = 20, trains: some }) {
   const legs = stops.length - 1,
     longest = Math.max(...stops.slice(1).map((s, i) => s - stops[i])),
     stroke = longest / speed + RAMP + wait, // one leg and the shortest wait
-    trains = legs + stay, // one every other stroke
-    all = trains * 2 * stroke; // up, a stay, down, a stay
+    trains = some || legs + stay, // one every other stroke
+    all = (legs + stay) * 2 * stroke; // up, a stay, down, a stay
   // how far along a leg of so many metres, after t seconds: it gathers speed, runs, and slows down again
   const far = (l, t) => {
     const T = l / speed + RAMP,

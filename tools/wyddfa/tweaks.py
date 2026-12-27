@@ -19,6 +19,13 @@ def make(m):
     g = types.SimpleNamespace()
     g.X, g.Z = ground.grid()
     ground.heights(m, g)
+    # the bed of a lake that is open water (water.py) lies below it
+    from PIL import Image, ImageDraw
+    f = pathlib.Path(__file__).parent / 'water.json'
+    for l in json.loads(f.read_text())['lakes'] if f.exists() else []:
+        im = Image.new('L', (N, N))
+        ImageDraw.Draw(im).polygon([((x - g.X[0, 0]) / RES, (z - g.Z[0, 0]) / RES) for x, z in np.array(l['at']).reshape(-1, 2)], fill=1)
+        g.z = np.where(G(np.array(im, 'f4'), .7) > .6, np.minimum(g.z, l['y'] - 2.5), g.z)
     st = steepness(G(g.z, .6), RES)
     stand = g.z - G(g.z, 4)  # ribs and crests are blown bare before the gullies between them
     g.rock = np.clip(ss(37, 52, st + np.clip(stand, -4, 5)), 0, 1)

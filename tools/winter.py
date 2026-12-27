@@ -1,4 +1,5 @@
 """Makes winter out of ground that was measured in summer, finely enough to ski on, and writes it as the game's patches of finer ground. For any mountain with laser heights: tools/<name>/run.py uses it."""
+import json
 import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter as G, gaussian_filter1d, grey_closing, map_coordinates
 from mountain import HALF, RES, lossless, read_heights, ss
@@ -34,8 +35,8 @@ def smooth_way(points, step=1., by=9):
     return np.c_[[gaussian_filter1d(np.interp(q, d, p[:, k]), by / step, mode='nearest') for k in (0, 1)]].T
 
 
-def write_parts(m, b, s, rock, parts):
-    """The patches, and the list of them. b: where the box is: x, z and step. s: its snow. parts: name, corner x and z, how many squares wide and high, and metres a square if that is not b's. Where two have a place, the first counts"""
+def write_parts(m, b, s, rock, parts, on={}, beside=(), order=None):
+    """The patches, and the list of them. b: where the box is: x, z and step. s: its snow. parts: name, corner x and z, how many squares wide and high, and metres a square if that is not b's. Where two have a place, the first counts. on: which ways down need a patch, by its name, if not all of them. beside: corners x, z and metres wide and high of others that go on from these, so that they do not fade out there. order: the names of all there are, first the ones that count, if these are only some of them"""
     # what the 8 m map has there, read as the game reads it: these pictures say how much to add to that
     near = read_heights(m.ground / 'near_h.webp', m.store)
     c = b['step']
@@ -48,6 +49,9 @@ def write_parts(m, b, s, rock, parts):
         i, j = at(x, z)
         k = round(e / c)
         has[j + 1:j + h * k + 1, i + 1:i + w * k + 1] = True
+    for x, z, w, h in beside:
+        i, j = at(x, z)
+        has[max(0, j + 1):max(0, j + 1 + round(h / c)), max(0, i + 1):max(0, i + 1 + round(w / c))] = True
     own = ss(1.5 / c, 34 / c, distance_transform_edt(has)[1:-1, 1:-1])  # fades out at the outer edge of them all together, not where they meet
     low = []
     for name, x, z, w, h, e in parts:
@@ -60,6 +64,9 @@ def write_parts(m, b, s, rock, parts):
         im[:h, :, 0], im[:h, :, 1], im[:h, :, 2] = add >> 8, add & 255, np.round(even(rock)[q] * 255 / 5) * 5
         im[h:, :, 0] = np.round(own[q] * 255)
         lossless(m.ground / f'{name}.webp', im)
-        low.append({'f': f'{name}.webp', 'x': x, 'z': z, 'w': w, 'h': h, 'step': e})
+        low.append({'f': f'{name}.webp', 'x': x, 'z': z, 'w': w, 'h': h, 'step': e, **({'on': on[name]} if name in on else {})})
+    if order:
+        mine = {q['f'] for q in low}
+        low = sorted(low + [q for q in json.loads((m.ground / 'low.json').read_text()) if q['f'] not in mine], key=lambda q: order.index(q['f'][:-5]))
     m.json('low.json', low)
     print(f'  added to the 8 m map: {np.percentile((s - under)[own > .9], [0, 1, 50, 99, 100]).round(1)} m, rock on {100 * rock.mean():.0f}%')

@@ -39,23 +39,53 @@
 4.199,
 "That's Llanberis. All the way down on skis. Time for a mug of tea."
 ],
-"cribgoch.crest": [
+"snowdonranger.summit": [
 39.791,
+5.859,
+"Radio check. You're on the top of Yr Wyddfa. Follow the ridge north to the saddle, and take the way down on your left."
+],
+"snowdonranger.glas": [
+45.95,
+5.435,
+"Bwlch Glas. The railway goes on ahead, and you leave it here. Turn down to the left, onto the big west shoulder."
+],
+"snowdonranger.arddu": [
+51.685,
+6.737,
+"The steep part starts here. Keep left. Over on your right are the cliffs of Clogwyn Du'r Arddu, and they drop two hundred metres."
+],
+"snowdonranger.brwynog": [
+58.722,
+6.879,
+"That's the steep part done. This is Bwlch Cwm Brwynog. It's nearly flat for a while now, so let them run and keep what speed you have."
+],
+"snowdonranger.fields": [
+65.9,
+6.875,
+"Walls ahead. There's a gap where the path goes through. If you miss it, look for a drift you can ski over, or stop, take your skis off and climb."
+],
+"snowdonranger.foot": [
+73.076,
+6.025,
+"Mind the train, that's the Welsh Highland Railway. And that's the station. All the way down on skis. Well done."
+],
+"cribgoch.crest": [
+79.4,
 8.005,
 "You're on Crib Goch, with your skis on your back. This part you walk. Keep to the very top of the crest, all the way to the far end. It's a long way down on both sides."
 ],
 "cribgoch.east": [
-48.095,
+87.705,
 7.283,
 "This is the east top. Skis on here. The way down is the ridge in front. Short turns, and stay on the snow between the rocks."
 ],
 "cribgoch.moch": [
-55.679,
+95.288,
 5.337,
 "You're down on the pass. The hard part is over. Follow the Pyg track along the side of the hill, all the way round."
 ],
 "cribgoch.foot": [
-61.316,
+100.925,
 4.233,
 "That's Pen-y-Pass. Down Crib Goch on skis. I would not have done that."
 ]

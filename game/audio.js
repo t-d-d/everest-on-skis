@@ -330,6 +330,31 @@ export class Sound {
     s.onended = () => out.disconnect();
     s.start();
   }
+  // a stream near by, for as long as there is one. v: how loud, pan: which side of him
+  brook(v, pan) {
+    if (!this.on || this.c.state !== 'running') return;
+    const c = this.c;
+    let b = this.stream;
+    if (b?.c !== c) {
+      if (!v) return;
+      const g = c.createGain(),
+        p = c.createStereoPanner?.(),
+        s = c.createBufferSource(),
+        d = NOISES.brook(22050),
+        a = c.createBuffer(1, d.length, 22050);
+      a.copyToChannel(d, 0);
+      s.buffer = a;
+      s.loop = true;
+      g.gain.value = 0;
+      s.connect(g);
+      if (p) g.connect(p);
+      (p || g).connect(this.fx);
+      s.start();
+      b = this.stream = { c, g, p };
+    }
+    b.g.gain.setTargetAtTime(v, c.currentTime, 0.25);
+    b.p?.pan.setTargetAtTime(Math.max(-0.8, Math.min(0.8, pan)), c.currentTime, 0.25);
+  }
   // one clap in thick gloves, v: how near
   clap(v) {
     if (this.nClap > 5) return;
@@ -366,6 +391,7 @@ export class Sound {
       this.play('ice', { v: 1 + f, r: rnd(1.7, 1.95), cut: 0.35 });
       this.play('thud0', { v: 0.3 + f * 0.6, r: 0.8, t: t + 0.03 });
     } else if (k === 'plate') this.play(Math.random() < 0.5 ? 'step' : 'crunch', { v: 0.2 + f * 0.45, r: rnd(0.85, 1.15), to: this.fx });
+    else if (k === 'splash') this.odd('splash', 0.5 + f * 0.5);
     else if (k === 'cornice') {
       this.play('thud1', { v: 2, r: 0.62 });
       this.play('crunch', { v: 1.6, r: 0.55, t: t + 0.04 });

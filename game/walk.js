@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { floor, out, ss } from './core.js';
 import { clamp, wrap } from './math.js';
 import { SET } from './day.js';
+import { overWall } from './walls.js';
 
 const V3 = THREE.Vector3,
   Q4 = THREE.Quaternion,
@@ -11,12 +12,18 @@ const V3 = THREE.Vector3,
 
 // steeper than this and he slips, in degrees. Rock has steps in it, ice has nothing
 export const stands = s => WALK.stands.snow + s.stony * WALK.stands.rock - s.slick * WALK.stands.ice;
+// where his boots are: on the ground, or on a wall he climbs over
+const tread = (x, z, y) => overWall(x, z, floor(x, z, y));
 // takes his skis off, or puts them on again. Says whether he could
 export function swap(s) {
   if (s.fall || s.lost || s.air || s.taken || s.over) return false;
   if (!s.foot && !s.held) return false;
   if (!s.foot && s.slope > stands(s) - 4) {
     s.said = 'Too steep to take your skis off here';
+    return false;
+  }
+  if (s.foot && s.p.y > floor(s.p.x, s.p.z, s.p.y) + 0.12) {
+    s.said = 'Not on top of the wall';
     return false;
   }
   if (!s.foot && !s.kit) {
@@ -80,6 +87,11 @@ export function walk(s, dt, inp, down) {
       thin *
       (1 - s.exert * 0.2)
     : 0;
+  // over a wall he goes hand over hand
+  const up = tread(p.x + f.x * 0.3, p.z + f.z * 0.3, p.y) - tread(p.x - f.x * 0.1, p.z - f.z * 0.1, p.y) - f.y * 0.4,
+    over = tread(p.x, p.z, p.y) - floor(p.x, p.z, p.y) > 0.05 || up > 0.2;
+  s.clamber += ((over ? 1 : 0) - s.clamber) * (1 - Math.exp(-dt * 6));
+  if (over) want *= up > 0.05 ? 0.3 : 0.45;
   // what he will not walk into
   if (going) {
     floor(p.x + f.x * 1.2, p.z + f.z * 1.2, p.y + 0.7);
@@ -95,21 +107,21 @@ export function walk(s, dt, inp, down) {
   s.pace += (want - s.pace) * (1 - Math.exp(-dt * 9));
   if (s.pace < 0.04 && !want) s.pace = 0;
   // too steep to stand: his boots go from under him, slowly at first
-  const over = s.slope - stands(s);
-  s.slide = over > 0 ? s.slide + dt * (0.5 + over * 0.22) : Math.max(0, s.slide - dt * 4);
-  if (s.slide > 0.2 && over > 0 && !s.nag) {
+  const steep = s.slope - stands(s);
+  s.slide = steep > 0 ? s.slide + dt * (0.5 + steep * 0.22) : Math.max(0, s.slide - dt * 4);
+  if (s.slide > 0.2 && steep > 0 && !s.nag) {
     s.said = 'Too steep. You are slipping';
     s.nag = 5;
     s.fx.push(['stone', 0.7]);
   }
   if (s.slide > 2.6) return s.crash('You slipped');
   if (!s.pace && !s.slide) {
-    p.y = floor(p.x, p.z, p.y);
+    p.y = tread(p.x, p.z, p.y);
     return rest();
   }
   v.copy(f).multiplyScalar(s.pace);
   if (s.slide) v.add(new V3(n.x * n.y, n.y * n.y - 1, n.z * n.y).normalize().multiplyScalar(s.slide));
-  const y = floor(p.x + v.x * dt, p.z + v.z * dt, p.y);
+  const y = tread(p.x + v.x * dt, p.z + v.z * dt, p.y);
   if (y < p.y - 1.2) return s.crash('You stepped over the edge', true);
   p.set(p.x + v.x * dt, y, p.z + v.z * dt);
   s.speed = v.length();
@@ -147,7 +159,7 @@ export function feet(s, i, foot) {
   }
   // each on the ground where it is: a crest falls away on both sides, and rock goes up and down
   const w = q.clone().applyQuaternion(s.g.quaternion).add(s.g.position),
-    lift = floor(w.x, w.z, s.p.y + 0.4) - s.sink - (w.y - (q.y - 0.015) * s.n.y);
+    lift = tread(w.x, w.z, s.p.y + 0.4) - s.sink - (w.y - (q.y - 0.015) * s.n.y);
   q.y += clamp(lift, -0.22, 0.3);
 }
 export const swing = s => Math.cos((((s.gait % 2) + 2) % 2) * Math.PI) * s.stride; // 1: his left foot is in front

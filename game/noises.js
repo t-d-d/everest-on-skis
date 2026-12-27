@@ -113,6 +113,50 @@ function whoosh(rate, long, low, high) {
   }
   return loudest(d, 0.8);
 }
+// going into water: a slap, the spray, and a few bubbles
+function splash(rate) {
+  const d = new Float32Array(Math.floor(rate * 0.95)),
+    lo = ring(240, 1.2, rate),
+    hi = ring(1500, 0.8, rate),
+    drops = Array.from({ length: 12 }, () => [0.12 + Math.random() * 0.65, 380 + Math.random() * 900, 0.3 + Math.random() * 0.7]);
+  for (let i = 0; i < d.length; i++) {
+    const t = i / rate,
+      w = Math.random() * 2 - 1;
+    d[i] = lo(w) * 5 * Math.exp(-t * 13) + hi(w) * 3 * Math.min(1, t * 25) * Math.exp(-t * 5.5);
+    for (const [a, f, v] of drops)
+      if (t > a && t < a + 0.06) d[i] += 0.12 * v * Math.sin(TAU * f * (1 + (t - a) * 6) * (t - a)) * Math.sin(((t - a) / 0.06) * Math.PI);
+  }
+  return loudest(d, 0.85);
+}
+// a small stream over stones: a low murmur, and bubbles of every size. The end runs on into the beginning, so it can go round for ever
+function brook(rate, long = 7) {
+  const n = Math.floor(rate * long),
+    d = new Float32Array(n),
+    m = Math.floor(rate * 0.3),
+    lo = ring(420, 0.7, rate),
+    hi = ring(1300, 0.6, rate),
+    hush = new Float32Array(n + m);
+  for (let i = 0; i < n + m; i++) {
+    const w = Math.random() * 2 - 1;
+    hush[i] = lo(w) * 1.6 + hi(w) * 0.7;
+  }
+  for (let i = 0; i < n; i++) d[i] = i < m ? hush[i] * Math.sqrt(i / m) + hush[n + i] * Math.sqrt(1 - i / m) : hush[i];
+  loudest(d, 0.3);
+  for (let k = 0; k < long * 75; k++) {
+    const f = 330 * 2 ** (Math.random() ** 1.3 * 2.6),
+      l = Math.floor(rate * (0.012 + (9 / f) * (0.6 + Math.random()))),
+      from = Math.floor(Math.random() * n),
+      v = 0.05 + 0.2 * Math.random() ** 3,
+      up = 0.1 + Math.random() * 0.5;
+    let a = 0;
+    for (let i = 0; i < l; i++) {
+      const t = i / l;
+      a += (TAU * f * (1 + up * t)) / rate; // a bubble's note rises as it closes
+      d[(from + i) % n] += v * Math.sin(a) * Math.min(1, t * 12) * (1 - t) ** 2;
+    }
+  }
+  return loudest(d, 0.8);
+}
 // an umbrella opening: a snap, then taut cloth
 function pop(rate) {
   const d = new Float32Array(Math.floor(rate * 0.35)),
@@ -178,4 +222,6 @@ export const NOISES = {
   flap: r => whoosh(r, 0.34, 120, 900),
   swish: r => whoosh(r, 1.1, 500, 5200),
   pop,
+  splash,
+  brook,
 };

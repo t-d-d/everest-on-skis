@@ -66,3 +66,9 @@ export function bil(d, n, res, ch, x, z) {
     l = k + n * 4;
   return ((d[k] * (1 - u) + d[k + 4] * u) * (1 - v) + (d[l] * (1 - u) + d[l + 4] * u) * v) / 255;
 }
+// 1 well inside the finely measured ground, 0 outside it
+export const measured = (x, z) => {
+  let k = 0;
+  for (const p of T.low ?? []) k = Math.max(k, Math.min(x - p.x, z - p.z, p.x + p.w * p.step - x, p.z + p.h * p.step - z));
+  return Math.min(1, k / 40);
+};

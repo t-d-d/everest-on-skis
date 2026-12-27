@@ -4,7 +4,7 @@ import { along, base, T } from './core.js';
 import { V3, scene } from './render.js';
 import { G } from './state.js';
 import { TONE } from './pistes.js';
-import { spot } from './railway.js';
+import { railways } from './railway.js';
 
 // lines on the map: hidden behind mountains, but let through a little so that the snow they lie on does not swallow them; thinner as you zoom in
 export const lineS = { value: 1 },
@@ -40,12 +40,11 @@ export function routeLines() {
     scene.add(m);
     return m;
   };
-  const rail = T.built?.rail,
-    iron = [];
-  if (rail) {
+  const iron = [];
+  for (const { R, spot } of railways) {
     // the railway, a thin dark line
     const v = [];
-    for (let s = 0; s < rail.long; s += 60) {
+    for (let s = 0; s < R.long; s += 60) {
       const p = spot(s);
       v.push(new V3(p[0], p[1] + 14, p[2]));
     }

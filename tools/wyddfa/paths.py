@@ -1,6 +1,6 @@
 """The ways down Yr Wyddfa: the paths people walk, as OpenStreetMap has them ((c) OpenStreetMap contributors, ODbL). Writes tools/wyddfa/paths.json.
     python tools/wyddfa/paths.py        after fetch.py
-Each is its pieces joined end to end, top first, with the points where it begins and ends. Snow hides the short zigzags, so they are evened out.
+Each is its pieces joined end to end, top first, with the points where it begins and ends. Snow hides the short zigzags, so they are evened out, and where there are long ones `cut` goes straight down from the one place to the other.
 Crib Goch begins with its crest. People walk a little below it on the south side, holding on to it. Under snow the top of it is the way, so that comes from the laser heights."""
 import json, pathlib, sys
 import numpy as np
@@ -15,6 +15,7 @@ from winter import smooth_way
 
 PATHS = {
     'llanberis': dict(top=(1087, 1169), ways=['1550779486', '152280669', '26819108', '691073240', '691073241'], foot=(-1899, -3864), by=10),
+    'snowdonranger': dict(top=(1087, 1169), ways=['1550779486', '152280669', '140108490', '140108492', '694362787', '694362786', '1372239074', '1372239073', '140108485', '140108489', '1083709174', '478160802', '477102646'], foot=(-3431, 479), by=10, cut=[((-2890, 251), (-3190, 352))]),
     'cribgoch': dict(top=(2638, 266), ways=['531038424', '168426583', '1111478730', '168426574', '140115388', '372419761'], foot=(4715, -115), by=4),
 }
 CREST = (2510, 345), (2632, 268)  # from its highest point to where the path takes over
@@ -63,6 +64,9 @@ if __name__ == '__main__':
             p += q
         if np.hypot(*(p[-1] - np.array(w['foot']))) > 5:
             p.append(np.array(w['foot'], float))
+        for a, b in w.get('cut', []):
+            i, j = (int(np.argmin([np.hypot(*(q - c)) for q in p])) for c in (np.array(a), np.array(b)))
+            p = p[:i + 1] + p[j:]
         s = smooth_way(p, 1., w['by'])
         s = np.r_[s[::15], s[-1:]]
         if k == 'cribgoch':

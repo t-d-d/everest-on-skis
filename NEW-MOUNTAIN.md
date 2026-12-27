@@ -215,12 +215,24 @@ Guessed on the Brévent, as no good photograph was found:
 
 ### A railway
 
-Yr Wyddfa has one. `tools/wyddfa/rail.py` writes it into `ground/built.json` as `rail`, and `game/railway.js` lays the track, builds the bridges and runs the trains. It needs `built: true` too. When the trains run is in `game/timetable.js`: they set off from both ends at even strokes of the clock and meet where there are two tracks.
+Yr Wyddfa has two. `tools/wyddfa/rail.py` writes them into `ground/built.json` as `rails`, a list, and `game/railway.js` lays the track, builds the bridges and runs the trains. It needs `built: true` too. When the trains run is in `game/timetable.js`: on the rack line they set off from both ends at even strokes of the clock and meet where there are two tracks. In the valley there is one train (`kind: 'garratt'`), which waits out of sight and comes into the station about when he does. `on` names the descent that a line is there for.
 
 1. **Where it runs**: OpenStreetMap, moved onto the level bed that the laser shows. On Yr Wyddfa the map was up to 10 m out near the top. The script prints how much, and the steepest grade: check that against the real one.
 2. **Its height**: the laser along that bed, straight across under each bridge.
 3. **The ground**: `rails` in `tools/wyddfa/run.py` clears the bed and opens the way under a bridge. The laser may have seen the bridge and not the way under it, so a path that crosses there counts as a gap as well.
-4. **Check it**: `node test/run.js railway`. No snow on the track, room under every bridge that a way goes through, trains that keep their speed and pass each other clear, and a fall if he skis into one.
+4. **Check it**: `node test/run.js railway`. No snow on the track, room under every bridge that a way goes through, trains that keep their speed and pass each other clear, and a fall if he skis into one. `node test/run.js valley` does it for the one in the valley.
+
+Where the map has a bridge too short, the line dives into the ravine: the steepest grade shows it. `reach` in `rail.py` makes that bridge longer.
+
+### Dry stone walls
+
+OpenStreetMap has only the main ones. The laser has them all: `tools/wyddfa/walls.py` follows every thin line that stands up from the bare ground, and writes where it runs and how high its top is. It leaves a gap where the way down goes through. `drifts` in `run.py` lays the snow against them, deeper on the side out of the wind, and `game/walls.js` builds what is left standing out. On skis he hits them. On foot he climbs over. `node test/run.js walls` tries both. Trees beside a wall make it look taller: look at the heights it prints, few real ones are over 1.5 m.
+
+### Lakes and streams
+
+`tools/wyddfa/water.py` takes them from OpenStreetMap and moves each stream to the bottom of its bed. Nobody maps how wide they are, so that is a guess: keep them small. `flooded` in `run.py` cuts them down through the snow and writes how high the water lies, and `game/water.js` lays the water in, with its sound. A bridge of snow lies over a stream wherever the path crosses it. A lake as low as this one is open water, and he is lost if he goes in. Its bed must lie below the water on the 8 m map as well (`tweaks.py`), or white islands show. `node test/run.js water` checks it all.
+
+The order: `fetch.py`, `paths.py`, `walls.py`, `water.py`, `tools/build.py wyddfa ground`, `run.py`, `rail.py`. After a change to only the west side, `run.py west` and `rail.py` are enough, half a minute.
 
 ### Trees
 

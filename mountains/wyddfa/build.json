@@ -29,9 +29,20 @@
     "h": 5650,
     "step": 1
   },
+  "west": {
+    "x": -3700,
+    "z": -360,
+    "w": 4200,
+    "h": 1220,
+    "step": 1
+  },
   "spoken": {
     "Yr Wyddfa": "Urr With-va",
     "Bwlch Glas": "Boolk Glahss",
+    "Clogwyn Du'r Arddu": "Clog-win Deer Ar-thee",
+    "Bwlch Cwm Brwynog": "Boolk Koom Broo-in-og",
+    "Llyn Ffynnon-y-gwas": "Hlin Funnon-uh-gwahss",
+    "Llyn Cwellyn": "Hlin Kweh-hlin",
     "Clogwyn": "Clog-win",
     "Crib Goch": "Creeb Gawk",
     "Llanberis": "Hlan-berris",

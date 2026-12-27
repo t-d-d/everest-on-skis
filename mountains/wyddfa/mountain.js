@@ -1,6 +1,7 @@
 // Yr Wyddfa, the highest mountain in Wales, white from the summit to Llanberis. The ground is real, measured by laser from the air. That much snow is not.
 // What each part means is in game/defaults.js, and so is everything that is left out
 import llanberis from './llanberis.js';
+import snowdonranger from './snowdonranger.js';
 import cribgoch from './cribgoch.js';
 
 const NEVER = [2e4, 3e4], // higher than anything here
@@ -9,17 +10,17 @@ const NEVER = [2e4, 3e4], // higher than anything here
 export default {
   k: 'wyddfa',
   name: 'Yr Wyddfa',
-  about: 'Snow down to the village, steam trains, and a knife edge on foot.',
+  about: 'Snow down to the valley, steam trains, dry stone walls, and a knife edge on foot.',
   stage: 'Early access',
   cover: { from: 60, away: 2500, up: 50, at: -420, wide: 40 },
-  descents: [llanberis, cribgoch],
+  descents: [llanberis, snowdonranger, cribgoch],
   lat: 53.0685,
   lon: -4.0763,
   top: { x: 1087, z: 1169, alt: 1085 },
   store: [7, -100],
   freestyle: true,
   lips: true,
-  built: true, // the railway and its stations
+  built: true, // the railways, what stands beside them, and the walls in the fields
   float: 0.85,
   surveyed: [
     [0, 0],
@@ -63,5 +64,5 @@ export default {
   phrases: { steep: 'It steepens below you. Pick your line.', roll: 'Rollover below. Hop off the edge of it, if you like.' },
   download: 10e6,
   credits:
-    'Terrain: 1 m LiDAR 2020 to 2023, Welsh Government. Contains public sector information licensed under the Open Government Licence v3.0. Further off: Copernicus DEM © DLR/Airbus, provided under Copernicus by the EU and ESA. Paths, railway, buildings and names: © OpenStreetMap contributors.',
+    'Terrain: 1 m LiDAR 2020 to 2023, Welsh Government. Contains public sector information licensed under the Open Government Licence v3.0. Further off: Copernicus DEM © DLR/Airbus, provided under Copernicus by the EU and ESA. Paths, railways, buildings, water and names: © OpenStreetMap contributors.',
 };

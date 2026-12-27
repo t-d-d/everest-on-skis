@@ -14,6 +14,10 @@ export const PLAIN = 0,
   SNOW = 6,
   GLASS = 7, // from floor to roof
   TRACK = 8; // the bed of a railway, with its sleepers and rails drawn on it: metres across it, and along it
+export const PLAINTRACK = 9, // the same without a toothed rail
+  DRY = 10, // a wall of loose stones, with no mortar
+  STREAM = 11, // its colour is how steep it is, and how wide
+  LAKE = 12;
 
 const VERT = /* glsl */ `
 attribute vec3 tone; attribute vec4 face; attribute vec2 eave; varying vec3 vW,vN,vC; varying vec4 vF; varying vec2 vE;
@@ -22,7 +26,7 @@ void main(){ vec4 p=vec4(position,1.); vec3 n=normal;
   p=instanceMatrix*p; n=mat3(instanceMatrix)*n;
   #endif
   vN=n; vC=tone; vF=face; vE=eave; vW=(modelMatrix*p).xyz;
-  if(face.z>7.5) vW.y+=clamp((length(vW-cameraPosition)-50.)*.0045,0.,2.5); // far off the ground is drawn more coarsely, and must not hide it
+  if(face.z>7.5&&face.z<9.5||face.z>10.5&&face.z<11.5) vW.y+=clamp((length(vW-cameraPosition)-50.)*.0045,0.,2.5); // far off the ground is drawn more coarsely, and must not hide it
   gl_Position=projectionMatrix*(viewMatrix*vec4(vW,1.)); }`;
 // face: metres along the wall, metres above its eaves, what it is made of, and which window along the wall this is (below 0: none). eave: metres below the edge of the roof, and how far that stands out
 const FRAG =
@@ -30,21 +34,34 @@ const FRAG =
   /* glsl */ `
 uniform sampler2D tSh; uniform vec3 uZen,uHz; uniform vec4 uLamp; varying vec3 vW,vN,vC; varying vec4 vF; varying vec2 vE;
 float h1(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+float vn1(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1.,0.)),f.x),mix(h1(i+vec2(0.,1.)),h1(i+1.),f.x),f.y); }
 float line(float x,float w,float px){ float d=abs(fract(x)-.5); return smoothstep(.5-w-px,.5-w+px,d)*sat(1.5-px*4.); } // a joint every whole step, gone once it is too fine to see
 void main(){
   vec3 V=normalize(cameraPosition-vW), N=normalize(vN); if(dot(N,V)<0.) N=-N;
   float kind=floor(vF.z+.5); vec2 q=vF.xy, px=fwidth(q)+1e-4; vec3 alb=vC; float glass=0., glow=0., snow=0.;
   if(kind==1.||kind==2.){ vec2 b=kind==1.?q.yx/vec2(.15,3.7):q/vec2(.17,2.9); float p=(kind==1.?px.y:px.x)/.15; float r=floor(b.x); alb*=mix(1.,.72+.5*h1(vec2(r,floor(b.y+h1(vec2(r,3.))))),sat(1.4-p)); alb*=1.-.6*line(b.x,.05,p); }
   else if(kind==3.){ float y=q.y/.27, r=floor(y), x=q.x/.52+h1(vec2(r,1.))*7.+.18*sin(y*5.+r), p=max(px.x/.5,px.y/.27), k=h1(vec2(floor(x),r)); alb*=mix(1.,.55+.85*k,sat(1.4-p)); alb=mix(alb,alb*vec3(1.12,1.,.8),step(.6,fract(k*7.))*sat(1.4-p)); alb*=1.-.5*max(line(x,.05,p),line(y,.09,p)); }
+  else if(kind==10.){ float y=q.y/.15+.22*sin(q.x*1.9)+.1*sin(q.x*5.3), r=floor(y), x=q.x/.34+h1(vec2(r,1.))*9.+.25*sin(y*3.+r*2.), k=h1(vec2(floor(x),r)), p=max(px.x/.34,px.y/.15); // stones of every size, with dark gaps between, and moss and snow in some
+    float gap=max(line(x,.09,p),line(y,.1,p)); alb*=mix(1.,.5+.95*k,sat(1.5-p)); alb=mix(alb,alb*vec3(.86,1.06,.72),step(.7,fract(k*7.3))*sat(1.5-p)); alb*=1.-.8*gap; snow=max(.8*step(.93,fract(k*13.7))*(1.-gap)*sat(1.4-p),smoothstep(-.1,.02,q.y)); }
   else if(kind==4.){ alb*=(.93+.14*h1(floor(q/vec2(2.4,1.2))))*(1.-.28*max(line(q.x/2.4,.006,px.x/2.4),line(q.y/1.2,.012,px.y/1.2))); }
   else if(kind==5.){ alb*=1.-.35*line(q.x/.5,.05,px.x/.5); snow=smoothstep(.93,.985,N.y+.03*sin(vW.x*.9+vW.z*.7)); }
   else if(kind==6.) snow=1.;
   else if(kind==7.){ float m=max(line(q.x/1.25,.035,px.x/1.25),line(q.y/2.6+.5,.02,px.y/2.6)); glass=1.-m; alb=vC; }
-  else if(kind==8.){ float x=abs(q.x), y=q.y/.92, sl=sat(1.6-px.y*1.6), ra=.034/max(px.x,.034);
+  else if(kind==8.||kind==9.){ float x=abs(q.x), y=q.y/.92, sl=sat(1.6-px.y*1.6), ra=.034/max(px.x,.034);
     float stone=h1(floor(q*9.)), big=.5+.25*sin(q.y*1.7+3.*sin(q.x*1.9+q.y*.31))+.25*sin(q.y*4.3+q.x*5.); alb=vC*mix(.8,.45+.8*stone,sat(1.5-px.x*12.));
     float tie=smoothstep(.36+px.y,.36-px.y,abs(fract(y)-.5)*1.0+.18)*step(x,.78); alb=mix(alb,vec3(.075,.06,.05)*(.7+.6*h1(vec2(floor(y),2.))),tie*sl);
     snow=smoothstep(.95,1.4,x+.22*sin(q.y*.7)+.14*sin(q.y*2.3+q.x*4.))+.75*smoothstep(.5,.8,big*.75+stone*.25)*(1.-tie*sl)*(1.-smoothstep(.02,.3,px.x)); snow=min(1.,snow+.12);
-    float r=max(smoothstep(.034+px.x,.034-px.x*.5,abs(x-.4))*ra,.7*smoothstep(.06+px.x,.06-px.x*.5,x)*ra); alb=mix(alb,vec3(.16,.155,.15),r); snow*=1.-r; }
+    float r=max(smoothstep(.034+px.x,.034-px.x*.5,abs(x-.4))*ra,(9.-kind)*.7*smoothstep(.06+px.x,.06-px.x*.5,x)*ra); alb=mix(alb,vec3(.16,.155,.15),r); snow*=1.-r; }
+  if(kind>10.5){ // water: dark, with the sky in it, and white where a stream runs steeply
+    bool lake=kind>11.5; float far=length(cameraPosition-vW); vec2 w=lake?vW.xz*.55+vec2(uTime*.5,-uTime*.35):vec2(q.x*2.6,q.y*1.3-uTime*2.4);
+    vec2 g=vec2(vn1(w)-vn1(w+vec2(.35,0.)),vn1(w)-vn1(w+vec2(0.,.35)))+.6*vec2(vn1(w*2.7+4.)-vn1(w*2.7+vec2(4.4,4.)),vn1(w*2.7+4.)-vn1(w*2.7+vec2(4.,4.4)));
+    if(!lake&&abs(q.x)/(vC.g*2.)>.66+.42*vn1(vec2(q.y*1.7+(q.x>0.?40.:0.),q.y*.23))) discard; // the snow hangs in over its edges
+    N=normalize(vec3(g.x*(lake?.22:.5),1.,g.y*(lake?.22:.5))); if(lake) N=normalize(mix(N,vec3(0.,1.,0.),smoothstep(40.,900.,far)*.8));
+    float foam=lake?0.:smoothstep(.66-.2*vC.r,.9-.16*vC.r,vn1(vec2(q.x*7.,q.y*1.3-uTime*2.4))*.5+vn1(vec2(q.x*15.+3.,q.y*3.4-uTime*4.6))*.5)*smoothstep(.05,.35,vC.r)*sat(1.5-far*.012)+(lake?0.:sat(far*.012-.5)*vC.r*.25);
+    float sh2=texture2D(tSh,(vW.xz+${HALF.toFixed(1)})/${NEAR.size.toFixed(1)}).r, c=1.-sat(dot(N,V)); vec3 day2=sunColor()*.335, r=reflect(-V,N); r.y=abs(r.y)+.015; r=normalize(r);
+    vec3 deep=(lake?vec3(.010,.024,.032):vec3(.030,.034,.030))*(day2*sh2*max(uSun.y,0.)*1.6+uZen*1.1); float f=.02+.98*c*c*c*c*c; f*=lake?.8:.7;
+    vec3 o=mix(deep,skyColor(r,3000.)*.78,f)+sunColor()*pow(sat(dot(r,uSun)),lake?500.:260.)*(lake?5.:2.)*sh2*(f+.05); o=mix(o,vec3(.8,.85,.88)*(day2*sh2*.8+(uZen+uHz*.4)*.8),foam*.8);
+    gl_FragColor=vec4(aerial(o,cameraPosition,vW),1.); return; }
   if(vF.w>=0.){ vec2 w=vec2(fract(vF.w)-.5,fract(-q.y/2.75)-.52), pw=fwidth(vec2(vF.w,q.y/2.75))+1e-4; float on=step(.2,-q.y)*step(.45,vE.x);
     vec2 in1=smoothstep(vec2(.30,.27)+pw,vec2(.30,.27)-pw,abs(w)), in2=smoothstep(vec2(.265,.225)+pw,vec2(.265,.225)-pw,abs(w)); float bar=smoothstep(.008+pw.x,.018+pw.x,abs(w.x));
     alb=mix(alb,kind==4.?vec3(.62,.62,.60):vec3(.10,.055,.03),in1.x*in1.y*on); glass=max(glass,in2.x*in2.y*bar*on); glow=step(.45,h1(floor(vec2(vF.w,-q.y/2.75))+7.)); }

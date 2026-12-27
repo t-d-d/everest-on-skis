@@ -1,4 +1,5 @@
 // The skier: simple physics on the real terrain plus a posed figure built from primitives.
+import { wet } from './water.js';
 import * as THREE from 'three';
 import { T, floor, floorNormal, rockAt, iceAt, bumpAt, softAt, slickAt, crustAt, DEEP, vn, out, ss } from './core.js';
 import { figure } from './figure.js';
@@ -70,6 +71,7 @@ export class Skier {
     this.turns = new Turns();
     this.taken = null; // something else has hold of him in the air: see surprise.js
     this.hopped = this.again = false; // he jumped by himself; he was standing when he did, and stands again after it
+    this.clamber = 0; // 1: he is climbing over a wall
     this.foot = false; // on foot. kit: 0 with his skis on, 1 with them on his back. The rest is walk.js's
     this.kit = this.pace = this.slide = this.gait = this.stride = this.print = 0;
     this.oar = { a: 0, on: false, pole: false, k: 0, u: 0, leg: 0 }; // how he pushes himself along: see drive()
@@ -443,8 +445,28 @@ export class Skier {
       this.lost = 'You went into a crevasse';
       return;
     }
+    const into = this.taken ? '' : wet(p.x, p.y, p.z);
+    if (into === 'lake') {
+      this.lost = 'You went into the lake';
+      this.fx.push(['splash', 1]);
+      return;
+    }
+    if (into === 'trickle') {
+      if (!this.wetT) this.fx.push(['splash', 0.15]);
+      this.wetT = 1.5;
+    } else this.wetT = Math.max(0, (this.wetT || 0) - dt);
+    if (into === 'stream') {
+      // up to his knees in a stream: it takes hold of his skis
+      if (!this.nag) {
+        this.said = 'Into the stream. Out on the other side';
+        this.nag = 6;
+        this.fx.push(['splash', 0.6]);
+      }
+      if (this.speed > 2) v.multiplyScalar(Math.exp(-dt * 1.6));
+    }
     if (this.rocks && !this.held && !this.taken)
       for (const b of this.rocks.near(p, 1)) {
+        if (b.wall && this.foot) continue; // he climbs over it
         const dx = p.x - b.x,
           dz = p.z - b.z,
           l = Math.hypot(dx, dz) || 1,
@@ -452,6 +474,10 @@ export class Skier {
         if (Math.hypot(dx, b.y - p.y - 0.4, dz) > R) continue;
         const into = -(v.x * dx + v.z * dz) / l;
         if (into > 7 || (into > 3.5 && this.canGetUp())) return this.crash(b.name ?? 'You hit a rock', into > 10);
+        if (b.wall && !this.nag) {
+          this.said = 'A wall. Stop, skis off, and climb over';
+          this.nag = 6;
+        }
         p.x = b.x + (dx / l) * R;
         p.z = b.z + (dz / l) * R;
         if (into > 0) {
