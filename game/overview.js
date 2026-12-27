@@ -9,7 +9,8 @@ import { lineS } from './maplines.js';
 import { $ } from './dom.js';
 import { PLACES, ENDS } from './places.js';
 
-export const VIEW = DAY.view;
+export const VIEW = DAY.view,
+  LENS = 42; // degrees
 let ov = { a: VIEW.from, el: 0.42, r: 11500, t: 0 }; // where the start screen and the map look from
 const MAPC = new V3(...VIEW.map),
   mapC = MAPC.clone();
@@ -91,7 +92,7 @@ export function overview(dt) {
   cam.up.set(0, 1, 0);
   cam.lookAt(c);
   if (wide) cam.rotateY(0.17);
-  setFov(42, 25);
+  setFov(LENS, 25);
 }
 const lab = $('labels'),
   p0 = [];

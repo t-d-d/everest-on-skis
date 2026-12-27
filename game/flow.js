@@ -292,6 +292,11 @@ export function pause(on) {
   hud();
 } // going on makes a new way out for the sound, so a pause cures any silence
 export function menu() {
+  landed();
+  sunStep(true);
+}
+// the start screen, from the opening flight: in the same light, so the shadows need not be drawn again. On a phone that is a stutter
+export function landed() {
   radio.stop();
   G.state = 'menu';
   G.zoom = 1;
@@ -302,5 +307,4 @@ export function menu() {
   look.x = look.y = 0;
   note();
   hud();
-  sunStep(true);
 }

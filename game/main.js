@@ -21,7 +21,7 @@ import { ribbonStep, ribbonInit } from './path.js';
 import { $ } from './dom.js';
 import { inp, readInput, look, K, act } from './input.js';
 import { clock, tune, Q } from './speed.js';
-import { begin, map, menu, finish, pause, recover, canHurry, hurry } from './flow.js';
+import { begin, map, menu, landed, finish, pause, recover, canHurry, hurry } from './flow.js';
 import { PLACES, STARTS, clockFor, measurePlaces } from './places.js';
 import { titles, buttons } from './ui.js';
 import { loadGround } from './helper.js';
@@ -317,7 +317,7 @@ async function boot() {
   if (!fly) return;
   await opening(() => snd.start());
   $('load').classList.add('gone');
-  menu();
+  landed();
 }
 // the flight comes each time the game is opened, but not when he goes from one descent to another, or has asked for less movement
 function opens() {

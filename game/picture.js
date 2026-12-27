@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { MOUNTAIN } from './day.js';
 import { R, GL, forget, cam, HF, mk, val, V3, scene, pass } from './render.js';
-import { G } from './state.js';
+import { G, afar } from './state.js';
 import { clamp, ss, lerp } from './math.js';
 import { QUAD_V, CLOUD_F, GLOW_F, SOFT_F, MIST_F, FINAL_V, FINAL_F } from './shaders.js';
 import { U, UL } from './light.js';
@@ -21,7 +21,8 @@ export let rt, // the picture, before cloud and light are laid over it
   mistM,
   cl = [];
 const { heights } = MOUNTAIN,
-  { glare, glareEnds, frost } = heights;
+  { glare, frost } = heights,
+  GLARE = ss(...glare, MOUNTAIN.top.alt); // in the views from afar it is as on the top, however high the drone is, so that nothing brightens or darkens as it flies
 function forgetMSAA() {
   const b = R.properties.get(rt).__webglMultisampledFramebuffer;
   if (!b) return;
@@ -215,8 +216,7 @@ export function picture(dt) {
     f.tEdge.value = mist.textures[1];
   }
   f.uFade.value = G.fade;
-  f.uExp.value =
-    lerp(1.3, 0.84, ss(-0.05, 0.45, U.uSun.value.y)) * lerp(1, 0.5, ss(...glare, cam.position.y) * ss(...glareEnds, cam.position.y));
+  f.uExp.value = lerp(1.3, 0.84, ss(-0.05, 0.45, U.uSun.value.y)) * lerp(1, 0.5, afar() ? GLARE : ss(...glare, cam.position.y));
   /* the camera stops down for sunlit snow and a thin, dark sky */ const hi = G.skier.g.visible
     ? clamp((G.skier.p.y - frost[0]) / (frost[1] - frost[0]), 0, 1)
     : 0;

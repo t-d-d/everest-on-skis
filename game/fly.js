@@ -5,7 +5,7 @@ import { G } from './state.js';
 import { along, height, T } from './core.js';
 import { cam, V3, setFov } from './render.js';
 import { clamp, lerp, ss } from './math.js';
-import { overview, VIEW } from './overview.js';
+import { overview, VIEW, LENS } from './overview.js';
 import { settle } from './tiles.js';
 import { hud, fade } from './hud.js';
 import { $ } from './dom.js';
@@ -55,7 +55,6 @@ function plan() {
   overview(0); // the last picture of the flight is the first of the start screen
   const end = cam.position.clone(),
     d1 = cam.getWorldDirection(new V3()),
-    fov = cam.fov,
     B = bends(end, d1),
     t = [...B.map(b => b[0]), B.at(-1)[0] + 5],
     P = [...B.map(b => b[1]), end],
@@ -83,7 +82,6 @@ function plan() {
       t,
       D.map(d => Math.asin(d.y)),
     ),
-    fov,
   };
   // rise early and gently over what is in the way
   const need = Array.from({ length: N + 1 }, (_, i) => {
@@ -113,7 +111,7 @@ export function flyCam(dt) {
     cam.position.y + Math.sin(pitch) * 100,
     cam.position.z - Math.cos(yaw) * Math.cos(pitch) * 100,
   );
-  setFov(lerp(50, F.fov, ss(F.len - 5, F.len, s)), 25);
+  setFov(lerp(50, LENS, ss(F.len - 5, F.len, s)), 25);
   if (G.state === 'fly' && s >= F.len) land();
 }
 let land = () => {};

@@ -61,7 +61,6 @@ export const defaults = ({ top, thaw }) => {
       plumes: { least: below(1849), often: [below(1949), below(849)], long: [below(1949), below(349)] }, // snow streaming off the crests
       frost: [below(1249), below(49)], // on his goggles
       glare: [below(949), below(249)], // the camera stops down for sunlit snow and a thin, dark sky
-      glareEnds: [below(-551), below(-151)], // but not in the views from far above, unless all that is seen there is snow
     },
     plume: { x: top.x, z: top.z, along: [0, 1], length: 0 }, // the great one off the summit: the stretch of crest it streams from, and which way that runs. No length: none
 
