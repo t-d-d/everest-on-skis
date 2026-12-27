@@ -3,7 +3,7 @@
 import { start } from './helpers.js';
 
 export default async function (g) {
-  const c = await import(new URL('game/core.js', document.baseURI).href);
+  const c = await import('/game/core.js');
   await g.begin(start('balcony'));
   const s = g.skier,
     o = [],
