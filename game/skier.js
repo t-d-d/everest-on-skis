@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { T, floor, floorNormal, rockAt, iceAt, bumpAt, softAt, slickAt, crustAt, DEEP, vn, out, ss } from './core.js';
 import { figure } from './figure.js';
 import { Ragdoll } from './ragdoll.js';
-import { clamp, wrap } from './math.js';
+import { clamp, lerp, wrap } from './math.js';
 import { SET, MOUNTAIN } from './day.js';
 import { Tricks } from './tricks.js';
 import { Turns } from './turns.js';
@@ -391,7 +391,7 @@ export class Skier {
       slope: this.slope,
       exert: this.exert,
       passed: at ? (p.x - at.x) * Math.sin(yaw) - (p.z - at.z) * Math.cos(yaw) : 0,
-      free: !(this.air || this.held || this.fall || this.lost || this.climb || this.kit || this.slipping || this.taken || this.oar.on || inp.stop || inp.back || this.trick.rear || this.trick.on), // prettier-ignore
+      free: !(this.air || this.fold > 0.2 || this.held || this.fall || this.lost || this.climb || this.kit || this.slipping || this.taken || this.oar.on || inp.stop || inp.back || this.trick.rear || this.trick.on), // prettier-ignore
     });
   }
   ride(dt, inp) {
@@ -1133,9 +1133,10 @@ export class Skier {
     // across the slope he stands upright, not square to the hill: hips in towards it, bent at the waist so the shoulders stay out over the lower ski. In a turn he leans in as well. Along the skis, sliding, he does stand square to the slope
     const across = Math.atan2(up.x, Math.hypot(up.y, up.z)),
       hang = Math.sin(across),
-      square = turns.square * Math.max(0, ways) * (this.eyes ? 0.4 : 1), // less through his own eyes: they look where he goes, and his arm would be across them
-      into = clamp(across + hang * (0.12 + 0.1 * square) + lean * (0.75 + 0.2 * square), -0.9, 0.9), // his hips go into the turn,
-      over = clamp(across - hang * (0.1 + 0.1 * square) + lean * (0.52 - 0.3 * square) + turns.side * turns.k * 0.05, -1.05, 1.05), // and his shoulders stay over the lower ski
+      commit = (turns.reach[1] - turns.reach[0]) * Math.max(0, ways), // he leans down the hill to plant
+      square = turns.square * Math.max(0, ways) * (this.eyes ? 0.25 : 1), // less through his own eyes: they look where he goes, and his arm would be across them
+      into = clamp(across + hang * (0.12 + 0.1 * square) + lean * (0.75 + 0.2 * square) + commit * 0.16, -0.9, 0.9), // his hips go into the turn,
+      over = clamp(across - hang * (0.1 + 0.1 * square) + lean * (0.52 - 0.3 * square) + commit * 0.3, -1.05, 1.05), // and his shoulders stay over the lower ski
       lev = this.flat ? this.flat.clone().applyQuaternion(inv) : null,
       off = this.kit > 0, // his skis are off his feet
       stoop = Math.sin(this.kit * Math.PI), // down to take them off, or put them on
@@ -1277,6 +1278,10 @@ export class Skier {
     const TM = this.torso.matrix,
       reach = off ? swing(this) : 0;
     if (off) this.skis.forEach((k, i) => carry(this, i, k, this.boots[i]));
+    const fw = new V3(0, 0, -1).applyQuaternion(this.torso.quaternion),
+      faces = new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(-fw.x, -fw.z)), // the way his chest faces, however far he is bent over
+      back = faces.clone().invert(),
+      snow = 0.01 + this.sink * 0.8; // how high the snow is round his boots
     this.arms.forEach((a, i) => {
       const s = i ? 1 : -1,
         sh = new V3(s * 0.215, 0.45, 0).applyMatrix4(TM),
@@ -1306,15 +1311,24 @@ export class Skier {
       if (st) hand.lerp(this.legs[i].knee.clone().add(new V3(0, 0.1, -0.02)), st);
       if (br && s === hs) hand.lerp(new V3(hs * 0.62, 0.1 + Math.abs(up.x) * 0.1, -0.25), br); // hands on knees; or uphill hand on the snow
       if (L) hand.lerp(s === hs ? sh.clone().add(new V3(hs * 0.3, -0.36, -0.3)) : sh.clone().add(new V3(-hs * 0.12, 0.34, -0.3)), L); // one arm down on the snow, the other thrown up
-      // planting a pole: he reaches down the hill, and once its point is in the snow his hand goes past over it
-      const pk = s === turns.side ? ss(0, 1, turns.k) * (1 - st) * (1 - L) : 0,
-        spot = pk && turns.at ? new V3(turns.at.x, turns.at.y, turns.at.z).sub(g.position).applyQuaternion(inv) : null;
-      if (pk) {
-        const to = new V3(s * (this.eyes ? -0.08 : 0.12), -0.27 - 0.06 * turns.steep, -0.42 + 0.03 * turns.steep)
-          .applyQuaternion(this.torso.quaternion)
-          .add(sh);
-        to.y = Math.min(to.y, this.eyes ? 1.03 : 0.97);
-        if (spot) to.sub(spot).setLength(POLE).add(spot);
+      // planting a pole: his arm comes forward, and once the point is in the snow his hand goes past over it
+      const pk = ss(0, 1, turns.reach[i]) * (1 - st) * (1 - L) * (1 - oa),
+        sg = turns.swing[i] * (1 - st) * (1 - L) * (1 - oa),
+        plant = turns.on && s === turns.side,
+        spot = plant && pk && turns.at ? new V3(turns.at.x, turns.at.y, turns.at.z).sub(g.position).applyQuaternion(inv) : null;
+      if (pk > 0.01) {
+        const drop = clamp(sh.y - snow - (this.eyes ? 0.96 : 0.86), 0.18, 0.44), // low enough for the pole to reach well ahead
+          out = this.eyes ? -0.08 : 0.12,
+          to = new V3(s * out, 0, -Math.sqrt(0.54 ** 2 - drop * drop - out * out)).applyQuaternion(faces).add(sh);
+        to.y = sh.y - drop + 0.06 * Math.sin(Math.PI * sg) * (1 - turns.loose[i]);
+        const free = to.clone();
+        if (spot)
+          to.sub(spot)
+            .setLength(Math.max(to.length(), POLE - 0.06))
+            .clampLength(0, POLE)
+            .add(spot); // the point goes a little deeper as he comes over it
+        if (spot) turns.slip[i] = to.clone().sub(free);
+        else if (turns.slip[i]) to.addScaledVector(turns.slip[i], turns.loose[i]);
         hand.lerp(to, pk);
       }
       if (this.taken?.hands) this.taken.hands(hand, sh, s, up);
@@ -1323,7 +1337,7 @@ export class Skier {
       const po = this.poles[i];
       po.position.copy(h);
       const tip = new V3(s * 0.15, -0.92, 0.4 - sw)
-        .lerp(new V3(s * 0.06, 0.05, 1), ss(0.7, 0.92, this.crouch) * (1 - pk))
+        .lerp(new V3(s * 0.06, 0.05, 1), ss(0.7, 0.92, this.crouch) * (1 - sg))
         .lerp(new V3(s * 0.07, -1, 0.02).addScaledVector(up, -0.25).setY(-1), this.still * (1 - st));
       if (oa > 0.01)
         tip.lerp(
@@ -1340,28 +1354,37 @@ export class Skier {
         if (s !== hs) tip.x -= up.x * 0.75 * (1 - oa) * (1 - ss(0.7, 0.92, this.crouch));
         else tip.z += Math.abs(up.x) * 0.45;
         tip.normalize();
-        if (pk && spot) {
-          tip.copy(spot).sub(h);
-          turns.stretch = Math.abs(tip.length() - POLE);
-          tip.normalize();
-        } else if (pk && turns.on) {
-          const y = -clamp((h.y + turns.lift) / POLE, 0.72, 1),
-            f = new V3(s * 0.3, 0, -1)
-              .applyQuaternion(this.torso.quaternion)
-              .setY(0)
-              .setLength(Math.sqrt(1 - y * y));
-          tip.lerp(f.setY(y), pk).normalize();
-          if (turns.down) {
-            const a = (turns.at = tip.clone().multiplyScalar(POLE).add(h).applyQuaternion(g.quaternion).add(g.position)); // from here on it stays there
-            const y = floor(a.x, a.z, this.p.y + 0.4) - 0.03;
-            if (y < a.y - 0.22 || y > a.y + 0.6) turns.end(); // there is no snow in reach: over an edge, or beside a rock
-            a.y = y;
-          }
-        } else if (pk) tip.lerp(new V3(s * 0.1, -0.75, 0.65), pk * 0.8).normalize();
-        const y = (Math.min(0, 0.01 + this.sink * 0.8 - h.y) - (pk && spot ? 0.4 : 0)) / POLE;
+        const y = Math.min(0, snow - h.y) / POLE;
         if (tip.y < y) {
           const x = clamp(tip.x, -0.6, 0.6);
           tip.set(x, y, Math.sqrt(Math.max(0, 1 - y * y - x * x)));
+        }
+        if (spot) {
+          tip.copy(spot).sub(h);
+          turns.stretch = tip.length() - POLE;
+          tip.normalize();
+          turns.last[i] = tip.clone().applyQuaternion(back);
+        } else if (sg > 0.01 || turns.loose[i] > 0.01) {
+          // from behind him the point swings round outside his boot to well ahead, the way his chest faces, clear of the snow until he lowers it. And back the same way
+          const clear = -clamp((h.y + turns.lift - snow - (plant ? 0.1 * (1 - turns.touch) : 0.1)) / POLE, 0.4, 0.985),
+            low = lerp(Math.max(y, -0.985), clear, Math.min(1, ss(0, 0.35, sg) + turns.loose[i])),
+            round = 0.35 + 2.7 * ss(0, 1, sg),
+            flat = Math.sqrt(1 - low * low),
+            way = new V3(s * Math.sin(round) * flat, low, Math.cos(round) * flat).applyQuaternion(faces);
+          tip.lerp(way, ss(0, 0.35, sg));
+          if (turns.loose[i] > 0.01) tip.normalize().lerp(turns.last[i].clone().applyQuaternion(faces), ss(0, 1, turns.loose[i])); // he has just let go
+          tip.normalize();
+          if (tip.y < low) {
+            const wide = Math.sqrt(1 - low * low) / Math.max(1e-3, Math.hypot(tip.x, tip.z)),
+              k = turns.loose[i];
+            tip.set(tip.x * lerp(wide, 1, k), lerp(low, tip.y, k), tip.z * lerp(wide, 1, k)).normalize();
+          }
+          if (plant && turns.down) {
+            const a = (turns.at = tip.clone().multiplyScalar(POLE).add(h).applyQuaternion(g.quaternion).add(g.position)), // from here on it stays there
+              snowAt = floor(a.x, a.z, this.p.y + 0.4) - 0.03;
+            if (snowAt < a.y - 0.22 || snowAt > a.y + 0.6) turns.end(); // there is no snow in reach: over an edge, or beside a rock
+            a.y = snowAt;
+          }
         }
       }
       /* the lower pole hangs clear of his legs, the upper one trails on the snow and not through it */ po.quaternion.setFromUnitVectors(

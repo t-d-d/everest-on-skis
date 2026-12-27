@@ -31,6 +31,7 @@ export default async function (g) {
       high = [],
       square = [];
     let now = null;
+    const swing = [[], []]; // for each pole, picture by picture: how far its point is ahead of his boots and of his hand, the way his chest faces, and where it is against his chest
     for (let i = 0; i < secs * 60; i++) {
       const t = i / 60,
         k = steer(t);
@@ -49,10 +50,19 @@ export default async function (g) {
         down = Math.atan2(s.n.x, -s.n.z);
       if (Math.abs(wrap(s.yaw - down)) > 0.5 && Math.abs(wrap(s.yaw - down)) < 1.6)
         square.push([Math.abs(wrap(face(s.torso) - down)), Math.abs(wrap(face(s.skis[0]) - down))]);
+      {
+        const fw = new V(0, 0, -1).transformDirection(s.torso.matrixWorld).projectOnPlane(s.n).normalize(), // along the snow
+          q = s.torso.getWorldPosition(new V());
+        s.poles.forEach((po, i) => {
+          const h = po.getWorldPosition(new V()),
+            tip = new V(0, -1.07, 0).applyMatrix4(po.matrixWorld);
+          swing[i].push({ boots: tip.clone().sub(s.p).dot(fw), hand: tip.clone().sub(h).dot(fw), at: s.fold > 0.1 ? null : tip.sub(q) }); // folded double by a landing, all of him moves at once
+        });
+      }
       if (T.down) {
         const po = s.poles[T.side > 0 ? 1 : 0],
           tip = new V(0, -1.07, 0).applyMatrix4(po.matrixWorld);
-        if (!now) plants.push((now = { t, side: T.side, tips: [], gap: [], k }));
+        if (!now) plants.push((now = { t, i, side: T.side, tips: [], gap: [], k, sw: swing[T.side > 0 ? 1 : 0] }));
         now.tips.push(tip);
         now.gap.push(tip.y - height(tip.x, tip.z, 1));
       } else now = null;
@@ -104,7 +114,29 @@ export default async function (g) {
       gaps.every(x => Math.abs(x) < 0.16),
       `its point within ${(most(gaps.map(Math.abs)) * 100).toFixed(0)} cm of the snow`,
     );
-    say(most(move) < 0.1, `and still while it is in: it moves ${(most(move) * 100).toFixed(0)} cm`);
+    say(most(move) < 0.12, `and still while it is in: it moves ${(most(move) * 100).toFixed(0)} cm`);
+    // the swing: well forward when it goes in, brought there beforehand, and nothing in it jumps
+    const ahead = n.map(q => q.sw[q.i].boots),
+      lead = n.slice(1).map(q => {
+        let i = q.i;
+        while (i > 0 && q.sw[i].hand > 0) i--;
+        return (q.i - i) / 60;
+      }),
+      jump = most(
+        n.flatMap(q =>
+          q.sw
+            .slice(Math.max(1, q.i - 40), q.i + 40)
+            .map((w, j) => (w.at && q.sw[Math.max(1, q.i - 40) + j - 1].at ? w.at.distanceTo(q.sw[Math.max(1, q.i - 40) + j - 1].at) : 0)),
+        ),
+      ),
+      stay = n.map(q => q.tips.length / 60);
+    say(
+      mean(ahead) > (a > 26 ? 0.45 : 0.6) && Math.min(...ahead) > 0.38,
+      `it goes in ${mean(ahead).toFixed(2)} m ahead of his boots, at least ${Math.min(...ahead).toFixed(2)}`,
+    );
+    if (lead.length) say(mean(lead) > 0.25, `the point is ahead of his hand for ${mean(lead).toFixed(2)} s before`);
+    say(jump < 0.26, `it swings, and never jumps: ${(jump * 100).toFixed(0)} cm at most between two pictures`);
+    say(mean(stay) > 0.07, `in the snow for ${mean(stay).toFixed(2)} s`);
     const last = r.high.at(-1)[0] - 0.6,
       bob = n
         .filter(q => q.t < last)

@@ -134,7 +134,7 @@ export function camera(dt) {
   spinning = flip;
   away += ((flip ? 1 : 0) - away) * (camInit ? 1 : 1 - Math.exp(-dt * 7));
   s.eyes = mine;
-  s.inside.value = mine ? (Math.abs(s.glance) > 0.1 ? 4 : 2) : 0;
+  s.inside.value = +mine;
   s.gaze = [fly ? lookYaw : Y, clamp(Math.atan(Math.sin(Y) * gx - Math.cos(Y) * gz) * 0.55, -0.6, 0.3) - (fly ? 0 : LY * 0.85)];
   /* down the slope ahead of him, and wherever the player looks */ const z = G.zoom || 1,
     dirv = y => new V3(Math.sin(y), 0, -Math.cos(y)),
