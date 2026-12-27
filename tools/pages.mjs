@@ -45,10 +45,12 @@ export function pages() {
   all['index.html'] = fill(from('front.html'), {
     site: SITE,
     first: MOUNTAINS[0].k,
-    cards: MOUNTAINS.map(
-      m =>
-        `<a class="m" href="${m.k}/"><img src="mountains/${m.k}/cover.webp" alt=""><span><b>${m.name}</b>${stage(m)}<i>${m.about}</i></span></a>`,
-    ).join('\n'),
+    cards: MOUNTAINS.filter(m => !m.hidden)
+      .map(
+        m =>
+          `<a class="m" href="${m.k}/"><img src="mountains/${m.k}/cover.webp" alt=""><span><b>${m.name}</b>${stage(m)}<i>${m.about}</i></span></a>`,
+      )
+      .join('\n'),
     days: JSON.stringify(Object.fromEntries(MOUNTAINS.flatMap(m => m.descents.map(d => [d.k, m.k])))),
   });
   return all;

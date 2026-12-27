@@ -2,6 +2,7 @@
 // Run it on every new descent: node test/run.js down --day <its name>
 import { DAY } from '/game/day.js';
 import { hudAlt } from '/game/ground.js';
+import { sunDir } from '/game/core.js';
 
 export default async function (g) {
   const o = [],
@@ -109,7 +110,11 @@ export default async function (g) {
   };
   const day = lamp(12),
     night = lamp(20.5);
-  say(`headlamp by day ${day.toFixed(2)}, after dark ${night.toFixed(2)}`, day === 0 && night > 0.3);
+  const dark = sunDir(20.5)[1] < 0; // near a pole it may never be
+  say(
+    `headlamp by day ${day.toFixed(2)}, ${dark ? 'after dark' : 'and at half past eight, still light,'} ${night.toFixed(2)}`,
+    day === 0 && (dark ? night > 0.3 : night === 0),
+  );
   o.push(ok ? 'all good' : 'FAILED');
   return o.join('\n');
 }

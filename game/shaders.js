@@ -49,7 +49,7 @@ vec3 skyColor(vec3 d,float alt){
   vec3 zen=mix(vec3(.075,.19,.54),vec3(.007,.030,.135),thin)*mix(.12,1.,day);
   vec3 hor=mix(vec3(.50,.67,.92),vec3(.27,.50,.86),thin)*mix(.16,1.,day);
   float mu=dot(d,uSun);
-  float low=1.-smoothstep(.02,.42,uSun.y);
+  float low=1.-smoothstep(.02,${f(0.42 * (1 + MOUNTAIN.gold))},uSun.y);
   hor=mix(hor,vec3(1.,.60,.36)*mix(.35,1.,day),low*(.07+.80*pow(sat(mu*.5+.5),4.)));
   hor=mix(hor,vec3(.50,.46,.66)*mix(.3,.9,day),low*.30*pow(sat(-mu*.5+.5),3.));
   float k=exp(-up*mix(4.5,8.5,thin));
@@ -122,11 +122,18 @@ void main(){
     rk+=(r4.g-.5)*.85*smoothstep(.12,.40,m.r)*smallK; }
   rk=mix(rk,m.r+((r4.g-.5)*.55+(d2.g-.5)*.5*own)*smallK+(d3.g-.5)*.25*nearK,max(vR.x,own)); mediump float rock=smoothstep(.44,.56,rk);
   // snow surface
-  mediump vec3 Ns=N; const vec2 W=${vec([WX, WZ])}, P=vec2(-W.y,W.x); vec2 wp=vec2(dot(vW.xz,W),dot(vW.xz,P)); float cv=nc.b*e; mediump vec4 q1=vec4(.5),d4=vec4(.5),d5=vec4(.5); if(dist<150.||(cv>0.&&dist<420.)||(sl>0.&&sfar<1.)||cr>0.) q1=texture2D(tD,vec2(wp.x/71.+d1.g*.10,wp.y/19.+d1.r*.5)); // bent by a larger pattern, so it never repeats in rows
-  mediump vec2 g=(d3.ba-.5)*.62*nearK*(1.-.5*cv)+(q1.ba-.5)*.52*nearK*(1.-cv)+(d1.ba-.5)*.36*midK; mediump float closeK=1.-smoothstep(5.,32.,dist); if(dist<32.) d4=texture2D(tD,vW.xz/1.7+d3.xy*.1); if(dist<32.||(cv>0.&&dist<70.)) d5=texture2D(tD,vec2(wp.x/9.,wp.y/2.9+d1.r*.7)); g+=((d4.ba-.5)*.34+(d5.ba-.5)*.42)*closeK; mediump float ks=smoothstep(.05,.55,sf)*(1.-.6*cr); g=g*(1.-.74*ks)+((d2.ba-.5)*.42*midK+(d1.ba-.5)*.20*midK)*ks; // deep snow lies smooth and rounded
+  mediump vec3 Ns=N; const vec2 W=${vec([WX, WZ])}, P=vec2(-W.y,W.x); vec2 wp=vec2(dot(vW.xz,W),dot(vW.xz,P)); float cv=nc.b*e; mediump vec4 q1=vec4(.5),d4=vec4(.5),d5=vec4(.5); if(dist<150.||(cv>0.&&dist<420.)||(sl>0.&&sfar<1.)||cr>0.) q1=texture2D(tD,vec2(wp.x/71.+d1.g*.10,wp.y/19.+d1.r*${f(0.5 - 0.35 * MOUNTAIN.ridges)})); // bent by a larger pattern, so it never repeats in rows
+  mediump vec2 g=(d3.ba-.5)*.62*nearK*(1.-.5*cv)+(q1.ba-.5)*.52*nearK*(1.-cv)+(d1.ba-.5)*.36*midK; mediump float closeK=1.-smoothstep(5.,32.,dist); if(dist<32.) d4=texture2D(tD,vW.xz/1.7+d3.xy*.1); if(dist<32.||(cv>0.&&dist<70.)) d5=texture2D(tD,vec2(wp.x/9.,wp.y/2.9+d1.r*${f(0.7 - 0.5 * MOUNTAIN.ridges)})); g+=((d4.ba-.5)*.34+(d5.ba-.5)*.42)*closeK; mediump float ks=smoothstep(.05,.55,sf)*(1.-.6*cr); g=g*(1.-.74*ks)+((d2.ba-.5)*.42*midK+(d1.ba-.5)*.20*midK)*ks; // deep snow lies smooth and rounded
   // wind-carved ridges: long, sharp-crested, lying along the wind
   mediump float lee=1.-smoothstep(.12,.42,dot(N.xz,W)); cv*=mix(.25,1.,lee)*(1.-.85*sf); float h1=q1.r+.6*q1.g-.8, h2=d5.r+.6*d5.g-.8, k1=1.-smoothstep(60.,420.,dist), k2=1.-smoothstep(12.,70.,dist);
-  g-=cv*(clamp(h1*9.,-1.,1.)*(W*(q1.b-.5)*.8+P*(q1.a-.5)*1.7)*k1+clamp(h2*9.,-1.,1.)*(W*(d5.b-.5)*.5+P*(d5.a-.5)*1.1)*k2); mediump float crest=cv*((1.-smoothstep(0.,.16,abs(h1)))*k1*.6+(1.-smoothstep(0.,.16,abs(h2)))*k2*.4); if(vR.x>.01&&steep<.55){ // the summit ridge as filmed: fine wavy ripples across the wind, patches of them, and a few long cracks
+  ${
+    MOUNTAIN.ridges
+      ? `if(cv>.02&&dist<900.){ // where nothing ever melts: ridges a few metres long and knee high, undercut on the side the wind comes from
+    mediump vec4 q3=texture2D(tD,vec2(wp.x/43.+d2.g*.05,wp.y/7.7+d1.r*.75)+q1.xy*.03); float h3=q3.r+.6*q3.g-.8+(d2.r-.5)*.5-(d1.g-.5)*.7, k3=1.-smoothstep(120.,900.,dist), bite=smoothstep(.13,.02,abs(h3-.05));
+    g-=cv*${f(MOUNTAIN.ridges)}*k3*clamp(h3*14.,-1.,1.)*(W*(q3.b-.5)*1.5+P*(q3.a-.5)*3.); g+=cv*${f(MOUNTAIN.ridges)}*k3*bite*W*.34*smoothstep(.35,.6,q1.g); }`
+      : ''
+  }
+  g-=cv*${f(1 + MOUNTAIN.ridges * 0.7)}*(clamp(h1*9.,-1.,1.)*(W*(q1.b-.5)*.8+P*(q1.a-.5)*1.7)*k1+clamp(h2*9.,-1.,1.)*(W*(d5.b-.5)*.5+P*(d5.a-.5)*1.1)*k2); mediump float crest=cv*((1.-smoothstep(0.,.16,abs(h1)))*k1*.6+(1.-smoothstep(0.,.16,abs(h2)))*k2*.4); if(vR.x>.01&&steep<.55){ // the summit ridge as filmed: fine wavy ripples across the wind, patches of them, and a few long cracks
     mediump float flat_=1.-smoothstep(.22,.50,steep), rf=(1.-smoothstep(25.,170.,dist))*flat_; mediump vec4 w1=texture2D(tD,vec2(wp.x/5.5,wp.y/12.)+(d1.rg-.5)*.7), w2=texture2D(tD,vec2(wp.x/2.6,wp.y/5.5)+d3.xy*.16); mediump float patchy=smoothstep(.40,.60,d1.r*.6+d2.r*.4);
     g+=vR.x*W*((w1.b-.5)*1.25*(.2+.8*patchy)*rf+(w2.b-.5)*.9*(1.-smoothstep(10.,60.,dist))*patchy*flat_)+vR.x*(d2.ba-.5)*.5*(1.-smoothstep(120.,500.,dist)); }
   mediump float old=0.; if(sl>0.){ // old glacier ice up high, thin refrozen glaze lower down. Blown snow lies across both in streaks, thickest at the edge
@@ -137,7 +144,7 @@ void main(){
   mediump vec3 snow=vec3(.90,.925,.955)*(.80+.40*mix(.5,m.b,.8))*(1.-.10*cv*k1+.13*crest)*mix(.97,1.03,ks);
   snow*=mix(vec3(1.),vec3(.775,.835,.895),skin); // a little greyer than the snow beside it
   if(sl>0.){ mediump float ck=0.,c2=0.,bub=0.; if(dist<150.){ ck=1.-smoothstep(.0,mix(.016,.05,sat(dist/60.)),abs(d3.r-.5+(d2.b-.5)*.2)); c2=(1.-smoothstep(0.,.022,abs(d4.g-.5)))*closeK; bub=smoothstep(.63,.74,d4.r*.6+d3.g*.4)*closeK; }
-    mediump vec3 blue=vec3(.40,.475,.525)*(.72+.6*mix(d2.r,q1.g,smoothstep(40.,120.,dist)))*mix(1.,.8+.4*d3.g,nearK); blue=mix(blue,vec3(.76,.81,.84),max(max(ck*.55*nearK,c2*.28),bub*.45)); snow=mix(snow,mix(mix(snow*vec3(.86,.90,.93),blue,old),snow*mix(vec3(.88,.92,.94),vec3(.80,.865,.885),old),sfar),sl); } // far off, as much darker than the snow beside it as satellites see it
+    mediump vec3 blue=${vec([0.4, 0.475, 0.525].map((v, i) => v + ([0.2, 0.43, 0.6][i] - v) * MOUNTAIN.blue))}*(.72+.6*mix(d2.r,q1.g,smoothstep(40.,120.,dist)))*mix(1.,.8+.4*d3.g,nearK); blue=mix(blue,vec3(.76,.81,.84),max(max(ck*.55*nearK,c2*.28),bub*.45)); snow=mix(snow,mix(mix(snow*vec3(.86,.90,.93),blue,old),snow*mix(vec3(.88,.92,.94),${vec([0.8, 0.865, 0.885].map((v, i) => v + ([0.69, 0.83, 0.92][i] - v) * MOUNTAIN.blue))},old),sfar),sl); } // far off, as much darker than the snow beside it as satellites see it
   mediump float wall=max(smoothstep(.28,.62,steep)*max(ice,firn*.7)*(1.-hiI),smoothstep(.45,.95,isl)*.8);
   if(wall>.01){ mediump vec4 l1=texture2D(tD,vec2((vW.x+vW.z)/60.,vW.y/7.+d2.r*.3)); mediump vec3 old=mix(vec3(.74,.79,.82),vec3(.60,.56,.50),smoothstep(.42,.66,l1.r)*.8); snow=mix(snow,old,wall*(.35+.5*smoothstep(.35,.6,d2.g))); } // bare ice as filmed: layered, dusty, only faintly blue
   snow=mix(snow,vec3(.07,.19,.27),smoothstep(.12,.9,vC));
@@ -176,7 +183,7 @@ void main(){
     if(gs>.004){ vec2 q=vec2(wp.x-run,wp.y+(m1.g-.5)*1.3+(m2.r-.5)*4.4); float k=q.y/7.3+q.x/83.+m2.g*2.6+m1.r*3., t=fract(k), u=1.-abs(2.*t-1.), w=1.-u; vec2 p=vec2(q.x/97.+q.y*.021,q.y/6.3);
       float s=((texture2D(tD,p+SPOT(floor(k))).g-.5)*u+(texture2D(tD,p*vec2(1.13,.91)+SPOT(floor(k+.5)+.5)).g-.5)*w)/sqrt(u*u+w*w)+(texture2D(tD,vec2((wp.x-run*1.31)/29.-q.y*.043,q.y/2.9+m1.r*2.)).g-.5)*.5;
       mediump float dr=smoothstep(.05,.36,s)*gs*uDrift.w; col=mix(col,(sunColor()*sh*.34+amb*1.05)${DUST ? '*' + vec(DUST.map(v => v * 1.5)) : ''},dr*.36); } }
-  mediump float low=1.-${rise(tint.low, 'vW.y')}; col*=mix(vec3(1.+.75*low*(1.-sat(dif*sh*2.6))),mix(mix(vec3(.75,.79,.69),vec3(1.05,1.24,.98),low),mix(vec3(.865,.905,.885),vec3(.82,.855,.85),low),sat(dif*sh*mix(1.6,7.,low))),1.-rock); // matched to film: whiter, less glare, shade more grey than blue
+  mediump float low=1.-${rise(tint.low, 'vW.y')}; col*=mix(vec3(1.+.75*low*(1.-sat(dif*sh*2.6))),mix(mix(${vec([0.75, 0.79, 0.69].map((v, i) => v + ([0.56, 0.74, 0.98][i] - v) * MOUNTAIN.blue))},vec3(1.05,1.24,.98),low),mix(vec3(.865,.905,.885),vec3(.82,.855,.85),low),sat(dif*sh*mix(1.6,7.,low))),1.-rock); // matched to film: whiter, less glare, shade more grey than blue
   if(uLamp.w>0.){ vec3 l=vW-uLamp.xyz; float d2=dot(l,l); l*=inversesqrt(d2); float c=dot(l,uLampD); col+=alb*vec3(1.,.90,.74)*uLamp.w*(.35+.65*sat(-dot(Nf,l)*1.6))*(smoothstep(.80,.985,c)/(1.+d2*.0035)+.35*smoothstep(.1,.9,c)/(1.+d2*.05)); } // his headlamp, after dark
   gl_FragColor=vec4(aerial(col,cameraPosition,vW),1.);
 }`;
@@ -186,6 +193,15 @@ export const SKY_F =
 varying vec3 vD; void main(){ vec3 d=normalize(vD); vec3 c=teal(skyColor(d,cameraPosition.y),cameraPosition.y);
   if(d.y<0.) c=mix(c,skyColor(vec3(d.x,.0,d.z),5000.)*.9,sat(-d.y*6.));
   float mu=dot(d,uSun); c+=sunColor()*smoothstep(.99994,.99998,mu)*14.+sunColor()*.9*exp((mu-1.)*2600.);
+  ${
+    MOUNTAIN.halo
+      ? `if(uSun.y>0.){ // ice crystals bend the light by 22 degrees: red on the inside of the ring, white beyond. Those that float flat make the two spots beside the sun and the pillar through it
+    float a=degrees(acos(clamp(mu,-1.,1.)))-22., r=smoothstep(-1.1,.1,a)*exp(-max(a,0.)*.42), h=degrees(asin(clamp(d.y,-1.,1.))-asin(uSun.y)), w=degrees(acos(clamp(dot(normalize(d.xz),normalize(uSun.xz)),-1.,1.)))*sqrt(1.-uSun.y*uSun.y)-22.;
+    float q=smoothstep(-.9,.1,w)*exp(-max(w,0.)*.34)*exp(-h*h*.55), top=exp(-pow(w+22.,2.)*.006)*step(0.,h), line=exp(-h*h*2.2)*(1.-smoothstep(22.,60.,w+22.))*smoothstep(12.,24.,w+22.)*.05, up=exp(-pow(w+22.,2.)*.8)*exp(-abs(h)*.13)*.10;
+    vec3 tone=mix(vec3(1.25,.78,.52),vec3(1.,1.,1.04),smoothstep(-.5,1.5,a)), spot=mix(vec3(1.35,.70,.38),mix(vec3(1.1,1.05,.8),vec3(.8,.95,1.2),smoothstep(1.2,3.5,w)),smoothstep(-.4,1.,w));
+    c+=${f(MOUNTAIN.halo)}*smoothstep(-.02,.05,d.y)*sunColor()*(tone*r*(.035+.075*top)+spot*q*.42+vec3(line+up)*.5); }`
+      : ''
+  }
   float night=1.-smoothstep(-.14,.05,uSun.y); if(night>0.&&d.y>0.){ vec3 g=floor(d*210.); float s=fract(sin(dot(g,vec3(12.98,78.23,37.71)))*43758.54); c+=step(.9985,s)*night*.7*sat(d.y*3.); }
   gl_FragColor=vec4(c,1.); }`;
 export const SKY_V = `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww; }`;

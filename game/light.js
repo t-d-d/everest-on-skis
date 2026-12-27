@@ -14,6 +14,7 @@ export const U = { uSun: { value: new V3(0, 1, 0) }, uSunC: { value: new V3() },
 export const UL = { uZen: { value: new V3() }, uHz: { value: new V3() }, uAmb: { value: new V3() } };
 // sky and sunlight in the few fixed directions the shaders ask for, once a frame: the same sums as skyColor in shaders.js
 const { sky: SKY, dust: DUST } = MOUNTAIN.world;
+const WHITE = 0.42 * (1 + MOUNTAIN.gold); // above this the sun is white (its height as a sine)
 const mix3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 function skyC(x, y, z, alt) {
   const l = Math.hypot(x, y, z),
@@ -22,7 +23,7 @@ function skyC(x, y, z, alt) {
     day = ss(-0.12, 0.25, s.y),
     up = Math.max(y / l, 0),
     thin = clamp((alt - 3000) / 7000, 0, 1),
-    low = 1 - ss(0.02, 0.42, s.y),
+    low = 1 - ss(0.02, WHITE, s.y),
     p = clamp(mu, 0, 1),
     c = U.uSunC.value;
   if (SKY) {
@@ -60,7 +61,7 @@ function lightC() {
   if (SKY) U.uSunC.value.set(...SKY.sun.map(v => v * k * lerp(0.45, 1, ss(0, 0.45, e))));
   else
     U.uSunC.value.set(
-      ...mix3([1, 0.36, 0.12], mix3([1, 0.76, 0.52], [1, 0.95, 0.88], ss(0.1, 0.42, e)), ss(-0.02, 0.16, e)).map(v => v * k),
+      ...mix3([1, 0.36, 0.12], mix3([1, 0.76, 0.52], [1, 0.95, 0.88], ss(0.1, WHITE, e)), ss(-0.02, 0.16, e)).map(v => v * k),
     );
   UL.uZen.value.set(...skyC(-s.x * 0.4, 1, -s.z * 0.4, 6000));
   UL.uHz.value.set(...skyC(s.x, 0.12, s.z, 6000));

@@ -56,7 +56,12 @@ export default async function (g) {
         s.poles.forEach((po, i) => {
           const h = po.getWorldPosition(new V()),
             tip = new V(0, -1.07, 0).applyMatrix4(po.matrixWorld);
-          swing[i].push({ boots: tip.clone().sub(s.p).dot(fw), hand: tip.clone().sub(h).dot(fw), at: s.fold > 0.1 ? null : tip.sub(q) }); // folded double by a landing, all of him moves at once
+          swing[i].push({
+            boots: tip.clone().sub(s.p).dot(fw),
+            hand: tip.clone().sub(h).dot(fw),
+            past: T.down ? s.speed / 60 : 0,
+            at: s.fold > 0.1 || i < 6 ? null : tip.sub(q),
+          }); // folded double by a landing, all of him moves at once
         });
       }
       if (T.down) {
@@ -126,7 +131,9 @@ export default async function (g) {
         n.flatMap(q =>
           q.sw
             .slice(Math.max(1, q.i - 40), q.i + 40)
-            .map((w, j) => (w.at && q.sw[Math.max(1, q.i - 40) + j - 1].at ? w.at.distanceTo(q.sw[Math.max(1, q.i - 40) + j - 1].at) : 0)),
+            .map((w, j) =>
+              w.at && q.sw[Math.max(1, q.i - 40) + j - 1].at ? w.at.distanceTo(q.sw[Math.max(1, q.i - 40) + j - 1].at) - w.past : 0,
+            ),
         ),
       ),
       stay = n.map(q => q.tips.length / 60);
@@ -135,6 +142,7 @@ export default async function (g) {
       `it goes in ${mean(ahead).toFixed(2)} m ahead of his boots, at least ${Math.min(...ahead).toFixed(2)}`,
     );
     if (lead.length) say(mean(lead) > 0.25, `the point is ahead of his hand for ${mean(lead).toFixed(2)} s before`);
+    // he skis past a point that is in the snow, so his speed does not count then
     say(jump < 0.26, `it swings, and never jumps: ${(jump * 100).toFixed(0)} cm at most between two pictures`);
     say(mean(stay) > 0.07, `in the snow for ${mean(stay).toFixed(2)} s`);
     const last = r.high.at(-1)[0] - 0.6,

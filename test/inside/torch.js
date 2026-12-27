@@ -2,9 +2,11 @@
 import * as THREE from 'three';
 import { terr } from '/game/tiles.js';
 import { cam } from '/game/render.js';
+import { sunDir } from '/game/core.js';
 import { go } from './helpers.js';
 
 export default async function (g) {
+  if (sunDir(20.5)[1] > 0 && sunDir(0)[1] > 0 && sunDir(3)[1] > 0) return 'the sun never sets here, so he needs no headlamp';
   const s = g.skier,
     o = [],
     D = 57.3,

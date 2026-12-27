@@ -2,7 +2,7 @@
 import { T, NEAR, COARSE, HALF, bil, inside } from './map.js';
 import { ss, vn } from './math.js';
 import { snowMap, crustMap, softOf, iceOf, crustOf } from './snow.js';
-import { SNOW, SET, DAY, WHERE } from './day.js';
+import { SNOW, SET, DAY, WHERE, MOUNTAIN } from './day.js';
 import { sunAt } from './sun.js';
 import { ridgeRock, ownAt, hollowAt } from './measured.js';
 import { rockAt, iceAt, cwmAt, carvedAt } from './cover.js';
@@ -104,6 +104,7 @@ export function snowInit() {
 // where the wind has carved the snow into ridges (1) or packed it smooth (0)
 export function carveInit() {
   snowInit();
+  const RIDGES = MOUNTAIN.ridges;
   const { n, res } = COARSE;
   for (let j = 0, k = 0; j < n; j++)
     for (let i = 0; i < n; i++, k += 4) {
@@ -114,8 +115,8 @@ export function carveInit() {
       T.nc[k + 2] =
         255 *
         (1 - 0.85 * softAt(x, z)) *
-        ss(0.4, 0.62, vn(a / 260 + 9, b / 130) * 0.65 + vn(a / 95, b / 60 + 4) * 0.35) *
+        ss(0.4 - RIDGES * 0.18, 0.62 - RIDGES * 0.04, vn(a / 260 + 9, b / 130) * 0.65 + vn(a / 95, b / 60 + 4) * 0.35) *
         (1 - (0.8 * T.nc[k]) / 255) *
-        (1 - (0.55 * T.nc[k + 1]) / 255);
+        (1 - (0.55 * (1 - RIDGES * 0.8) * T.nc[k + 1]) / 255);
     }
 }

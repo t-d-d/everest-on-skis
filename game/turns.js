@@ -51,6 +51,7 @@ export class Turns {
       this.dir = d;
       // towards the fall line, or across it: turning on away from it he has done so already
       if (off * d > -0.35 && this.t > AGAIN && speed > 1.2 && slope > 4) {
+        if (this.on) this.end(); // the other pole may still be in the snow, if he changes his mind
         this.side = d;
         this.t = 0;
         this.touch = 0;

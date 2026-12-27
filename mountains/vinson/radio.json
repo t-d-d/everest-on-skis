@@ -1,0 +1,27 @@
+{
+"branscomb.summit": [
+0,
+6.522,
+"You're on top of Antarctica. It's half past eight at night, and the sun isn't going anywhere. Follow the ridge east, then turn down to the left."
+],
+"branscomb.bowl": [
+6.822,
+2.265,
+"Lovely and open here. Let them run."
+],
+"branscomb.highcamp": [
+9.387,
+5.405,
+"High Camp. The edge is just ahead. A thousand metres of slope below it, down the side of the west face."
+],
+"branscomb.foot": [
+15.091,
+3.109,
+"The steep part is over. Look left: that is the west face."
+],
+"branscomb.lowcamp": [
+18.501,
+2.889,
+"That's Low Camp. Soup's on. Mind the sunburn."
+]
+}

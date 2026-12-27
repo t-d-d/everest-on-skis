@@ -10,6 +10,10 @@ import { T } from './core.js';
 
 const v3 = new V3();
 const { gravity: FALLS, air: THICK, dust: DUST } = MOUNTAIN.world; // thick air holds the powder up; where there is next to none it flies in long arcs
+// ice crystals turn as they fall: each is all but unseen, and flashes now and then, most of all towards the sun
+const GLINT = MOUNTAIN.halo
+  ? `float mu=max(dot(normalize(p-cameraPosition),uSun),0.); a*=.2+${(MOUNTAIN.halo * 9).toFixed(1)}*pow(.5+.5*sin(uTime*(1.5+4.*position.y)+position.x*400.),30.)*(.12+pow(mu,5.));`
+  : '';
 export let flakes, spray;
 const SP = { n: 1100, i: 0, c: [], p: [], v: [], l: [] };
 export function particles() {
@@ -31,7 +35,9 @@ export function particles() {
         uL: { value: new V3() },
       },
       vertexShader:
-        'uniform vec3 uOff,uC;uniform float uPx;varying float a;void main(){vec3 B=vec3(26.,16.,26.);vec3 p=(fract(position+(uOff-uC)/B)-.5)*B+uC;vec4 v=viewMatrix*vec4(p,1.);float d=-v.z;a=smoothstep(.6,2.5,d)*(1.-smoothstep(8.,13.,d))*(.35+.65*position.x);gl_Position=projectionMatrix*v;gl_PointSize=uPx*(.010+.018*position.z)/max(d,.3);}',
+        'uniform vec3 uOff,uC,uSun;uniform float uPx,uTime;varying float a;void main(){vec3 B=vec3(26.,16.,26.);vec3 p=(fract(position+(uOff-uC)/B)-.5)*B+uC;vec4 v=viewMatrix*vec4(p,1.);float d=-v.z;a=smoothstep(.6,2.5,d)*(1.-smoothstep(8.,13.,d))*(.35+.65*position.x);' +
+        GLINT +
+        'gl_Position=projectionMatrix*v;gl_PointSize=uPx*(.010+.018*position.z)/max(d,.3);}',
       fragmentShader:
         'uniform float uA;uniform vec3 uL;varying float a;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(uL,smoothstep(.5,.1,r)*a*uA);}',
     }),

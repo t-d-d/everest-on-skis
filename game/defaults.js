@@ -7,6 +7,7 @@ export const defaults = ({ top, thaw }) => {
     // --- must be given: k (the name of its folder), name, descents, lat, lon, top { x, z, alt }, wind [x, z] (the way it blows, length 1), thaw { warm, cold } (how high the sun melts the surface on a fine afternoon, in the warmest and the coldest week)
     about: '', // one line about it, for the front page and for links sent to somebody
     stage: null, // a word beside its name, such as 'Early access', for one that is not finished
+    hidden: false, // left off the front page: only somebody with the link finds it
     cover: null, // where its picture is taken from (test/cover.js): from: which side, in degrees, 0 north and 90 east. away: how far from the top. up: how far above it. at: looking so far above it. wide: the angle of the lens
     from: 0, // no snow map below this height
     store: [7, 0], // how the height maps are kept: so many steps a metre, counted from this height. The same as in build.json
@@ -40,6 +41,10 @@ export const defaults = ({ top, thaw }) => {
       creaks: null, // between these heights the ice is heard to creak and fall. null: wherever it is broken
     },
 
+    gold: 0, // how early a sinking sun turns golden. 0: as in the Himalaya, in the last hour. 1: while it is still twice as high
+    ridges: 0, // hard ridges cut into the snow by the wind, over and above the usual. 1: everywhere, as on the ice of Antarctica
+    halo: 0, // ice crystals in still, very cold air: a ring round the sun, a bright spot either side of it, and glints in the air. 0: none, 1: strong
+
     valley: null, // where the sea of cloud hangs lower: { x, z, clear: [near, far], cloud, onMap }
 
     // The colour of the bare rock, 0 to 1 in red, green, blue. The layers are painted on in turn.
@@ -59,6 +64,7 @@ export const defaults = ({ top, thaw }) => {
     },
     plume: { x: top.x, z: top.z, along: [0, 1], length: 0 }, // the great one off the summit: the stretch of crest it streams from, and which way that runs. No length: none
 
+    blue: 0, // the colour of bare ice, and of snow in the shade. 0: more grey than blue, as filmed on Everest. 1: deep blue, as under a clear sky with a low sun
     // How the film was graded: greener and warmer low on the mountain
     tint: { haze: [below(1549), below(549)], low: [below(2249), below(1049)], walls: [below(2349), below(1549)] },
     trees: [thaw.cold - 1000, thaw.cold - 200],
