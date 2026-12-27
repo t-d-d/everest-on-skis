@@ -232,16 +232,19 @@ OpenStreetMap has only the main ones. The laser has them all: `tools/wyddfa/wall
 
 `tools/wyddfa/water.py` takes them from OpenStreetMap and moves each stream to the bottom of its bed. Nobody maps how wide they are, so that is a guess: keep them small. `flooded` in `run.py` cuts them down through the snow and writes how high the water lies, and `game/water.js` lays the water in, with its sound. A bridge of snow lies over a stream wherever the path crosses it. A lake as low as this one is open water, and he is lost if he goes in. Its bed must lie below the water on the 8 m map as well (`tweaks.py`), or white islands show. `node test/run.js water` checks it all.
 
-The order: `fetch.py`, `paths.py`, `walls.py`, `water.py`, `tools/build.py wyddfa ground`, `run.py`, `rail.py`. After a change to only the west side, `run.py west` and `rail.py` are enough, half a minute.
+The order: `fetch.py`, `paths.py`, `walls.py`, `water.py`, `tools/build.py wyddfa ground`, `run.py`, `rail.py`, `trees.py`. After a change to only the west side, `run.py west`, `rail.py` and `trees.py` are enough, two minutes.
 
 ### Trees
 
-Only where a way down goes through a real forest. The Brévent has them: `woods` in `mountain.js` is the box they are in, and `tools/brevent/trees.py` writes `ground/trees.bin` and `ground/trees.json`. A mountain with trees needs `built` too, for their shadows.
+Where a way down goes through a real forest, or past trees that people would miss. `tools/<mountain>/trees.py` writes `ground/trees.bin` and `ground/trees.json`, with `tools/woods.py`, which finds the tops and packs them. A mountain with trees needs `built` too, for their shadows. There are two sorts of place:
+
+- **A forest**, as on the Brévent: `woods: { painted: [box] }` in `mountain.js`. Beyond 2.3 km the ground in the box is painted as forest instead.
+- **Trees here and there**, as in the valley west of Yr Wyddfa, where sheep graze the hill bare: `woods: { on: 'snowdonranger' }`, the way down they are there for. Nothing is painted, and each is drawn as far as it can be seen. `trees` in `mountain.js` stays `NEVER`. They come after `rail.py`, for they are kept off the railway, the walls of buildings, the lake and the way down.
 
 1. **Where they stand and how tall they are**: the laser. Take the bare ground from the top surface, and each peak in what is left is the top of a tree. How far it slopes away all round is the width of its crown.
-2. **What they are**: the national forest map says spruce, larch or broad-leaved for each patch. Larches and broad-leaved trees are bare in winter.
+2. **What they are**: the national forest map says spruce, larch or broad-leaved for each patch. Larches and broad-leaved trees are bare in winter. Where no map says, look at photos: in the Welsh valleys nearly all are broad-leaved outside the plantations.
 3. **Where there must be none**: the script leaves out those in buildings, within 9 m of a lift and within 5 m of the middle of a piste. Run it again when a piste or a lift moves.
-4. **How much they cost**: `game/trees.js` has four shapes, from twelve rows of branches close by to a plain cone far off, and draws one 128 m square at a time. Beyond 2.3 km the ground is painted as forest instead. Keep the box to what he skis through: each 10,000 trees are 40 kB to load.
+4. **How much they cost**: `game/trees.js` has four shapes, from twelve rows of branches close by to a plain cone far off, and four more for bare trees, from a trunk that forks four times to one that forks once. It draws one 128 m square at a time. Keep the box to what he skis through: each 10,000 trees are 40 kB to load.
 5. **Check it**: `node test/run.js woods`. None may stand on a piste, in a house or under a lift, he must not get through one, and none may come between him and the camera.
 
 ## Somewhere that is not on Earth

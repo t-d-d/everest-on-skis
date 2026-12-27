@@ -51,6 +51,13 @@ export default async () => {
   for (const p of T.pistes ?? []) along(p.pts ?? p.p, p.name ?? p.k, 4.5);
   for (const l of T.built?.lifts ?? []) along(l.at, l.kind, 6);
   for (const h of T.built?.houses ?? []) along([...h.roof, h.roof[0]], h.look, 0.5);
+  for (const w of T.built?.rails ?? [])
+    along(
+      Array.from({ length: w.at.length / 3 }, (_, i) => w.at.slice(i * 3, i * 3 + 2)),
+      'the railway',
+      3,
+    );
+  if (!T.pistes) along(T.line.pts, 'the way down', 2.5);
 
   // straight at a trunk, and past the same one
   const s = g.skier,
@@ -126,8 +133,9 @@ export default async () => {
     treesStep();
   };
   aim(60);
+  // four shapes with needles and four without: each kind there is needs all of its own
   const shapes = [...new Set(ours.map(m => m.material))].map(k => ours.filter(m => m.visible && m.material === k).length);
-  if (shapes.length !== 4 || shapes.some(n => !n)) bad.push(`squares drawn in each of the shapes: ${shapes}`);
+  if (shapes.length % 4 || shapes.slice(0, 4).some(n => !n)) bad.push(`squares drawn in each of the shapes: ${shapes}`);
   const both = (fov, side) => {
     aim(fov, side);
     const a = look(true);

@@ -55,7 +55,8 @@ export default {
     glare: NEVER,
   },
   tint: { haze: CLEAR, low: CLEAR, walls: CLEAR },
-  trees: NEVER,
+  trees: NEVER, // none so close together that the ground is painted as forest
+  woods: { on: 'snowdonranger' }, // but those that stand in the valley are there one by one
   flags: [0xf2f2ee, 0x1f8a48, 0xc8202a], // white, green and red, as the flag of Wales
   settings: {
     soft: { patches: [0.35, 0.22], tips: { lean: 0.5, brake: 0.4, run: 0.45 } },
@@ -64,5 +65,5 @@ export default {
   phrases: { steep: 'It steepens below you. Pick your line.', roll: 'Rollover below. Hop off the edge of it, if you like.' },
   download: 10e6,
   credits:
-    'Terrain: 1 m LiDAR 2020 to 2023, Welsh Government. Contains public sector information licensed under the Open Government Licence v3.0. Further off: Copernicus DEM © DLR/Airbus, provided under Copernicus by the EU and ESA. Paths, railways, buildings, water and names: © OpenStreetMap contributors.',
+    'Terrain: 1 m LiDAR 2020 to 2023, Welsh Government. Contains public sector information licensed under the Open Government Licence v3.0. Further off: Copernicus DEM © DLR/Airbus, provided under Copernicus by the EU and ESA. Paths, railways, buildings, water, woods and names: © OpenStreetMap contributors.',
 };

@@ -62,7 +62,7 @@ export async function load(tick) {
     Promise.all(measured.walls.map(both)),
     Promise.all(patches.map(l => pic(l.f))),
     MOUNTAIN.pistes ? json('pistes.json') : null,
-    MOUNTAIN.woods
+    MOUNTAIN.woods && (MOUNTAIN.woods.painted || MOUNTAIN.woods.on === DAY.k)
       ? Promise.all([json('trees.json'), fetch(GROUND + 'trees.bin', ASK).then(r => r.arrayBuffer())]).then(([w, bin]) => ({ ...w, bin }))
       : null,
   ]);
