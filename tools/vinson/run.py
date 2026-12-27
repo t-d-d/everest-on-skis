@@ -27,7 +27,9 @@ def measured(m):
     up = np.median(near - z)
     print(f'  raised by {up:.1f} m to meet the big map')
     mask = np.asarray(Image.open(m.ground / 'near_m.webp').convert('RGB'))[..., 0] / 255.
-    return z + up, np.clip(map_coordinates(mask, at, order=1), 0, 1)
+    z = z + up
+    z = z + G(near - z, 20)  # and where the big map was bent to meet a surveyed height, such as the top, bend with it
+    return z, np.clip(map_coordinates(mask, at, order=1), 0, 1)
 
 
 def run(m):

@@ -19,8 +19,8 @@ export default {
       k: 'summit',
       n: 'Summit',
       alt: 4892,
-      x: 2692,
-      z: 380,
+      x: 2706,
+      z: 378,
       radio:
         "You're on top of Antarctica. It's half past eight at night, and the sun isn't going anywhere. Follow the ridge east, then turn down to the left.",
       say: 'East along the ridge, then left, down onto the glacier.',

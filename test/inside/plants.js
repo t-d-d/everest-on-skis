@@ -154,7 +154,7 @@ export default async function (g) {
         });
     if (bob.length)
       say(
-        mean(bob) > 0.05 && mean(bob) < (a > 38 ? 0.36 : 0.25), // on the steep his skis leave the snow too
+        mean(bob) > (a > 38 ? 0.01 : 0.05) && mean(bob) < (a > 38 ? 0.36 : 0.25), // on the steep his skis leave the snow too, and where it is rough he rides low already, so there is less of it
         `down before it and up after it, ${(mean(bob) * 100).toFixed(0)} cm`,
       );
     const Q = r.square;

@@ -11,7 +11,7 @@ export default {
   descents: [branscomb],
   lat: -78.5254,
   lon: -85.6171,
-  top: { x: 2692, z: 380, alt: 4892 },
+  top: { x: 2706, z: 378, alt: 4892 },
   wind: [0.2, -0.98], // off the polar plateau, from the south
   thaw: { warm: -1500, cold: -2500 }, // nothing ever melts here
   peaks: [
