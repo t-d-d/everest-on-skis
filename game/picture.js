@@ -20,8 +20,8 @@ export let rt, // the picture, before cloud and light are laid over it
   mist,
   mistM,
   cl = [];
-const { top, heights } = MOUNTAIN,
-  { glare, frost } = heights;
+const { heights } = MOUNTAIN,
+  { glare, glareEnds, frost } = heights;
 function forgetMSAA() {
   const b = R.properties.get(rt).__webglMultisampledFramebuffer;
   if (!b) return;
@@ -216,8 +216,7 @@ export function picture(dt) {
   }
   f.uFade.value = G.fade;
   f.uExp.value =
-    lerp(1.3, 0.84, ss(-0.05, 0.45, U.uSun.value.y)) *
-    lerp(1, 0.5, ss(...glare, cam.position.y) * ss(top.alt + 551, top.alt + 151, cam.position.y));
+    lerp(1.3, 0.84, ss(-0.05, 0.45, U.uSun.value.y)) * lerp(1, 0.5, ss(...glare, cam.position.y) * ss(...glareEnds, cam.position.y));
   /* the camera stops down for sunlit snow and a thin, dark sky */ const hi = G.skier.g.visible
     ? clamp((G.skier.p.y - frost[0]) / (frost[1] - frost[0]), 0, 1)
     : 0;

@@ -24,7 +24,7 @@ export default {
   gold: 1,
   blue: 1,
   tint: { haze: [0, 1], low: [0, 1], walls: [0, 1] }, // none of the green of Everest's lower slopes
-  heights: { glare: [1800, 2600] },
+  heights: { glare: [1800, 2600], glareEnds: [31000, 30000] },
   rock: {
     // quartzite, tan and brown, with greenish and red-brown beds, standing on edge
     base: [0.2, 0.158, 0.122],

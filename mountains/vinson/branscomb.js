@@ -12,7 +12,7 @@ export default {
     'A test of how Antarctica looks. The ground is a 2 metre satellite survey and the way down is the climbers’ normal route. The snow is a guess',
   blurb: 'Summit to Low Camp, 2,100 metres down, late in the evening, in full sun.',
   done: 'Low Camp',
-  view: { from: 0.25, menu: [-900, 5200, -900], map: [300, 5200, -1200], far: 9500, hours: 21.6 },
+  view: { from: -1.95, menu: [900, 3700, -1300], map: [700, 3700, -1200], far: 7500, hours: 23 },
   places: [
     {
       k: 'summit',
