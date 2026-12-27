@@ -3,7 +3,6 @@ export default {
   k: 'brevent',
   route: 'Freestyle',
   line: 'The pistes of the Brévent',
-  stage: 'Early access', // shown beside it on the start screen
   road: 'brevent',
   date: [2025, 3, 4], // only for how high the sun stands
   when: 'a powder day',

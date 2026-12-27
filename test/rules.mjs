@@ -1,11 +1,13 @@
 // What keeps the parts apart, checked by reading the files. No browser, about a second: node test/rules.mjs
 // 1. The game knows no mountain. Only game/day.js reads mountains/, and no other file has a mountain's name, a camp's or a person's in it
 // 2. The tools know no mountain, except in the folder that is named after it
-// 3. Every mountain and descent is whole: its maps, its line, its places in order, and a radio clip that says what the file says
+// 3. The pages of the website say what the mountains say
+// 4. Every mountain and descent is whole: its maps, its line, its places in order, and a radio clip that says what the file says
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import MOUNTAINS from '../mountains/index.js';
+import { pages } from '../tools/pages.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'),
   at = (...p) => path.join(root, ...p),
@@ -57,6 +59,8 @@ for (const f of fs.readdirSync(at('tools')).filter(f => f.endsWith('.py'))) {
   s.split('\n').forEach((l, i) => NAMES.test(l) && bad.push(`tools/${f}:${i + 1} names ${l.match(NAMES)[0]}`));
 }
 
+for (const [f, want] of Object.entries(pages()))
+  if (!fs.existsSync(at(f)) || read(f) !== want) bad.push(`${f} is not what the mountains say now. Run node tools/pages.mjs`);
 const general = json('assets', 'radio.json'),
   phrases = json('tools', 'phrases.json'),
   same = (ix, k, words, from) => {
@@ -67,6 +71,9 @@ for (const k in phrases) same(general, k, phrases[k], 'tools/phrases.json');
 const seen = {};
 for (const m of MOUNTAINS) {
   const home = `mountains/${m.k}`;
+  if (!m.credits) bad.push(`${home}/mountain.js: credits must say where the ground comes from`);
+  for (const f of ['cover.webp', 'share.jpg', 'icon-180.png', 'icon-192.png', 'icon-512.png'])
+    if (!fs.existsSync(at(home, f))) bad.push(`${home}/${f} is missing. Run node test/cover.js ${m.k}`);
   for (const f of ['near_h.webp', 'far_h.webp', 'near_m.webp', 'far_m.webp', 'near_c.png', 'near_i.webp', 'routes.json'])
     if (!fs.existsSync(at(home, 'ground', f))) bad.push(`${home}/ground/${f} is missing. Run tools/build.py ${m.k}`);
   if (m.measured?.patches)

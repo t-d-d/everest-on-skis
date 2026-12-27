@@ -1,15 +1,15 @@
 # Everest on skis
 
-A browser game about finding the way down Everest on skis. The terrain comes from real elevation and satellite data.
+A browser game about finding the way down real mountains on skis. It began with Everest and now has four, each a game of its own with its own page, loading picture and home screen icon. The front page lists them. The terrain comes from real elevation and satellite data.
 
-There are two descents, each set on the day it was skied, with that day's date, light and snow:
+**Everest** has two descents, each set on the day it was skied, with that day's date, light and snow:
 
 - **South side**: Andrzej Bargiel's line, 22 September 2025, from the summit to Base Camp. Matched to film of that day.
 - **North face**: Jim Morrison's line, 15 October 2025, down the Hornbein and Japanese Couloirs to the Rongbuk Glacier. Worked out from satellite data and reports. The shape of the Hornbein Couloir up close is a guess from written descriptions.
 
 You can still ski anywhere on the mountain on either day.
 
-There is also a first try at **K2**, made from satellite data and NASA's 8 m survey, with nothing measured from film: Andrzej Bargiel's line of 22 July 2018, from the summit to the Godwin-Austen Glacier. It is on the start screen, marked Early access.
+**K2** is a first try, made from satellite data and NASA's 8 m survey, with nothing measured from film: Andrzej Bargiel's line of 22 July 2018, from the summit to the Godwin-Austen Glacier. It is marked Early access.
 
 **The Brévent**, above Chamonix, is for playing: hops, tricks and jumps all the way down. Seven marked pistes to choose from, with their real names and colours, and where two part the way on the snow splits and each branch has a sign. Take either one. And one run off the pistes: the Couloir Bellin, 40 degrees down a gully beside the summit cliff and out through the bowl to Chamonix. Dots lead to the drop-in, and after that nothing is marked. The ground is IGN's laser survey, measured to the metre. The jumps are the mountain's own lips and rolls, made bigger, with smooth landings, and he floats a little: in the air he has three quarters of his weight. The flat parts are rolled smooth, so he keeps his speed. The lifts, stations, restaurants and huts stand where they really are, at their real heights, and the lifts are running. So do the trees along Nants and round it, 58,000 of them, each as tall as it is: spruces under snow, bare larches and broad-leaved trees. Do not ski into any of it.
 
@@ -25,7 +25,7 @@ There is no build step. Serve this folder and open it in a browser with WebGL2:
 python3 -m http.server 8000
 ```
 
-Then go to http://localhost:8000. The page loads three.js and its fonts from the web.
+Then go to http://localhost:8000, or straight to a mountain, such as http://localhost:8000/k2/. The page loads three.js and its fonts from the web.
 
 | Key | Does |
 | --- | --- |
@@ -86,8 +86,9 @@ With either kind of help, a big coloured sign comes up at the top just before th
 
 | Folder | What is in it |
 | --- | --- |
+| `index.html`, `front.css` | The front page. It and a page for each mountain (`everest/`, `k2/` and so on) are written by `node tools/pages.mjs`, from `tools/pages/` and what each mountain says about itself. Change it there, not in the pages |
 | `game/` | The engine. It knows no mountain by name. `main.js` starts it, `settings.js` has the numbers for snow and skiing, `defaults.js` lists everything a mountain can say about itself |
-| `mountains/` | One folder for each mountain: `mountain.js`, a file for each descent, `build.json` (what its ground is made from), the radio's words, and `ground/`, the finished maps |
+| `mountains/` | One folder for each mountain: `mountain.js`, a file for each descent, `build.json` (what its ground is made from), the radio's words, its picture and icons, and `ground/`, the finished maps |
 | `tools/` | Makes the ground from satellite data, finds the lines, speaks the radio. `tools/everest/` is what was measured from film of Everest and is laid on top |
 | `assets/` | Sounds, music and pictures used on every mountain |
 | `test/` | Checks |
@@ -147,6 +148,7 @@ Or one part:
 | `node test/run.js` | The scripts in `test/inside/`, each run in the game. Add names for just those: `node test/run.js soft ice` |
 | `node test/run.js --day bargiel2018` | What a new descent has to pass |
 | `node test/shots.js sheet.png` | Every planned drone shot on one sheet. `DAY=morrison` in front for another descent |
+| `node test/home.js` | The front page, that every mountain has its own page, name, icon and picture, and that old links still work |
 | `node test/touch.js`, `playing.js`, `back.js`, `menu.js`, `map.js`, `settings.js`, `switch.js`, `install.js`, `opening.js`, `fresh.js` | Real touches and clicks: skiing and looking around on phones, the buttons, going back, the start screen, the map, the settings, changing descent, the home screen button and the edges of an iPhone, the opening flight, and that an update leaves no old files behind |
 | `node test/view.mjs` | Where the view points in turns, traverses and climbs |
 

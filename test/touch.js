@@ -8,7 +8,7 @@ const { serve, browser, offline } = require('./lib'), out = process.argv[2];
     p.on('pageerror', e => ok(N + e.message, false)); await offline(p);
     if (!kind) await p.addInitScript(() => { delete DeviceOrientationEvent.requestPermission; }); // as on Android, where it just works
     if (kind) await p.addInitScript(k => { window.asked = 0; DeviceOrientationEvent.requestPermission = () => { window.asked++; window.tapped = navigator.userActivation.isActive; return Promise.resolve(k === 'refused ' ? 'denied' : 'granted'); }; }, kind);
-    await p.goto(site.url + '#debug'); await p.waitForFunction(() => window.__g && __g.ready, null, { timeout: 80000 });
+    await p.goto(site.at('debug')); await p.waitForFunction(() => window.__g && __g.ready, null, { timeout: 80000 });
     await ev(() => { __g.scale = .15; __g.resize(); __g.shots = false; __g.manual = true; __g.draw(.01); }); const box = () => ev(() => !document.getElementById('tilt').hidden);
     // hold the phone: turned left or right, and tipped, by some degrees. The readings are sent as the browser would send them
     const D = 57.29578, mul = (A, B) => A.map((_, i) => A.map((_, j) => A[i].reduce((s, v, k) => s + v * B[k][j], 0))), rot = (x, d) => { const a = d / D, c = Math.cos(a), s = Math.sin(a); return x === 'x' ? [[1, 0, 0], [0, c, -s], [0, s, c]] : x === 'y' ? [[c, 0, s], [0, 1, 0], [-s, 0, c]] : [[c, -s, 0], [s, c, 0], [0, 0, 1]]; };

@@ -5,6 +5,9 @@ import bargiel2018 from './bargiel2018.js';
 export default {
   k: 'k2',
   name: 'K2',
+  about: 'The second highest, and steeper, by the line of the first ski descent.',
+  stage: 'Early access',
+  cover: { from: 160, away: 8500, up: -1500, at: -1300, wide: 34 },
   descents: [bargiel2018],
   lat: 35.8825,
   lon: 76.5133,

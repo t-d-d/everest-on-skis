@@ -5,18 +5,18 @@ const http = require('http'), fs = require('fs'), path = require('path');
 let bad = 0;
 const ok = (what, good, more = '') => { if (!good) bad++; console.log(good ? 'ok  ' : 'FAIL', what, more); };
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
-const MARKED = ['game/main.js', 'game/ui.js', 'game/run.js', 'mountains/index.js'], EXPIRED = ['game/run.js', 'mountains/index.js']; // the second visit finds these gone from the phone, and the rest still there
+const PAGE = 'everest/', MARKED = ['game/main.js', 'game/ui.js', 'game/run.js', 'mountains/index.js'], EXPIRED = ['game/run.js', 'mountains/index.js']; // the second visit finds these gone from the phone, and the rest still there
 
 (async () => {
   let version = 1, asked = [], index = 600;
   const s = http.createServer((q, r) => {
-    const u = q.url.split('?')[0].slice(1) || 'index.html', three = u === 'three.js', file = three ? process.env.THREE_JS : path.join(ROOT, u);
+    const u = q.url.split('?')[0].slice(1).replace(/(^|\/)$/, '$1index.html'), three = u === 'three.js', file = three ? process.env.THREE_JS : path.join(ROOT, u);
     fs.readFile(file, (e, d) => {
       if (e) { r.writeHead(404); return r.end(); }
-      if (u === 'index.html') d = String(d).replace(/"three":"[^"]*"/, '"three":"/three.js"').replace(/<link rel="stylesheet" href="https[^>]*>/, '').replace('<body', `<body data-version="${version}"`);
+      if (u === PAGE + 'index.html') d = String(d).replace(/"three":"[^"]*"/, '"three":"/three.js"').replace(/<link rel="stylesheet" href="https[^>]*>/, '').replace('<body', `<body data-version="${version}"`);
       if (u === 'style.css') d = d + `\n#load { --version: ${version}; }`;
       if (MARKED.includes(u)) d = d + `\n(globalThis.got ??= {})['${u}'] = ${version};`;
-      const tag = `"${version}-${d.length}"`, h = { 'content-type': TYPES[path.extname(u)] || 'application/octet-stream', etag: tag, 'last-modified': new Date(Date.UTC(2026, 0, version)).toUTCString(), 'cache-control': `max-age=${u === 'index.html' ? index : EXPIRED.includes(u) ? 0 : 600}` };
+      const tag = `"${version}-${d.length}"`, h = { 'content-type': TYPES[path.extname(u)] || 'application/octet-stream', etag: tag, 'last-modified': new Date(Date.UTC(2026, 0, version)).toUTCString(), 'cache-control': `max-age=${u === PAGE + 'index.html' ? index : EXPIRED.includes(u) ? 0 : 600}` };
       asked.push(`${q.method} ${u}`);
       if (q.headers['if-none-match'] === tag) { r.writeHead(304, h); return r.end(); }
       r.writeHead(200, h); r.end(q.method === 'HEAD' ? undefined : d);
@@ -25,7 +25,7 @@ const MARKED = ['game/main.js', 'game/ui.js', 'game/run.js', 'mountains/index.js
   const url = `http://127.0.0.1:${s.address().port}/`, b = await browser();
   const visit = async (c, what, want) => {
     const p = await c.newPage(); let loads = 0; p.on('pageerror', e => ok(what + ': ' + e.message, false)); p.on('framenavigated', () => loads++); asked = [];
-    await p.addInitScript(() => sessionStorage.setItem('chosen', '1')); await p.goto(url + '#debug'); await p.waitForFunction(n => Object.keys(window.got || {}).length === n, MARKED.length, { timeout: 30000 }).catch(() => 0);
+    await p.addInitScript(() => sessionStorage.setItem('chosen', '1')); await p.goto(url + PAGE + '#debug'); await p.waitForFunction(n => Object.keys(window.got || {}).length === n, MARKED.length, { timeout: 30000 }).catch(() => 0);
     const got = await p.evaluate(() => ({ ...window.got, page: +document.body.dataset.version, style: +getComputedStyle(document.getElementById('load')).getPropertyValue('--version') }));
     ok(what, Object.keys(got).length === MARKED.length + 2 && Object.values(got).every(v => v === want), JSON.stringify(got)); ok(what + ': loaded at most twice', loads <= 2, loads);
     return { p, js: [...new Set(asked)].filter(a => /^GET .*\.js$/.test(a) && !EXPIRED.includes(a.slice(4))) };

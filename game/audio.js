@@ -17,7 +17,7 @@ const CHORDS = [
 ]; // what a single note may be picked from, an octave up
 const unpack = (b, rate = 44100) => new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, rate).decodeAudioData(b),
   get = f =>
-    fetch('assets/' + f).then(r => {
+    fetch(new URL('../assets/' + f, import.meta.url)).then(r => {
       if (!r.ok) throw new Error(f + ' ' + r.status);
       return r;
     });

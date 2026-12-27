@@ -18,7 +18,7 @@ The ground is made the same way. `tools/ground.py` works out a whole mountain fr
 | Word | Means |
 | --- | --- |
 | mountain | One map and everything on it. It has a folder in `mountains/` |
-| descent | One person's way down on one day. The page address picks it: `#morrison` |
+| descent | One person's way down on one day. The page address picks it: `everest/#morrison` |
 | line | The way down itself, a list of points in `ground/routes.json`. A descent names its line in `road` |
 | place | A named spot on the line: a camp, a gully, the finish |
 | start | A place with a `grade`. You can begin there, and you ski down to the next start. From the top you go all the way |
@@ -63,7 +63,7 @@ Then: `node test/run.js soft ice crust --day <descent>`. They check that each st
 
 ### What a descent says
 
-- `route`: the side of the mountain. The start screen shows it with the mountain's name and the year. `stage`: a word beside that, such as `Early access`, for one that is not finished. Leave it out otherwise.
+- `route`: the side of the mountain. The start screen shows it with where it ends (`done`), if the mountain has more than one.
 - `view.over`: only for a descent that does not start on the mountain's own top: `{ x, z, alt }` of the top it does start on, for the opening flight to pass over
 - `view.fly`: only if the opening flight needs help. It is worked out from the mountain and the line (`game/fly.js`), so try it first. `node test/opening.js pictures` checks it.
 - `film`: the film it is inspired by, linked at the bottom of the start screen: `name`, `by` (whose channel) and `at` (its address). Link only what the makers put up themselves, not somebody's copy. Leave it out if there is none.
@@ -137,7 +137,8 @@ You need its name, the surveyed height of the top, and the day somebody skied it
 3. **Choose the picture**: `python tools/fetch.py <name> look` puts the twelve clearest on one sheet. Clear over the whole picture is not the same as clear over the summit. Cloud comes out as rock. Name the best in `picture.near`.
 4. **Make the ground**: `python tools/build.py <name>`. Two to three minutes. It fetches everything and writes `mountains/<name>/ground/`. It says LOOK if the top of the mountain is not where you put it.
 5. **Write `mountain.js`.** K2's has all that is needed: `lat`, `lon`, `top`, `wind`, `thaw`, and rock colours. `wind` is the way the main winter wind blows. In pictures the cornices show it: they grow downwind. `thaw` is how high the surface melts on a fine afternoon in the warmest and in the coldest week: below that, ice comes from melting and freezing, and from 600 m above it, it is old glacier ice.
-6. **Add it to `mountains/index.js`**, and add a descent as above. The page address `#<descent>` opens it.
+6. **Add it to `mountains/index.js`**, and add a descent as above. Each mountain is a game of its own, at `/<name>/`.
+7. **Give it a page.** In `mountain.js`: `about`, one line for the front page; `stage`, such as `Early access`, for one that is not finished; `credits`, where the ground comes from; and `cover`, where its picture is taken from. Draw an `icon.svg` for the home screen beside it. Then `node test/cover.js <name>` takes the picture and makes the icons, and `node tools/pages.mjs` writes the pages.
 7. **Then tweak**, only where it looks or skis wrong:
    - a number: `mountain.js` or `build.json`
    - the ground: a function in `tools/<name>/tweaks.py`, called just after the step it is named for: `heights`, `rock`, `glaciers`, `lines` or `finish`. It gets what was worked out and changes it, so it survives when the ground is made again

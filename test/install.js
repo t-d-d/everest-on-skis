@@ -6,7 +6,7 @@ const ok = (what, good, more = '') => { if (!good) bad++; console.log(good ? 'ok
 
 (async () => {
   const s = serve(), b = await browser();
-  const open = async (o, before) => { const c = await b.newContext({ hasTouch: true, isMobile: true, ...o }), p = await c.newPage(); await offline(p); if (before) await p.addInitScript(before); const cdp = await c.newCDPSession(p); if (o.insets) await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: o.insets }); await p.goto(s.url); await ready(p); await p.evaluate(() => { __g.scale = 0.25; __g.resize(); __g.manual = true; }); return p; };
+  const open = async (o, before) => { const c = await b.newContext({ hasTouch: true, isMobile: true, ...o }), p = await c.newPage(); await offline(p); if (before) await p.addInitScript(before); const cdp = await c.newCDPSession(p); if (o.insets) await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: o.insets }); await p.goto(s.at()); await ready(p); await p.evaluate(() => { __g.scale = 0.25; __g.resize(); __g.manual = true; }); return p; };
   const seen = p => p.evaluate(() => { const i = document.getElementById('install'); return i.offsetWidth > 0 && !i.hidden; });
 
   // what can be read or pressed and is not inside the clear part of the screen, and buttons over each other

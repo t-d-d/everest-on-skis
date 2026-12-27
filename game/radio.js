@@ -19,21 +19,23 @@ export class Radio {
     const all = [];
     // what is said anywhere, and what is said at the places of this mountain (tools/say.py)
     await Promise.all(
-      ['assets/', `mountains/${MOUNTAIN.k}/`].map(async (from, i) => {
-        all[i] = {};
-        const [j, b] = await Promise.all([
-          fetch(from + 'radio.json', { cache: 'no-cache' }).then(r => r.json()),
-          fetch(from + 'radio.mp3', { cache: 'no-cache' }).then(r => r.arrayBuffer()),
-        ]);
-        let buf;
-        try {
-          buf = await new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100).decodeAudioData(b);
-        } catch (e) {
-          this.failed = true;
-          console.error('radio clips did not decode', e);
-        }
-        for (const k in j) all[i][k] = [...j[k], buf];
-      }),
+      ['../assets/', `../mountains/${MOUNTAIN.k}/`]
+        .map(f => new URL(f, import.meta.url))
+        .map(async (from, i) => {
+          all[i] = {};
+          const [j, b] = await Promise.all([
+            fetch(from + 'radio.json', { cache: 'no-cache' }).then(r => r.json()),
+            fetch(from + 'radio.mp3', { cache: 'no-cache' }).then(r => r.arrayBuffer()),
+          ]);
+          let buf;
+          try {
+            buf = await new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100).decodeAudioData(b);
+          } catch (e) {
+            this.failed = true;
+            console.error('radio clips did not decode', e);
+          }
+          for (const k in j) all[i][k] = [...j[k], buf];
+        }),
     );
     this.ix = Object.assign({}, ...all); // the mountain's own words count for more
   }

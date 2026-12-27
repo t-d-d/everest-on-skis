@@ -1,5 +1,5 @@
 // The words and the buttons on the screens.
-import { MOUNTAIN, DAY, CHOICE, dateText } from './day.js';
+import { MOUNTAIN, DAY, DESCENTS, dateText } from './day.js';
 import { $ } from './dom.js';
 import { STARTS, GRADES, EASIEST, nextStage } from './places.js';
 import { G, tilt } from './state.js';
@@ -13,12 +13,9 @@ import { radio, snd } from './voice.js';
 import { tiltShow, tiltAsk } from './phone.js';
 import { toast, hud } from './hud.js';
 
-// the name of the mountain, before anything is loaded
+// what the page does not say itself (tools/pages.mjs), before anything is loaded
 export function titles() {
-  const t = MOUNTAIN.name + ' on skis';
-  document.title = document.title.replace(/^(Test: )?.*/, '$1' + t); // the test version says so
-  for (const h of document.querySelectorAll('h1')) h.textContent = t;
-  if (MOUNTAIN.credits) $('cred').textContent = MOUNTAIN.credits;
+  $('cred').textContent = MOUNTAIN.credits;
   $('usual').hidden = !MOUNTAIN.climb;
   document.body.classList.toggle('tricks', MOUNTAIN.freestyle);
 }
@@ -34,14 +31,15 @@ export function buttons() {
 function descents() {
   $('blurb').textContent = DAY.blurb;
   $('whose').textContent = DAY.line;
-  $('which').innerHTML = CHOICE.map(
+  $('which').hidden = DESCENTS.length < 2;
+  $('which').innerHTML = DESCENTS.map(
     d =>
-      `<label for="d-${d.k}"><input type="radio" name="which" id="d-${d.k}"${d.k === DAY.k ? ' checked' : ''}><span><b>${d.mountain}${d.stage ? `<em class="stage">${d.stage}</em>` : ''}</b><i>${d.route}<u>, ${d.year}</u></i></span></label>`,
+      `<label for="d-${d.k}"><input type="radio" name="which" id="d-${d.k}"${d === DAY ? ' checked' : ''}><span><b>${d.route}</b><i>to ${d.done}</i></span></label>`,
   ).join('');
-  for (const d of CHOICE)
+  for (const d of DESCENTS)
     $('d-' + d.k).onchange = () => {
       $('load').classList.remove('gone');
-      $('msg').textContent = d.mountain === MOUNTAIN.name ? 'Going round to the ' + d.route.toLowerCase() : 'Off to ' + d.mountain;
+      $('msg').textContent = 'Next: ' + d.route;
       try {
         sessionStorage.setItem('chosen', '1');
         history.replaceState(null, '', '#' + d.k);

@@ -9,6 +9,9 @@ const NEVER = [2e4, 3e4], // higher than anything here
 export default {
   k: 'wyddfa',
   name: 'Yr Wyddfa',
+  about: 'Snow down to the village, steam trains, and a knife edge on foot.',
+  stage: 'Early access',
+  cover: { from: 60, away: 2500, up: 50, at: -420, wide: 40 },
   descents: [llanberis, cribgoch],
   lat: 53.0685,
   lon: -4.0763,

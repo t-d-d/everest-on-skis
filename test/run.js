@@ -33,7 +33,7 @@ async function one([name, day], site) {
   const stop = setTimeout(() => { bad = true; out.push('took too long'); b.close(); }, opt.limit * 1000);
   p.on('pageerror', e => { bad = true; out.push('ERROR ' + e.message + ' ' + ((e.stack || '').split('\n')[1] || '')); });
   try {
-    await offline(p); await p.addInitScript(start); await p.goto(site.url + '#' + (day || 'any') + '&debug'); await ready(p);
+    await offline(p); await p.addInitScript(start); await p.goto(site.at((day || 'any') + '&debug')); await ready(p);
     const r = await p.evaluate(async ([n, v]) => (await import(`/test/inside/${n}.js`)).default(window.__g, v), [name, values]);
     if (/FAILED/.test(JSON.stringify(r))) bad = true;
     if (r !== undefined) out.push(typeof r === 'string' ? r : JSON.stringify(r).replace(/","/g, '"\n"').replace(/\},\{/g, '}\n{'));

@@ -93,7 +93,7 @@ async function measure([pics, engine]) {
     const p = await b.newPage({ viewport: { width: 480, height: 270 } }), pics = process.env.PICS;
     p.on('pageerror', e => { console.log(day, 'ERROR', e.message, (e.stack || '').split('\n')[1]); process.exit(1); }); await offline(p); await p.addInitScript(seeded);
     await p.exposeFunction('__save', (n, url) => { fs.mkdirSync(pics, { recursive: true }); fs.writeFileSync(path.join(pics, `${day}-${n}.png`), Buffer.from(url.split(',')[1], 'base64')); });
-    await p.goto(site.url + '#' + day); await ready(p); const now = await p.evaluate(measure, [!!pics, engine]);
+    await p.goto(site.at(day)); await ready(p); const now = await p.evaluate(measure, [!!pics, engine]);
     if (record) old[day] = now;
     else for (const k of new Set([...Object.keys(now), ...Object.keys(old[day] || {})])) if (now[k] !== old[day]?.[k] && !(pics && k.startsWith('run '))) { // drawing uses up chances, so with pictures the runs come out otherwise
       bad++; console.log(`${day}: ${k}\n   was ${old[day]?.[k]}\n   now ${now[k]}`); }

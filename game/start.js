@@ -1,7 +1,7 @@
 // Starts the game, and never with old and new files mixed. A browser keeps each file for a while without asking (GitHub Pages: ten minutes, each its own ten),
 // so after an update it can have the new page and an old file that does not know what a new button is for. The site's date says whether anything is new. If so, all of it is asked for again first.
 const PAGE = location.pathname,
-  KEY = 'built:' + PAGE, // the test version is another page with files of its own
+  KEY = 'built:' + PAGE, // each mountain has a page, and the test version has its own
   FIRST = ['install.js', 'main.js'],
   BESIDE = ['worker.js'], // started later, by helper.js
   NAMED = /\b(?:from|import)\s*\(?\s*'(\.[^']+\.js)'/g;
@@ -16,7 +16,7 @@ async function renew() {
       if (!r.ok) throw new Error(url + ' ' + r.status);
       await Promise.all([...(await r.text()).matchAll(NAMED)].map(m => ask(new URL(m[1], url).href)));
     };
-  const style = document.querySelector('link[href="style.css"]');
+  const style = document.querySelector('link[href$="/style.css"]');
   await Promise.all([...[...FIRST, ...BESIDE].map(f => ask(new URL(f, import.meta.url).href)), fetch(style.href, { cache: 'no-cache' })]);
   style.after(style.cloneNode()); // the page may have begun with the old one
 }

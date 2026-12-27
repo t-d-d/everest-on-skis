@@ -3,7 +3,6 @@ export default {
   k: 'cribgoch',
   route: 'Crib Goch',
   line: 'Crib Goch and the Pyg track',
-  stage: 'Early access', // shown beside it on the start screen
   road: 'cribgoch',
   date: [2026, 3, 4], // only for how high the sun stands
   when: 'a white winter',

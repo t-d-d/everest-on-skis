@@ -8,6 +8,9 @@ const NEVER = [2e4, 3e4], // higher than anything here
 export default {
   k: 'brevent',
   name: 'Brévent',
+  about: 'Fresh snow above Chamonix: pistes, trees, big jumps and tricks.',
+  stage: 'Early access',
+  cover: { from: 345, away: 1500, up: 300, at: -50, wide: 45 },
   descents: [brevent],
   lat: 45.9339,
   lon: 6.8378,

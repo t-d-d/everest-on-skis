@@ -5,7 +5,6 @@ export default {
   k: 'bargiel2018',
   route: 'South face',
   line: 'Andrzej Bargiel’s line',
-  stage: 'Early access', // shown beside it on the start screen
   road: 'bargiel2018',
   date: [2018, 7, 22],
   zone: 5, // Pakistan

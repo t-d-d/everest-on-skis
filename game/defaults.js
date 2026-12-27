@@ -5,6 +5,9 @@ export const defaults = ({ top, thaw }) => {
   const below = m => top.alt - m; // so many metres below the summit
   return {
     // --- must be given: k (the name of its folder), name, descents, lat, lon, top { x, z, alt }, wind [x, z] (the way it blows, length 1), thaw { warm, cold } (how high the sun melts the surface on a fine afternoon, in the warmest and the coldest week)
+    about: '', // one line about it, for the front page and for links sent to somebody
+    stage: null, // a word beside its name, such as 'Early access', for one that is not finished
+    cover: null, // where its picture is taken from (test/cover.js): from: which side, in degrees, 0 north and 90 east. away: how far from the top. up: how far above it. at: looking so far above it. wide: the angle of the lens
     from: 0, // no snow map below this height
     store: [7, 0], // how the height maps are kept: so many steps a metre, counted from this height. The same as in build.json
 

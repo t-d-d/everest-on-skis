@@ -89,3 +89,7 @@ export function setFov(f, near) {
     cam.updateProjectionMatrix();
   }
 }
+
+// A browser keeps a page that was left, in case he comes back. With another mountain open, a phone has no graphics memory for both: so this one lets go of it, and starts again if he does
+addEventListener('pagehide', e => e.persisted && R.forceContextLoss());
+addEventListener('pageshow', e => e.persisted && location.reload());

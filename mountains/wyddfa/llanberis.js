@@ -3,7 +3,6 @@ export default {
   k: 'llanberis',
   route: 'Llanberis path',
   line: 'The Llanberis path',
-  stage: 'Early access', // shown beside it on the start screen
   road: 'llanberis',
   date: [2026, 3, 4], // only for how high the sun stands
   when: 'a white winter',

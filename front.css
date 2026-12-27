@@ -1,0 +1,26 @@
+/* the front page: every mountain a picture, all of them to be seen at once. Upright they lie on top of each other, sideways they stand side by side */
+:root { --t: env(safe-area-inset-top, 0px); --r: env(safe-area-inset-right, 0px); --b: env(safe-area-inset-bottom, 0px); --l: env(safe-area-inset-left, 0px); color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; margin: 0; }
+body { display: flex; flex-direction: column; min-height: 100dvh; background: #071a3a; color: #f6f9fc; font: 16px/1.4 "Instrument Sans", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 14px; padding: calc(10px + var(--t)) calc(16px + var(--r)) 10px calc(16px + var(--l)); }
+h1, b { font: italic 400 40px/1.05 "Instrument Serif", Georgia, serif; }
+header p { font-size: 15px; opacity: .85; }
+main { flex: 1; display: grid; grid-auto-rows: minmax(104px, 1fr); gap: 3px; }
+.m { position: relative; display: flex; align-items: end; overflow: hidden; color: inherit; text-decoration: none; }
+.m img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transition: transform .8s cubic-bezier(.2, .7, .2, 1); }
+.m::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5, 20, 50, .82), rgba(5, 20, 50, .35) 45%, transparent 75%); }
+.m span { position: relative; z-index: 1; width: 100%; padding: 8px calc(16px + var(--r)) 10px calc(16px + var(--l)); text-shadow: 0 1px 10px rgba(4, 14, 34, .8); }
+.m b { font-size: 32px; } .m i { display: block; font-style: normal; font-size: 15px; line-height: 1.3; }
+.m:last-child span { padding-bottom: calc(10px + var(--b)); }
+.stage { display: inline-block; vertical-align: 6px; margin-left: 8px; font-style: normal; font-weight: 600; font-size: 12px; line-height: 18px; padding: 0 6px; border-radius: 3px; background: #ffd23f; color: #071a3a; text-shadow: none; white-space: nowrap; }
+.m:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.m:active img { transform: scale(1.03); }
+@media (hover: hover) { .m:hover img { transform: scale(1.05); } }
+@media (max-width: 400px) { .m b { font-size: 28px; } .m i { font-size: 14px; } }
+@media (min-width: 560px) and (orientation: landscape) {
+  main { grid-auto-flow: column; grid-auto-columns: 1fr; grid-auto-rows: 1fr; }
+  .m img { object-position: 50% 50%; } .m span, .m:last-child span { padding: 12px 14px calc(14px + var(--b)); } .m:first-child span { padding-left: max(14px, var(--l)); }
+}
+@media (min-width: 1000px) and (min-height: 600px) { h1 { font-size: 64px; } header { padding: 20px 28px 18px; } header p { font-size: 18px; } .m b { font-size: 48px; } .m i { font-size: 17px; margin-top: 4px; } .m:is(*, :first-child, :last-child) span { padding: 24px 28px 28px; } .stage { vertical-align: 10px; } }
+@media (max-height: 420px) { h1 { font-size: 30px; } header { padding-top: calc(6px + var(--t)); padding-bottom: 6px; } .m b { font-size: 26px; } .m i { font-size: 13px; } .stage { display: block; width: max-content; margin: 2px 0; } }
+@media (prefers-reduced-motion: reduce) { .m img { transition: none; } }

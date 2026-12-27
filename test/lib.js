@@ -11,6 +11,7 @@ const TYPES = {
 const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 
 // pages: other addresses to answer, { '/before': 'some text' }
+// at('morrison&debug'): the address of a descent, and what else goes after the #
 function serve(root = ROOT, pages = {}) {
   const server = http.createServer((q, r) => {
     if (pages[q.url]) { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(pages[q.url]); }
@@ -20,7 +21,13 @@ function serve(root = ROOT, pages = {}) {
       r.end(d);
     });
   }).listen(0);
-  return { url: `http://127.0.0.1:${server.address().port}/`, close: () => server.close() };
+  const url = `http://127.0.0.1:${server.address().port}/`;
+  return { url, at: (after = '') => url + pageOf(after.split('&')[0], root) + (after && '#' + after), close: () => server.close() };
+}
+// the page a descent is on. An older copy of the game has one page for all of them
+function pageOf(day, root) {
+  const k = fs.readdirSync(path.join(root, 'mountains')).find(m => fs.existsSync(path.join(root, 'mountains', m, day + '.js'))) ?? 'everest';
+  return fs.existsSync(path.join(root, k, 'index.html')) ? k + '/' : '';
 }
 
 const browser = (...more) => chromium.launch({ args: [...GL, ...more] });

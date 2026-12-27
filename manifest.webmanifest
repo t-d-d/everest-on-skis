@@ -1,7 +1,7 @@
 {
-  "name": "Everest on skis",
-  "short_name": "Everest",
-  "description": "Find the way down Everest on skis, from the summit to Base Camp.",
+  "name": "On skis",
+  "short_name": "On skis",
+  "description": "Real mountains to ski down. Pick one and find your own way.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

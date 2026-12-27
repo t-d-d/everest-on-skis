@@ -10,9 +10,14 @@ copy "$main" "$out"
 copy "$next" "$out/next"
 python3 - "$out/next" <<'P'
 import json, sys, pathlib
-d = pathlib.Path(sys.argv[1]); p = d / 'index.html'; s = p.read_text()
-mark = '''<b id="try">Test version</b><style>#try{position:fixed;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));z-index:50;padding:3px 8px;border-radius:4px;background:#071a3a;color:#fff;font-size:13px;line-height:20px;pointer-events:none}body:not([data-state=menu]) #try{display:none}</style>'''
-assert s.count('</body>') == 1 and s.count('<title>') == 1
-p.write_text(s.replace('</body>', mark + '</body>').replace('<title>', '<meta name="robots" content="noindex"><title>Test: ').replace('app-title" content="Everest"', 'app-title" content="Everest test"'))
-p = d / 'manifest.webmanifest'; m = json.loads(p.read_text()); m.update(name='Everest test version', short_name='Everest test', id='./next/'); p.write_text(json.dumps(m, indent=2)) # its own home screen icon
+d = pathlib.Path(sys.argv[1])
+mark = '''<b id="try">Test version</b><style>#try{position:fixed;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));z-index:50;padding:3px 8px;border-radius:4px;background:#ffd23f;color:#071a3a;font:600 13px/20px system-ui,sans-serif;pointer-events:none}body:not([data-state=menu]) #try{display:none}</style>'''
+# the front page and every mountain's, each with a home screen icon of its own
+for p in [d / 'index.html', *sorted(d.glob('*/index.html'))]:
+    s = p.read_text(); m = p.with_name('manifest.webmanifest'); app = 'app-title" content="'
+    assert s.count('</body>') == 1 and s.count('<title>') == 1 and s.count(app) == 1, p
+    p.write_text(s.replace('</body>', mark + '</body>').replace('<title>', '<meta name="robots" content="noindex"><title>Test: ').replace(app, app + 'Test '))
+    j = json.loads(m.read_text()); j.update(name='Test: ' + j['name'], short_name='Test ' + j['short_name'])
+    if 'id' in j: j['id'] = './next/'
+    m.write_text(json.dumps(j, indent=2, ensure_ascii=False))
 P

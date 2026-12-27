@@ -8,6 +8,8 @@ import { camps, people } from './camps.js';
 export default {
   k: 'everest',
   name: 'Everest',
+  about: 'From the summit to Base Camp, or straight down the north face.',
+  cover: { from: 250, away: 7000, up: -600, at: -700, wide: 34 },
   descents: [bargiel, morrison],
   lat: 27.988,
   lon: 86.92,
@@ -76,4 +78,6 @@ export default {
   camps,
   people,
   download: 7.35e6,
+  credits:
+    'Terrain: High Mountain Asia 8 m DEM (D. Shean, NASA NSIDC DAAC) and Copernicus DEM © DLR/Airbus, provided under Copernicus by the EU and ESA. Snow and rock: modified Copernicus Sentinel data 2025. Climbing route: © OpenStreetMap contributors.',
 };
