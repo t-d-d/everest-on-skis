@@ -56,7 +56,7 @@
   "run from summit": "199 m, radio: morrison.summit r1 d100 dn d30 ice crust good3, dd98af14",
   "run from nfoot": "798 m, radio: morrison.nfoot dn d100 rock dn d60 rock morrison.nmouth r1 d30 rock deep dn, 702503ca",
   "run from nmouth": "1038 m, radio: morrison.nmouth broke dn d200 r1 d200 crust good2 ice, 340dd405",
-  "run from njap": "2217 m, radio: morrison.njap r1 d100 dn d60 r1 d30 dn2 d30 l1 d30, a6f87e48"
+  "run from njap": "2217 m, radio: morrison.njap r1 d100 dn d60 r1 d30 dn2 d30 l1 d30 fall, a6f87e48"
  },
  "bargiel": {
   "map near": "2ba986f8",
