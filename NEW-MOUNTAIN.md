@@ -58,8 +58,9 @@ Then: `node test/run.js soft ice crust --day <descent>`. They check that each st
 4. **Copy a descent's file** and change it. `mountains/k2/bargiel2018.js` is the shortest. Add it to `descents` in `mountain.js`. What each part means is below.
 5. **Speak the words**: `python tools/say.py k2`.
 6. **Check it**: `node test/rules.mjs`, then `node test/run.js --day <its name>`. This skis it from every start to the next, and tries the snow, the ice, the crust and the drone.
-7. **Choose the drone's shots**: see below.
-8. **Look at it, and ski it on a phone.** If there is film, compare the same views side by side.
+7. **Look at the ground**: `node test/look.js sheets/ <its name>` puts every kind of ground on one sheet. Look for rows, teeth, grids, blotches and hard edges, put them right, then `node test/look.js looked <its name>`. `rules.mjs` fails until this is done, and again whenever the maps are made anew.
+8. **Choose the drone's shots**: see below.
+9. **Look at it, and ski it on a phone.** If there is film, compare the same views side by side.
 
 ### What a descent says
 

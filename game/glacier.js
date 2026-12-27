@@ -10,8 +10,8 @@ const [BX, BZ] = flow.broken,
 // 0 where the glacier can be broken, 1 above that
 export const smooth = y => ss(broken[0], broken[1], y);
 
-// slots across the flow: s metres along it, t metres across
-const slots = (s, t, D, seed, wide) => {
+// slots across the flow: s metres along it, t metres across. soft: metres their edges are spread by
+const slots = (s, t, D, seed, wide, soft) => {
   const c = Math.floor(s / D);
   let best = 0;
   for (let k = c - 1; k <= c + 1; k++) {
@@ -22,7 +22,7 @@ const slots = (s, t, D, seed, wide) => {
     if (on <= 0) continue;
     const w = w0 * on,
       d = Math.abs(s - pos);
-    if (d < w + 0.8) best = Math.max(best, on * (1 - ss(w * 0.55, w + 0.8, d)));
+    if (d < w + 0.8 + soft) best = Math.max(best, on * (1 - ss(w * 0.55 - soft, w + 0.8 + soft, d)));
   }
   return best;
 };
@@ -111,9 +111,16 @@ const CRACKS = schrunds.map(P => ({
   z: [Math.min(...P.map(p => p[1])) - 42, Math.max(...P.map(p => p[1])) + 48],
 }));
 
-// The shape of the ice at a spot: ic how broken it is, cw how much smooth glacier. Gives metres to add, and how far a crevasse is open there, 0 to 1. Along the ski lines everything is calmer, and the cracks are bridged with snow
+// one long roll after another, steeper on the far side: w counts them
+const roll = w => {
+  const fr = w - Math.floor(w);
+  return ss(0, 0.72, fr) * (1 - ss(0.72, 1, fr));
+};
+// The shape of the ice at a spot: ic how broken it is, cw how much smooth glacier. Gives metres to add, and how far a crevasse is open there, 0 to 1. Along the ski lines everything is calmer, and the cracks are bridged with snow.
+// q: the size of the squares it is for. An edge sharper than the squares comes out as a row of teeth, and a crack narrower than them as a row of dents, so far off both are spread out
 const shape = { add: 0, open: 0, bridged: 0 };
-export function iceShape(x, z, ic, cw) {
+export function iceShape(x, z, ic, cw, q = 1) {
+  const soft = Math.max(0, q - 1) * 0.8;
   const rd = routeDist(x, z),
     far = ss(14, 40, rd),
     sA = x * BX + z * BZ,
@@ -121,17 +128,24 @@ export function iceShape(x, z, ic, cw) {
     sC = x * SX + z * SZ;
   let add = 0,
     c = 0;
-  {
-    // long wind-smoothed rolls
-    const w = (sA * ic + sC * cw) / (ic + cw) / 58 + vn(x / 90, z / 90) * 2.2,
-      fr = w - Math.floor(w);
-    add += (ic * 0.9 + cw * 0.35) * (0.8 + 3 * far) * ss(0, 0.72, fr) * (1 - ss(0.72, 1, fr)) * (0.35 + vn(x / 130 + 5, z / 130));
-  }
-  if (ic > 0.02) add += ic * (0.18 + 0.95 * far) * iceTile(sA, tA); // the real thing, calmer along the line
-  if (ic > 0.1) c = slots(sA + (vn(x / 70, z / 70) - 0.5) * 40, tA, 42, 11, 3.2) * ss(0.1, 0.4, ic);
+  // long wind-smoothed rolls, across the way the broken ice moves and across the way the smooth ice does. Each has its own, and one fades into the other: rolls laid along a mix of the two come out squeezed into ripples wherever the mix changes
+  const bend = vn(x / 90, z / 90) * 2.2;
+  add += (ic * 0.9 * roll(sA / 58 + bend) + cw * 0.35 * roll(sC / 58 + bend)) * (0.8 + 3 * far) * (0.35 + vn(x / 130 + 5, z / 130));
+  if (ic > 0.02)
+    add +=
+      ic *
+      (0.18 + 0.95 * far) *
+      (q < 2
+        ? iceTile(sA, tA)
+        : (iceTile(sA - q / 4, tA - q / 4) +
+            iceTile(sA + q / 4, tA - q / 4) +
+            iceTile(sA - q / 4, tA + q / 4) +
+            iceTile(sA + q / 4, tA + q / 4)) /
+          4); // the real thing, calmer along the line
+  if (ic > 0.1) c = slots(sA + (vn(x / 70, z / 70) - 0.5) * 40, tA, 42, 11, 3.2, soft) * ss(0.1, 0.4, ic);
   if (RIB && cw > 0.2) {
     const r = ribAt(x, z);
-    if (r >= 0) c = Math.max(c, ss(1.3, 2.4, r + (vn(x / 23, z / 23) - 0.5) * 1.6) * ss(0.2, 0.5, cw)); // open where the real troughs are deepest
+    if (r >= 0) c = Math.max(c, ss(1.3 - soft * 0.25, 2.4 + soft * 0.25, r + (vn(x / 23, z / 23) - 0.5) * 1.6) * ss(0.2, 0.5, cw)); // open where the real troughs are deepest
   }
   for (const { P, x: X, z: Z } of CRACKS)
     if (z > Z[0] && z < Z[1] && x > X[0] && x < X[1])
@@ -143,7 +157,7 @@ export function iceShape(x, z, ic, cw) {
         let u = ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz);
         u = u < 0 ? 0 : u > 1 ? 1 : u;
         const d = Math.hypot(x - a[0] - u * dx, z - a[1] - u * dz) + (vn(x / 16, z / 16) - 0.5) * 9;
-        c = Math.max(c, 1 - ss(1.6, 4, Math.abs(d)));
+        c = Math.max(c, 1 - ss(1.6 - soft, 4 + soft, Math.abs(d)));
       }
   shape.add = add;
   shape.open = c;

@@ -3,11 +3,13 @@
 // 2. The tools know no mountain, except in the folder that is named after it
 // 3. The pages of the website say what the mountains say
 // 4. Every mountain and descent is whole: its maps, its line, its places in order, and a radio clip that says what the file says
+// 5. Two mistakes that drew patterns on the ground are not made again, and somebody has looked at the ground of every descent since it was last changed
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import MOUNTAINS from '../mountains/index.js';
 import { pages } from '../tools/pages.mjs';
+import { drawn, LOOKED } from './drawn.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'),
   at = (...p) => path.join(root, ...p),
@@ -50,6 +52,13 @@ const bare = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$
 for (const f of fs.readdirSync(at('game'))) {
   const s = bare(read('game', f));
   s.split('\n').forEach((l, i) => NAMES.test(l) && bad.push(`game/${f}:${i + 1} names ${l.match(NAMES)[0]}: ${l.trim().slice(0, 100)}`));
+  s.split('\n').forEach((l, i) => {
+    // a place is thousands of metres from the middle of the map, too large a number to tell two pixels apart by: it came out as a woven grid. Take the place as seen from the camera
+    if (/(dFd[xy]|fwidth)\((vW|w)\b/.test(l)) bad.push(`game/${f}:${i + 1} takes the change from pixel to pixel of a place on the map`);
+    // laid along east or north, whichever is nearer, a slope between the two comes out as herringbone. Turn it to the slope, as ruv in shaders.js is
+    if (/(abs\((\w+)\.x\)\s*>\s*abs\(\2\.z\)|\baw\.x\s*>\s*aw\.z)\s*\?\s*vec2/.test(l))
+      bad.push(`game/${f}:${i + 1} lays a pattern along one of only two ways`);
+  });
   if (f !== 'day.js' && /from '[^']*mountains\//.test(s)) bad.push(`game/${f} reads a mountain itself. Ask day.js`);
 }
 for (const f of fs.readdirSync(at('tools')).filter(f => f.endsWith('.py'))) {
@@ -59,6 +68,12 @@ for (const f of fs.readdirSync(at('tools')).filter(f => f.endsWith('.py'))) {
   s.split('\n').forEach((l, i) => NAMES.test(l) && bad.push(`tools/${f}:${i + 1} names ${l.match(NAMES)[0]}`));
 }
 
+const looked = fs.existsSync(LOOKED) ? JSON.parse(fs.readFileSync(LOOKED, 'utf8')) : {};
+for (const { k } of MOUNTAINS.flatMap(m => m.descents))
+  if (looked[k] !== drawn(k))
+    bad.push(
+      `nobody has looked at the ground of ${k} since it changed. Run node test/look.js sheets/ ${k}, look at it, then node test/look.js looked ${k}`,
+    );
 for (const [f, want] of Object.entries(pages()))
   if (!fs.existsSync(at(f)) || read(f) !== want) bad.push(`${f} is not what the mountains say now. Run node tools/pages.mjs`);
 const general = json('assets', 'radio.json'),

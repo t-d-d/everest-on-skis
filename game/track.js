@@ -28,8 +28,8 @@ export function trackInit() {
       side: THREE.DoubleSide,
       uniforms: { uSun: U.uSun, tD: terr.uniforms.tD },
       vertexShader:
-        'attribute vec4 cut; varying vec2 u; varying float d,h,cr; varying vec3 w,sd; void main(){u=uv;h=cut.z;cr=cut.w;sd=vec3(cut.x,0.,cut.y);w=position;vec4 p=viewMatrix*vec4(position,1.);d=-p.z;gl_Position=projectionMatrix*p;}',
-      fragmentShader: `uniform vec3 uSun; uniform sampler2D tD; varying vec2 u; varying float d,h,cr; varying vec3 w,sd;
+        'attribute vec4 cut; varying vec2 u; varying float d,h,cr; varying vec3 w,sd,near; void main(){u=uv;near=position-cameraPosition;h=cut.z;cr=cut.w;sd=vec3(cut.x,0.,cut.y);w=position;vec4 p=viewMatrix*vec4(position,1.);d=-p.z;gl_Position=projectionMatrix*p;}',
+      fragmentShader: `uniform vec3 uSun; uniform sampler2D tD; varying vec2 u; varying float d,h,cr; varying vec3 w,sd,near; // near: the place as seen from the camera. The place itself is thousands of metres, too large a number to tell two pixels apart by, and it showed as a woven grid
     vec2 hs(vec2 p){ p=mod(p,411.); return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453); }
     vec4 slab(vec2 p){ vec2 c=floor(p),f=fract(p),at=vec2(0.),v; float a=9.,b=9.; for(int j=-1;j<2;j++) for(int i=-1;i<2;i++){ vec2 q=vec2(float(i),float(j)); v=q+hs(c+q)*.9-f; float l=dot(v,v); if(l<a){ b=a; a=l; at=c+q; } else if(l<b) b=l; } return vec4(hs(at+3.7)-.5,sqrt(b)-sqrt(a),hs(at+9.1).x); } // broken into plates: which way each leans, how far from its edge, and a number of its own
     float bump(float x,float r){ x/=r; return exp(-x*x*x*x); }
@@ -39,7 +39,7 @@ export function trackInit() {
     float sk=smoothstep(.06,.5,u.y), scr=smoothstep(W,W*.55,x)*sk*(.8+.2*sin(u.x*55.));
     vec3 c=vec3(1.)-vec3(.30,.27,.21)*max(gr*(1.-sk*.6),scr*.5)+vec3(.09)*rim*(1.-sk);
     float k=smoothstep(.02,.07,h); if(k>0.){ float h1=h*(1.-.5*sk); /* a skid spreads the snow wider and shallower */
-      vec3 N=normalize(cross(dFdx(w),dFdy(w))); if(N.y<0.) N=-N; vec3 S=normalize(sd-N*dot(sd,N)), V=normalize(cameraPosition-w), L=normalize(uSun); float vn=max(dot(V,N),.42);
+      vec3 N=normalize(cross(dFdx(near),dFdy(near))); if(N.y<0.) N=-N; vec3 S=normalize(sd-N*dot(sd,N)), V=normalize(-near), L=normalize(uSun); float vn=max(dot(V,N),.42);
       vec4 t1=texture2D(tD,w.xz/4.3+w.y*.09), t2=texture2D(tD,w.xz/1.6+w.y*.21); float fine=1.-smoothstep(.01,.05,f), n=(t1.g-.5)*1.7+(t2.g-.5)*1.1*fine, e=max(f*.8,.02), y=dug(u.x,sk,n); y=dug(u.x-dot(V,S)/vn*y*h1*.8,sk,n); float x1=u.x-dot(V,S)/vn*min(y,0.)*h1*.8;
       float sl=(dug(x1+e,sk,n)-dug(x1-e,sk,n))/(2.*e)*h1; vec3 M=normalize(N-S*sl*1.1+vec3(t2.b-.5,0.,t2.a-.5)*(.35+.65*fine)*1.0*smoothstep(.05,.4,abs(y)));
       float l0=dot(N,L), ls=clamp(l0*4.,0.,1.), a=max(dot(M,L),0.)*.84+.10, b=max(l0,0.)*.84+.10, deep=max(-y,0.); // ls: is the snow here in the sun at all

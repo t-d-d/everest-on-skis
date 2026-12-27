@@ -48,7 +48,7 @@ export function height(x, z, q = 0) {
   h += ((vn(x / 37, z / 37) - 0.5) * 1.1 + (vn(x / 11, z / 11) - 0.5) * 0.28) * (EXACT ? 1 - own : 1);
   if (q < 3) h += (vn((x * 0.8 + z * 0.6) / 5.5, (x * -0.6 + z * 0.8) / 1.6) - 0.5) * 0.09;
   if (ic + cw > 0.02 && q < 9) {
-    const s = iceShape(x, z, ic, cw);
+    const s = iceShape(x, z, ic, cw, q);
     h += s.add;
     out.raw = s.open;
     if (s.bridged > 0) {

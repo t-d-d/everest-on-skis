@@ -148,11 +148,20 @@ Or one part:
 | `node test/run.js` | The scripts in `test/inside/`, each run in the game. Add names for just those: `node test/run.js soft ice` |
 | `node test/run.js --day bargiel2018` | What a new descent has to pass |
 | `node test/shots.js sheet.png` | Every planned drone shot on one sheet. `DAY=morrison` in front for another descent |
+| `node test/look.js sheets/` | Nothing by itself: it puts every kind of ground on a sheet for each descent, to be looked at. See below |
 | `node test/home.js` | The front page, that every mountain has its own page, name, icon and picture, and that old links still work |
 | `node test/touch.js`, `playing.js`, `back.js`, `menu.js`, `map.js`, `settings.js`, `switch.js`, `install.js`, `opening.js`, `fresh.js` | Real touches and clicks: skiing and looking around on phones, the buttons, going back, the start screen, the map, the settings, changing descent, the home screen button and the edges of an iPhone, the opening flight, and that an update leaves no old files behind |
 | `node test/view.mjs` | Where the view points in turns, traverses and climbs |
 
 The first line of each script in `test/inside/` says what it checks.
+
+### Patterns on the ground
+
+Rows, saw teeth, grids and herringbone keep turning up in made-up ground, and each kind has its own cause. So there are three steps, the cheapest first:
+
+1. **Rules**, a second, in `rules.mjs`: mistakes that once drew a pattern and can be seen in the code. Add the next one here if it can be.
+2. **Tests in the game**, in every run: `cracks` measures the shape of the glacier as it is drawn from far off, `ice` the ice from far off, and `run.js` fails if the graphics card refuses what it was given, which would leave the ground out.
+3. **Looking**, for the rest, as no number finds them all. `node test/look.js sheets/` photographs each kind of ground from 30 m to 2.5 km, and a ski track from close by. Look for anything that repeats, lies too straight or stops at a hard edge. Then `node test/look.js looked` writes it down in `looked.json`. When the code that draws the ground or a mountain's maps change, `rules.mjs` fails until somebody has looked again.
 
 ## What is approximate
 

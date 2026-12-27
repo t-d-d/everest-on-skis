@@ -16,7 +16,7 @@ for (let i = 0; i < args.length; i++) {
   else names.push(args[i]);
 }
 // with no names: everything on the first descent, and on each of the others what depends on its ground, its snow and its places
-const EACH = ['down', 'starts', 'seen', 'ice', 'crust', 'soft', 'drone', 'torch', 'gravity', 'signs', 'play', 'walk'];
+const EACH = ['down', 'starts', 'seen', 'ice', 'crust', 'soft', 'drone', 'torch', 'gravity', 'signs', 'play', 'walk', 'cracks'];
 const PLAY = 'brevent', ONLY = { tricks: PLAY, backwards: PLAY, surprise: PLAY, built: PLAY, net: PLAY, woods: PLAY, railway: 'llanberis' }; // these need a mountain that has it
 async function everything() {
   const [first, ...others] = (await import('../mountains/index.js')).default.flatMap(m => m.descents.map(d => d.k)), all = fs.readdirSync(path.join(__dirname, 'inside')).map(f => f.replace('.js', '')).filter(n => n !== 'helpers');
@@ -32,6 +32,7 @@ async function one([name, day], site) {
   if (opt.png) await p.setViewportSize({ width: 960, height: 540 });
   const stop = setTimeout(() => { bad = true; out.push('took too long'); b.close(); }, opt.limit * 1000);
   p.on('pageerror', e => { bad = true; out.push('ERROR ' + e.message + ' ' + ((e.stack || '').split('\n')[1] || '')); });
+  p.on('console', m => { if (m.type() === 'error' && /Shader/.test(m.text())) { bad = true; out.push('NOT DRAWN ' + m.text().slice(0, 500)); } }); // without this a mistake in what the graphics card runs leaves the ground out, and every test still passes
   try {
     await offline(p); await p.addInitScript(start); await p.goto(site.at((day || 'any') + '&debug')); await ready(p);
     const r = await p.evaluate(async ([n, v]) => (await import(`/test/inside/${n}.js`)).default(window.__g, v), [name, values]);

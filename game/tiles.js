@@ -38,6 +38,19 @@ function makeIndex() {
   GL.bufferData(GL.ARRAY_BUFFER, xz, GL.STATIC_DRAW);
   GL.bindBuffer(GL.ELEMENT_ARRAY_BUFFER, null);
 }
+// Each square is two triangles, cut from corner to corner. Always cut the same way, an edge that runs the other way comes out as a row of teeth: so where there are crevasses each square is cut along its flatter diagonal
+const cut = new Uint16Array((M - 1) * (M - 1) * 6);
+function along() {
+  let n = 0;
+  for (let j = 0; j < M - 1; j++)
+    for (let i = 0; i < M - 1; i++) {
+      const k = j * M + i,
+        y = q => tY[q * 2],
+        flip = Math.abs(y(k) - y(k + M + 1)) < Math.abs(y(k + 1) - y(k + M));
+      for (const q of flip ? [0, M, M + 1, 0, M + 1, 1] : [0, M, 1, 1, M, M + 1]) cut[n++] = k + q;
+    }
+  return cut;
+}
 const hb = new Float32Array(M * M),
   cb = new Float32Array(M * M),
   tP = new ArrayBuffer(M * M * 8),
@@ -49,7 +62,8 @@ function build(c, stop = Infinity) {
   // a tile can be made a few rows at a time: false means there is more to do
   if (job?.c !== c) job = { c, j: 0, lo: 1e9, hi: -1e9, ex: 0 };
   const q = c.s / N;
-  let { lo, hi, ex } = job;
+  let { lo, hi, ex } = job,
+    open = false;
   const deep = T.ridge && c.x < T.ridge.x + T.ridge.w && c.x + c.s > T.ridge.x; // the ground under the measured surfaces is drawn lower
   for (; job.j < M; job.j++) {
     if (job.j % 4 === 0 && performance.now() > stop) {
@@ -70,6 +84,7 @@ function build(c, stop = Infinity) {
     return false;
   }
   job = null;
+  for (let k = 0; k < M * M && !open; k++) open = cb[k] > 0;
   for (let j = 0, k = 0; j < M; j++)
     for (let i = 0; i < M; i++, k++) {
       const a = clamp(i, 1, N + 1),
@@ -104,7 +119,9 @@ function build(c, stop = Infinity) {
     };
   c.m = GL.createVertexArray();
   GL.bindVertexArray(c.m);
-  GL.bindBuffer(GL.ELEMENT_ARRAY_BUFFER, tb.ix);
+  c.i = open ? GL.createBuffer() : null;
+  GL.bindBuffer(GL.ELEMENT_ARRAY_BUFFER, c.i ?? tb.ix);
+  if (open) GL.bufferData(GL.ELEMENT_ARRAY_BUFFER, along(), GL.STATIC_DRAW);
   GL.bindBuffer(GL.ARRAY_BUFFER, tb.xz);
   put(0, 2, GL.BYTE, false, 0, 0);
   GL.bindBuffer(GL.ARRAY_BUFFER, (c.b = GL.createBuffer()));
@@ -125,6 +142,7 @@ function drop(c) {
   GL.deleteVertexArray(c.m);
   GL.deleteBuffer(c.b);
   if (c.e) GL.deleteBuffer(c.e);
+  if (c.i) GL.deleteBuffer(c.i);
   c.m = null;
 }
 // three.js sets the ground's shader up as for anything else and draws one empty triangle; then the tiles that are in view follow, nearest first
