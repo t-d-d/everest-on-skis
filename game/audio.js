@@ -370,6 +370,9 @@ export class Sound {
       this.play('thud1', { v: 2, r: 0.62 });
       this.play('crunch', { v: 1.6, r: 0.55, t: t + 0.04 });
       this.play('fall', { v: 1.1, r: 1.1, t: t + 0.15, to: this.fx });
+    } else if (k === 'pole') {
+      this.play('step', { v: 0.2 + Math.min(f, 0.6) * 0.3, r: rnd(1.35, 1.55), cut: 0.13, to: this.fx });
+      if (f > 0.8) this.play('ice', { v: 0.35, r: rnd(1.8, 2), cut: 0.12, to: this.fx }); // its point on ice
     } else if (k === 'step') this.play('step', { v: 0.5 + f * 0.3, r: rnd(0.92, 1.08), to: this.fx });
     else this.play(k, { v: k === 'clack' ? 1.6 : 1.9, r: rnd(0.95, 1.05) });
   }

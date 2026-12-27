@@ -242,7 +242,7 @@ export function figure(o, scene) {
     metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.26, metalness: 0.9, envMap: env, envMapIntensity: 1.1 }),
     lens = new THREE.MeshStandardMaterial({ color: 0xd9771c, roughness: 0.06, metalness: 0.95, envMap: env, envMapIntensity: 1.5 }),
     sheet = new THREE.MeshStandardMaterial({ map: topSheet(), roughness: 0.32, envMap: env, envMapIntensity: 0.4 });
-  // Seen from inside his goggles, the camera is in his head. So his head is left out of the picture, but not out of his shadow. inside: 1, or 4 when he looks over his shoulder and his back and pack would be all he saw
+  // Seen from inside his goggles, the camera is in his head. So his head is left out of the picture, but not out of his shadow. inside: 2, which leaves out his chest and pack too, cut open as they would be so near; or 4 when he looks over his shoulder and his back would be all he saw
   o.inside = { value: 0 };
   for (const m of [soft, hard, metal, lens, sheet]) {
     m.onBeforeCompile = s => {
@@ -755,7 +755,8 @@ function rig(o, parts, scene) {
   const close = q => {
     for (; q !== o.g; q = q.parent)
       if (q === o.head) return 4;
-      else if (q === o.torso || q === o.hip || [...o.arms, ...o.legs].some(a => a[0] === q)) return 1;
+      else if (q === o.torso) return 2;
+      else if (q === o.hip || [...o.arms, ...o.legs].some(a => a[0] === q)) return 1;
     return 0;
   };
   o.skin = [...new Set(parts.map(q => q.material))].map(mat => {

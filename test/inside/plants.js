@@ -1,0 +1,166 @@
+// Pole plants and how he stands in a turn: one plant for each change of direction, with the pole on the inside of the new turn, its point in the snow and still while he passes it. Down before it and up after it, his chest down the hill. None where there is no time or no turn. And he goes just where he went without it
+import { go } from './helpers.js';
+
+export default async function (g) {
+  const s = g.skier,
+    V = s.p.constructor,
+    o = [],
+    say = (good, text) => o.push((good ? 'ok   ' : 'FAILED ') + text),
+    wrap = a => Math.atan2(Math.sin(a), Math.cos(a)),
+    { height } = await import('/game/core.js');
+  g.tilt.step = () => {};
+  g.manual = true;
+  g.scale = 0.1;
+  g.resize();
+  const end = g.T.line.len - 300;
+  // the first place from there on that is steep enough, and not too steep
+  const find = (d, a, b) => {
+    for (let i = 0; i < 400; i++, d += 15) {
+      const D = d % end;
+      go(D, false, 1, 0);
+      if (s.slope > a && s.slope < b && s.stony < 0.05 && s.slick < 0.2) return D;
+    }
+    return null;
+  };
+  // ski for so many seconds, steering by the clock, and note what his poles do
+  const ski = (d, secs, steer, keys = {}, v = 6) => {
+    go(d, false, 1, 0);
+    s.v.set(Math.sin(s.yaw) * v, 0, -Math.cos(s.yaw) * v);
+    s.speed = v;
+    const plants = [],
+      high = [],
+      square = [];
+    let now = null;
+    for (let i = 0; i < secs * 60; i++) {
+      const t = i / 60,
+        k = steer(t);
+      for (const q in g.K) g.K[q] = 0;
+      Object.assign(g.K, { arrowup: 1, ...keys });
+      if (k) g.K[k > 0 ? 'arrowright' : 'arrowleft'] = 1;
+      g.busy = false;
+      g.sim(1 / 60);
+      if (s.fall || s.lost) break;
+      s.pose(false);
+      s.g.updateMatrixWorld(true);
+      const T = s.turns,
+        up = new V(0, 1, 0).transformDirection(s.g.matrixWorld);
+      high.push([t, s.hip.getWorldPosition(new V()).sub(s.p).dot(up)]);
+      const face = (q, x = new V(0, 0, -1).transformDirection(q.matrixWorld)) => Math.atan2(x.x, -x.z),
+        down = Math.atan2(s.n.x, -s.n.z);
+      if (Math.abs(wrap(s.yaw - down)) > 0.5 && Math.abs(wrap(s.yaw - down)) < 1.6)
+        square.push([Math.abs(wrap(face(s.torso) - down)), Math.abs(wrap(face(s.skis[0]) - down))]);
+      if (T.down) {
+        const po = s.poles[T.side > 0 ? 1 : 0],
+          tip = new V(0, -1.07, 0).applyMatrix4(po.matrixWorld);
+        if (!now) plants.push((now = { t, side: T.side, tips: [], gap: [], k }));
+        now.tips.push(tip);
+        now.gap.push(tip.y - height(tip.x, tip.z, 1));
+      } else now = null;
+    }
+    return { plants, high, square, fall: s.fall || s.lost };
+  };
+  const most = a => Math.max(...a),
+    mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  // from side to side across the fall line, as people ski
+  let to = 1,
+    turns = 0, // those due a plant
+    all = 0;
+  const linked = t => {
+    const a = wrap(s.yaw - Math.atan2(s.n.x, -s.n.z));
+    if (!t) turns = +(a < 0.35); // no plant is due where he sets off by turning away from the fall line,
+    if (!t) to = all = 1;
+    if (a * to > 1) {
+      to = -to;
+      all++;
+      if (t < 6.4) turns++; // nor where the time runs out on it
+    }
+    return to;
+  };
+  for (const [a, b, name] of [
+    [14, 26, 'open slope'],
+    [27, 36, 'steeper'],
+    [40, 50, 'steep'],
+  ]) {
+    const d = find(1200, a, b);
+    if (d === null) {
+      o.push(`     no ${name} here`);
+      continue;
+    }
+    const slope = s.slope,
+      r = ski(d, 7, linked, {}, a > 38 ? 3.5 : 6),
+      n = r.plants;
+    say(
+      (turns > 1 || r.fall) && n.length >= turns - 1 && n.length <= all,
+      `${name}, ${slope.toFixed(0)}°: ${n.length} plants in ${turns} turns${r.fall ? ', until he fell' : ''}`,
+    );
+    if (!n.length) continue;
+    say(
+      n.every(q => q.side === q.k),
+      'each with the pole on the inside of the new turn',
+    );
+    const gaps = n.flatMap(q => q.gap.slice(1)),
+      move = n.map(q => most(q.tips.slice(1).map(p => p.distanceTo(q.tips[1] ?? p))));
+    say(
+      gaps.every(x => Math.abs(x) < 0.16),
+      `its point within ${(most(gaps.map(Math.abs)) * 100).toFixed(0)} cm of the snow`,
+    );
+    say(most(move) < 0.1, `and still while it is in: it moves ${(most(move) * 100).toFixed(0)} cm`);
+    const last = r.high.at(-1)[0] - 0.6,
+      bob = n
+        .filter(q => q.t < last)
+        .map(q => {
+          const h = (x, y) => r.high.filter(w => w[0] > q.t + x && w[0] < q.t + y).map(w => w[1]);
+          return most(h(0.05, 0.45).concat(0)) - Math.min(...h(-0.1, 0.08));
+        });
+    if (bob.length)
+      say(
+        mean(bob) > 0.05 && mean(bob) < (a > 38 ? 0.36 : 0.25), // on the steep his skis leave the snow too
+        `down before it and up after it, ${(mean(bob) * 100).toFixed(0)} cm`,
+      );
+    const Q = r.square;
+    if (Q.length > 20)
+      say(
+        mean(Q.map(q => q[0])) < mean(Q.map(q => q[1])) * 0.75,
+        `chest ${(mean(Q.map(q => q[0])) * 57.3).toFixed(0)}° off the fall line, skis ${(mean(Q.map(q => q[1])) * 57.3).toFixed(0)}°`,
+      );
+  }
+  const d = find(1200, 14, 30);
+  if (d !== null) {
+    const none = (r, w) => say(!r.plants.length, `${w}: ${r.plants.length ? 'planted' : 'none'}`);
+    none(
+      ski(d, 3, () => 0),
+      'straight on',
+    );
+    let first = 1; // towards the fall line
+    const one = ski(d, 3, t => (t ? first : (first = wrap(s.yaw - Math.atan2(s.n.x, -s.n.z)) > 0 ? -1 : 1)));
+    say(one.plants.length === 1, `one long turn: ${one.plants.length}`);
+    none(
+      ski(d, 2, t => (t < 0.06 ? 1 : 0)),
+      'a touch of the thumb',
+    );
+    const quick = ski(d, 3, t => (Math.floor(t / 0.15) % 2 ? 1 : -1));
+    say(quick.plants.length <= 5, `left and right as fast as he can, 20 times: ${quick.plants.length}`);
+    none(ski(d, 2, linked, { ' ': 1 }), 'stopping');
+    // where he goes
+    const way = still => {
+      if (still) s.turns.step = () => null;
+      s.trick.reset();
+      const real = Math.random;
+      let n = 7;
+      Math.random = () => (n = (n * 16807) % 2147483647) / 2147483647;
+      ski(d, 5, linked);
+      Math.random = real;
+      if (still) delete s.turns.step;
+      return s.p.clone();
+    };
+    way(true);
+    const a = way(true),
+      same = a.distanceTo(way(true)),
+      off = a.distanceTo(way(false));
+    say(
+      off <= same * 2 + 1e-6,
+      `he goes just where he went without it: ${off.toFixed(4)} m apart, and two runs without it ${same.toFixed(4)} m`,
+    );
+  }
+  return o.join('\n');
+}

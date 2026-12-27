@@ -43,7 +43,7 @@ export default async function (g) {
     far = Math.max(far, cam.position.distanceTo(s.head.getWorldPosition(new V())));
     under = Math.min(under, cam.position.y - g.height(cam.position.x, cam.position.z, 1));
   });
-  say(s.inside.value === 1, 'his own head is left out');
+  say(s.inside.value === 2, 'his own head and chest are left out');
   for (const way of ['arrowright', 'arrowleft', 'arrowright'])
     steps(45, { arrowup: 1, [way]: 1 }, () => {
       cam.updateMatrixWorld();
@@ -81,7 +81,7 @@ export default async function (g) {
   say(s.inside.value === 0 && cam.position.distanceTo(s.p) > 1.5, `a fall is seen from ${cam.position.distanceTo(s.p).toFixed(1)} m away`);
   recover();
   g.sim(1 / 60);
-  say(s.inside.value === 1 && cam.position.distanceTo(s.head.getWorldPosition(new V())) < 0.5, 'and once he is up, from his goggles again');
+  say(s.inside.value === 2 && cam.position.distanceTo(s.head.getWorldPosition(new V())) < 0.5, 'and once he is up, from his goggles again');
   // the other views are as they were
   g.setCam(0);
   g.sim(1 / 60);
