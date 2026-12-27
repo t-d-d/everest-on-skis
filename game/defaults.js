@@ -44,7 +44,8 @@ export const defaults = ({ top, thaw }) => {
 
     // The colour of the bare rock, 0 to 1 in red, green, blue. The layers are painted on in turn.
     // from [a, b]: comes in from height a to b (a may be the higher one). to: goes out again. much: how strongly. patchy: only in places. on: only on 'patches', 'first patch', 'ridge' (measured ground) or 'low walls'; above: [colour, a, b]: another colour higher up
-    rock: { base: [0.165, 0.15, 0.14], layers: [] },
+    // beds: how much it lies in beds, seen from afar. 0: not at all, only broken and cut by gullies. 1: in bands right across the face
+    rock: { base: [0.165, 0.15, 0.14], beds: 0.2, layers: [] },
 
     // Blown snow and wind, which are strongest near the top
     heights: {

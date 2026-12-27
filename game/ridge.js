@@ -95,7 +95,7 @@ function step(eye, px) {
     let k = 0;
     while (k < lod.length - 1 && lod[k + 1].cell * px < d) k++;
     m.geometry = lod[k].q;
-    m.visible = lod[k].n > 0;
+    m.visible = lod[k].n > 0 && d < 1500; // from further off the shaded undersides of the cornices showed through the ridge, and the rest is too small to miss
     m.near = D - 5 + d * 1e-4;
   }
 } // all in one go, before the ground beneath them

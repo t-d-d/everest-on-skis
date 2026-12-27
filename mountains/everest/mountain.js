@@ -62,6 +62,7 @@ export default {
   rock: {
     // grey limestone at the summit, the Yellow Band, dark schist, pale granite lower down
     base: [0.165, 0.15, 0.14],
+    beds: 0.8,
     layers: [
       { colour: [0.3, 0.27, 0.24], from: [7900, 7000], much: 0.8, patchy: true },
       { colour: [0.4, 0.315, 0.205], from: [8140, 8230], to: [8440, 8530], much: 0.85 },

@@ -38,6 +38,7 @@ export default {
   measured: { patches: true, exact: true },
   rock: {
     base: [0.15, 0.15, 0.155], // old volcanic rock, grey, with moss and lichen
+    beds: 0.45,
     layers: [
       { colour: [0.13, 0.135, 0.105], from: [600, 300], much: 0.6, patchy: true },
       { colour: [0.012, 0.035, 0.055], from: [55, 45] }, // the sea: all that is not white so low down (tools/wyddfa/tweaks.py)

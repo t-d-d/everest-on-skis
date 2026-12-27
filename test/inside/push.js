@@ -6,12 +6,19 @@ export default async function (g) {
     V = s.p.constructor,
     o = [],
     say = (good, text) => o.push((good ? '' : 'FAILED ') + text);
-  let at = 0;
-  for (let d = 400; d < g.T.line.len - 200 && !at; d += 20) {
-    const [a, b] = [g.along(d), g.along(d + 30)];
-    if (Math.abs(g.height(a[0], a[1], 1) - g.height(b[0], b[1], 1)) > 1.2) continue;
+  // the flattest 60 m of the line, or he runs off it before he has poled for long
+  let at = 0,
+    least = 4;
+  for (let d = 400; d < g.T.line.len - 200; d += 20) {
+    const h = [0, 10, 20, 30, 40, 50, 60].map(q => {
+        const a = g.along(d + q);
+        return g.height(a[0], a[1], 1);
+      }),
+      drop = Math.max(...h) - Math.min(...h);
+    if (drop >= least) continue;
+    const a = g.along(d);
     s.place(a[0], a[1], 0);
-    if (s.slope < 4 && s.rock < 0.1) at = d;
+    if (s.slope < 4 && s.rock < 0.1) [at, least] = [d, drop];
   }
   if (!at) return 'FAILED found nowhere flat';
   go(at, false, 1, 0);
@@ -54,10 +61,10 @@ export default async function (g) {
     out = pole.filter(q => q.u > 1.2 && q.u < 1.8).map(q => q.deep);
   say(Math.abs(mid(down)) < 0.12, `poles in the snow during a push: ${mid(down).toFixed(2)} m above it`);
   say(mid(out) > 0.12, `poles out of it on the way forward: ${mid(out).toFixed(2)} m above it`);
-  const late = pole.slice(-240),
-    up = late.filter((q, i) => i && late[i - 1].v < q.v - 1e-4),
-    share = up.filter(q => q.u < 1.05).length / up.length;
-  say(share > 0.8, `${(share * 100).toFixed(0)}% of the time that he gains speed is during a push`);
+  const more = pole.map((q, i) => ({ u: q.u, by: i ? Math.max(0, q.v - pole[i - 1].v) : 0 })),
+    sum = l => l.reduce((a, q) => a + q.by, 0),
+    share = sum(more.filter(q => q.u < 1.05)) / sum(more);
+  say(share > 0.8, `${(share * 100).toFixed(0)}% of the speed he gains comes during a push`);
   const top = Math.max(...all.map(q => q.v)),
     three = all.find(q => q.v > 3)?.t;
   say(top > 3.5 && top < 6, `gets to ${top.toFixed(1)} m/s, and past 3 after ${three?.toFixed(1)} s`);
