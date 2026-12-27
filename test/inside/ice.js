@@ -209,6 +209,40 @@ export default async function (g) {
     }
     if (up) bad.push('ice on the summit ridge');
   }
+  // from far off: where there is ice and nowhere else, faint, and with few hard edges (from none to all in one square, 8 m). The patches themselves have over 30%
+  if ((await import('/game/day.js')).SNOW.ice) {
+    const { farIce } = await import('/game/maps.js'),
+      t0 = performance.now(),
+      f = farIce(),
+      ms = performance.now() - t0,
+      n = 2048;
+    let on = 0,
+      sum = 0,
+      stray = 0,
+      steps = 0,
+      hard = 0;
+    for (let j = 20; j < n - 20; j++)
+      for (let i = 20; i < n - 20; i++) {
+        const k = j * n + i;
+        if (keep[k] < 40) {
+          on++;
+          sum += f[k];
+        }
+        if (!f[k]) continue;
+        steps++;
+        if (Math.abs(f[k] - f[k + 1]) > 200 || Math.abs(f[k] - f[k + n]) > 200) hard++;
+        let near = false;
+        for (let v = -8; v < 9 && !near; v += 1) for (let u = -8; u < 9; u += 1) if (keep[k + v * n + u] < 128) near = true;
+        if (!near) stray++;
+      }
+    const mean = sum / on / 255;
+    o.push(
+      `from far off: ${(mean * 100).toFixed(0)}% as strong where there is ice, hard edges ${((hard / steps) * 100).toFixed(2)}%, made in ${ms.toFixed(0)} ms`,
+    );
+    if (mean < 0.4 || mean > 0.95) bad.push('ice too faint or too strong from far off');
+    if (stray) bad.push('ice from far off where there is none');
+    if (hard / steps > 0.08) bad.push('hard edges from far off');
+  }
   o.push(bad.length ? 'FAILED: ' + bad.join('; ') : 'all good');
   return o.join('\n');
 }

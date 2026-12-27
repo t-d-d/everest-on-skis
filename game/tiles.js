@@ -275,6 +275,7 @@ export function groundLook() {
       tShF: shadows.far,
       tD: null,
       tIce: null,
+      tFI: null,
       tP0: null,
       tP1: null,
       uP: [0, 1].map(i => {
@@ -299,6 +300,7 @@ export function groundMaps(m) {
   u.tFN.value = tex(m.fn, FAR.n, FAR.n, THREE.RGFormat);
   u.tD.value = tex(m.detail, 512, 512, undefined, undefined, true, true);
   u.tIce.value = tex(m.ice, 1024, 1024, undefined, undefined, true, true);
+  u.tFI.value = m.farIce ? tex(m.farIce, NEAR.n, NEAR.n, THREE.RedFormat) : tex(new Uint8Array(4), 1, 1);
   u.tP0.value = patch(0) ?? tex(new Uint8Array(4), 1, 1); // with no patches nothing ever looks here, but the shader wants a picture
   u.tP1.value = patch(1) ?? u.tP0.value;
 }

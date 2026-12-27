@@ -1,7 +1,9 @@
 // The maps the shaders read, worked out from the heights: which way the ground faces, fine detail, cloud noise. Slow sums, so a second thread does them while loading (helper.js).
 import { T, NEAR, FAR, HALF } from './map.js';
 import { base } from './core.js';
-import { clamp, lerp } from './math.js';
+import { clamp, lerp, ss, vn } from './math.js';
+import { iceOf } from './snow.js';
+import { SNOW } from './day.js';
 
 export function normals(h, n, res) {
   const d = new Uint8Array(n * n * 2);
@@ -146,6 +148,57 @@ export function ice() {
     }
   return d;
 }
+// Bare ice as it looks from far off: faint streaks down the slope, or along the wind on gentle ground, with no edges. Drawn beyond a few hundred metres, in place of the patches themselves.
+// Each square is an average of the ice above and below it on the slope, broken up by long thin noise
+export function farIce() {
+  const { n, res } = NEAR,
+    h = T.near,
+    m = T.nm,
+    [wx, wz] = SNOW.wind,
+    d = new Uint8Array(n * n),
+    B = 8, // most of the mountain has none: look at blocks this many squares wide first
+    N = n / B,
+    some = new Uint8Array(N * N),
+    REACH = 7;
+  for (let k = 0; k < n * n; k++)
+    if (m[k * 4 + 3] < 124) {
+      const a = ((k % n) / B) | 0,
+        b = (k / n / B) | 0;
+      for (let v = Math.max(0, b - 1); v < Math.min(N, b + 2); v++)
+        for (let u = Math.max(0, a - 1); u < Math.min(N, a + 2); u++) some[v * N + u] = 1;
+    }
+  for (let b = 0; b < N; b++)
+    for (let a = 0; a < N; a++) {
+      if (!some[b * N + a]) continue;
+      for (let j = Math.max(REACH + 1, b * B); j < Math.min(n - REACH - 1, (b + 1) * B); j++)
+        for (let i = Math.max(REACH + 1, a * B); i < Math.min(n - REACH - 1, (a + 1) * B); i++) {
+          const k = j * n + i,
+            gx = (h[k + 2] - h[k - 2]) / (4 * res),
+            gz = (h[k + 2 * n] - h[k - 2 * n]) / (4 * res),
+            st = Math.hypot(gx, gz),
+            hang = ss(0.12, 0.4, st);
+          let ux = wx * (1 - hang) + (gx / (st + 1e-6)) * hang,
+            uz = wz * (1 - hang) + (gz / (st + 1e-6)) * hang,
+            l = Math.hypot(ux, uz) || 1,
+            s = 0;
+          for (let q = -REACH; q <= REACH; q += 2)
+            s += iceOf(m[(Math.round(j + (uz / l) * q) * n + Math.round(i + (ux / l) * q)) * 4 + 3] / 255) * (REACH + 1 - Math.abs(q));
+          s /= 26;
+          if (s < 0.02) continue;
+          const x = i * res,
+            z = j * res,
+            y = h[k],
+            p = (gx * gx) / (st * st + 1e-6), // how far it faces along x: the streaks are told apart by z there, and by x where it faces along z
+            run = (across, along) => vn(across / 29, along / 330) * 0.5 + vn(across / 12, along / 210 + 9) * 0.5 - 0.5;
+          let v = 0;
+          if (hang < 1) v += run(x * wz - z * wx + 145, x * wx + z * wz) * (1 - hang);
+          if (hang > 0 && p > 0.03) v += run(z + x * 0.2 + 203, y) * p * hang;
+          if (hang > 0 && p < 0.97) v += run(x - z * 0.2 + 899, y) * (1 - p) * hang;
+          d[k] = 255 * ss(0.05, 1.05, s + v * 2.7 * ss(0.02, 0.3, s));
+        }
+    }
+  return d;
+}
 export function low(l) {
   // rock, trust and the way the ground faces, so the measured shape still shows from far off
   const { w, h, step: s } = l,
@@ -192,5 +245,6 @@ export const all = () => ({
   nn: normals(T.near, NEAR.n, NEAR.res),
   fn: normals(T.far, FAR.n, FAR.res),
   ice: ice(),
+  farIce: SNOW.ice ? farIce() : null,
 });
 export const plain = () => ({ noise: noise3(), detail: detail() }); // these need no heights
