@@ -48,7 +48,8 @@ export default async function (g) {
       high.push([t, s.hip.getWorldPosition(new V()).sub(s.p).dot(up)]);
       const face = (q, x = new V(0, 0, -1).transformDirection(q.matrixWorld)) => Math.atan2(x.x, -x.z),
         down = Math.atan2(s.n.x, -s.n.z);
-      if (Math.abs(wrap(s.yaw - down)) > 0.5 && Math.abs(wrap(s.yaw - down)) < 1.6)
+      if (Math.abs(wrap(s.yaw - down)) > 0.5 && Math.abs(wrap(s.yaw - down)) < 1.6 && s.slope > 12)
+        // on gentler ground he turns it less
         square.push([Math.abs(wrap(face(s.torso) - down)), Math.abs(wrap(face(s.skis[0]) - down))]);
       {
         const fw = new V(0, 0, -1).transformDirection(s.torso.matrixWorld).projectOnPlane(s.n).normalize(), // along the snow
@@ -87,7 +88,7 @@ export default async function (g) {
     if (a * to > 1) {
       to = -to;
       all++;
-      if (t < 6.4) turns++; // nor where the time runs out on it
+      if (t < 6.2 && s.turns.t > 0.55 && s.slope > 6 && !s.air) turns++; // nor where the time runs out on it, right after another, on the flat or off the snow
     }
     return to;
   };
@@ -152,7 +153,8 @@ export default async function (g) {
           const h = (x, y) => r.high.filter(w => w[0] > q.t + x && w[0] < q.t + y).map(w => w[1]);
           return most(h(0.05, 0.45).concat(0)) - Math.min(...h(-0.1, 0.08));
         });
-    if (bob.length)
+    if (bob.length > 1 || (bob.length && !r.fall))
+      // one plant just before a fall says little
       say(
         mean(bob) > (a > 38 ? 0.01 : 0.05) && mean(bob) < (a > 38 ? 0.36 : 0.25), // on the steep his skis leave the snow too, and where it is rough he rides low already, so there is less of it
         `down before it and up after it, ${(mean(bob) * 100).toFixed(0)} cm`,

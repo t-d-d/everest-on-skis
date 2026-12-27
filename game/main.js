@@ -71,9 +71,13 @@ function shadowOf(skier) {
   c[1].set(a.x, a.y, a.z, 0);
   c[2].set(a.x, a.y, a.z, 0.21);
   c[3].set(h.x, h.y, h.z, 0);
+  // the skis where they really are, on his feet or on his back: one stick between the two
   const s = skier.rag
     ? [skier.rag.P[11].p, skier.rag.P[12].p]
-    : [new V3(0, 0.05, -0.8), new V3(0, 0.05, 0.8)].map(v => skier.g.localToWorld(v));
+    : [-0.8, 0.8].map(z => {
+        const [l, r] = skier.skis.map(k => k.localToWorld(new V3(0, 0.05, z)));
+        return l.lerp(r, 0.5);
+      });
   c[4].set(s[0].x, s[0].y, s[0].z, 0.13);
   c[5].set(s[1].x, s[1].y, s[1].z, 0);
 }

@@ -2,6 +2,7 @@
 // Run it on every mountain: node test/run.js walk --day <its name>
 import { face, go } from './helpers.js';
 import { normal } from '/game/core.js';
+import { terr } from '/game/tiles.js';
 
 export default async function (g) {
   go(300, false, 1, 0.05);
@@ -22,6 +23,13 @@ export default async function (g) {
     at = m => new V().setFromMatrixPosition(m.matrixWorld),
     high = m => at(m).sub(s.p).dot(s.n), // how far above the snow a part of him is
     drawn = () => (s.pose(false), s.g.updateMatrixWorld(true));
+  // the shadow of his skis on the snow is where they are
+  const shade = () => {
+    g.draw(0.001);
+    const [a, b] = terr.uniforms.uCap.value.slice(4).map(c => new V(c.x, c.y, c.z)),
+      off = [a, b].flatMap(p => s.skis.map(k => k.worldToLocal(p.clone()))).map(p => Math.hypot(p.x, p.y));
+    return [Math.max(...off), Math.min(...[a, b].map(p => p.sub(s.p).dot(s.n)))]; // how far from them at most, and how high over the snow
+  };
   // a spot near the line that suits, and him on it, facing straight up it
   const line = g.T.line.len;
   const find = (ok, down = false) => {
@@ -73,6 +81,11 @@ export default async function (g) {
   say(`with nothing of his boots left on them, ${(tall * 100).toFixed(0)} cm high`, tall < 0.12);
   say(`skis on his back, ${back.map(y => y.toFixed(1)).join(' and ')} m up`, Math.min(...back) > 0.9);
   say(`boots on the snow, ${boots.map(y => y.toFixed(2)).join(' and ')} m`, Math.max(...boots.map(Math.abs)) < 0.35);
+  const [wide, over] = shade();
+  say(
+    `their shadow is theirs, ${wide.toFixed(2)} m off at most, and none lies at his boots: ${over.toFixed(2)} m up`,
+    wide < 0.35 && over > 0.3,
+  );
   let a = s.p.clone();
   step(300, up);
   let far = a.distanceTo(s.p);
@@ -87,7 +100,9 @@ export default async function (g) {
   s.swap();
   step(45);
   drawn();
-  const on = s.skis.map(high);
+  const on = s.skis.map(high),
+    under = shade();
+  say(`and with them on it is under him again, ${under[1].toFixed(2)} m up`, under[0] < 0.35 && under[1] < 0.3);
   say(
     `skis on again, ${on.map(y => y.toFixed(2)).join(' and ')} m up`,
     !s.foot && Math.max(...on.map(Math.abs)) < 0.35 && s.boots.every((b, i) => b.parent === s.skis[i]),
