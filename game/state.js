@@ -15,7 +15,7 @@ export const G = (window.__g = {
   manual: false,
   stages: true, // a start ends at the next one down. The tests turn it off to ski on
   wands: true,
-  opt: { lean: false, half: true, samples: 0 },
+  opt: { lean: false, half: true, samples: 0, eye: false }, // eye: his eye gets used to the light even in the tests, where every picture is otherwise the same each time
 });
 // the pictures that look at the mountain from far away, not at him: the opening flight, the start screen, the map, the figures at the end
 export const afar = () => ['wait', 'fly', 'menu', 'map', 'done'].includes(G.state);

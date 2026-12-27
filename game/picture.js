@@ -6,6 +6,7 @@ import { G, afar } from './state.js';
 import { clamp, ss, lerp } from './math.js';
 import { QUAD_V, CLOUD_F, GLOW_F, SOFT_F, MIST_F, FINAL_V, FINAL_F } from './shaders.js';
 import { U, UL } from './light.js';
+import { eye } from './eye.js';
 import { frameNo } from './tiles.js';
 import { base } from './core.js';
 import { HEAD, GOGGLES } from './cameras.js';
@@ -217,9 +218,8 @@ export function picture(dt) {
   }
   f.uFade.value = G.fade;
   f.uExp.value = lerp(1.3, 0.84, ss(-0.05, 0.45, U.uSun.value.y)) * lerp(1, 0.5, afar() ? GLARE : ss(...glare, cam.position.y));
-  /* the camera stops down for sunlit snow and a thin, dark sky */ const hi = G.skier.g.visible
-    ? clamp((G.skier.p.y - frost[0]) / (frost[1] - frost[0]), 0, 1)
-    : 0;
+  /* the camera stops down for sunlit snow and a thin, dark sky */ f.uExp.value *= eye(dt, f, f.uExp.value);
+  const hi = G.skier.g.visible ? clamp((G.skier.p.y - frost[0]) / (frost[1] - frost[0]), 0, 1) : 0;
   f.uVig.value = 0.16 + hi * 0.16 + hi * G.skier.exert * 0.3;
   G.fog = Math.max(0, (G.fog || 0) - dt * 0.7);
   f.uFrost.value = (G.cam === HEAD || G.cam === GOGGLES) && G.state === 'play' ? hi * (0.16 + G.fog * 0.4) : 0;
