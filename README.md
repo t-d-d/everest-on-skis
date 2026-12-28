@@ -62,6 +62,8 @@ On a phone, **Full screen** on the menu or the pause screen hides the browser's 
 
 Each start opens with a short drone shot. Tap or press a key to skip it.
 
+Skis turn as they run. The slower he goes the less he turns, and with no speed he does not turn at all: on the spot he steps round, a little at a time. Hold a turn on past straight across the hill and he runs up it until his speed is gone, and then slides away backwards. Let go, and he sets his edges and stands. Pulling back twists his skis round in less room, and slows him.
+
 From every start you ski all the way down. When you pass a place you could have started from, you are told how hard it is from there. Stop when you like: **Pause** shows how far you have come, and from there you can carry on or choose another start.
 
 He only stands still with his skis across the hill, or where it is nearly flat. Point them down a slope and he goes.

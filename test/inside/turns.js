@@ -1,0 +1,178 @@
+// A turn that is held on to the end: past straight across the hill he runs up it as far as his speed takes him, and then slides away backwards. He does not spin on with no speed.
+// Let go when it has run out, or as he slides, and he sets his edges and stands across the hill. On gentle ground he can ski in circles
+import { go } from './helpers.js';
+
+export default async function (g) {
+  const o = [],
+    s = g.skier,
+    H = 1 / 90,
+    D = 57.3,
+    wrap = a => Math.atan2(Math.sin(a), Math.cos(a)),
+    down = () => Math.atan2(s.n.x, -s.n.z),
+    along = () => s.v.x * Math.sin(s.yaw) - s.v.z * Math.cos(s.yaw),
+    say = (good, t) => o.push((good ? '' : 'FAILED ') + t),
+    step = (n, q) => {
+      for (let i = 0; i < n && !s.fall && !s.lost; i++) s.step(H, { steer: 0, back: 0, go: false, stop: false, ...q });
+    },
+    put = (d, v) => {
+      go(d, false, 1, 0);
+      step(1);
+      s.yaw = down();
+      s.v.set(Math.sin(s.yaw) * v, 0, -Math.cos(s.yaw) * v);
+      s.v.addScaledVector(s.n, -s.v.dot(s.n));
+      s.speed = v;
+      s.held = false;
+    },
+    steep = [],
+    flat = [];
+  for (let d = 60; d < g.T.line.len - 200; d += g.T.line.len / 260) {
+    go(d, false, 1, 0);
+    step(1);
+    if (s.slick > 0.2 || s.stony > 0.05 || s.soft > 0.6) continue;
+    if (s.slope > 17 && s.slope < 36) steep.push(d);
+    else if (s.slope < 4) flat.push(d);
+  }
+  const some = (l, n) => l.filter((_, i) => i % Math.ceil(l.length / n) === 0),
+    S = some(steep, 14),
+    med = l => l.sort((a, b) => a - b)[l.length >> 1],
+    up = () => Math.abs(wrap(s.yaw - down())) * D - 90; // how far his tips are up the hill from across it
+  for (const [n, q] of Object.entries({ 'hard over': {}, 'and a little back': { back: 0.2 }, 'half over': { half: 0.5 } })) {
+    const top = [],
+      gone = [];
+    let ran = 0,
+      back = 0,
+      spun = 0,
+      stands = 0,
+      late = 0;
+    for (const [i, d] of S.entries()) {
+      const steer = (i % 2 ? 1 : -1) * (q.half ?? 1),
+        hold = { steer, back: q.back ?? 0 };
+      // let go: just as it runs out, and again once he slides
+      for (const when of [0.3, -1.5]) {
+        put(d, 8);
+        let most = 0,
+          turned = 0,
+          k = 0;
+        for (; k < 900 && !s.fall && !s.lost && !(up() > 5 && along() < when); k++) {
+          const y = s.yaw,
+            v = along();
+          step(1, hold);
+          if (s.slope > 12) most = Math.max(most, up());
+          if (Math.abs(v) < 0.5 && s.speed < 1.5 && up() > 5) turned = Math.max(turned, (Math.abs(wrap(s.yaw - y)) * D) / H);
+        }
+        if (s.fall || s.lost || s.slope > 42) continue;
+        if (when < 0) {
+          ran++;
+          top.push(most);
+          if (k < 900) back++;
+          if (turned > 45) spun++;
+        }
+        const x = s.p.x,
+          z = s.p.z;
+        step(220);
+        const ok = s.held && Math.abs(up()) < 15;
+        if (when > 0) stands += ok;
+        else {
+          late += ok;
+          gone.push(Math.hypot(s.p.x - x, s.p.z - z));
+        }
+      }
+    }
+    say(
+      ran > 5 &&
+        back >= ran * (q.back ? 0.4 : 0.8) &&
+        !spun &&
+        med(top) > 15 &&
+        top.filter(q => q > 75).length <= ran / 4 &&
+        stands >= ran * 0.9 &&
+        late >= ran * 0.9,
+      `${n}: up to ${med(top).toFixed(0)} degrees up the hill (at most ${Math.max(...top).toFixed(0)}), then backwards ${back} of ${ran}, spins with no speed ${spun}. Let go as it runs out he stands ${stands}, let go as he slides ${late}, in ${med(gone).toFixed(1)} m`,
+    );
+  }
+  // he can still climb out of a turn with up held, and turn as he likes as he slides back, with a fresh press
+  let free = 0,
+    n = 0;
+  for (const [i, d] of S.entries()) {
+    const w = i % 2 ? 1 : -1;
+    put(d, 8);
+    for (let k = 0; k < 900 && !s.fall && !(up() > 5 && along() < -1.5); k++) step(1, { steer: w });
+    if (s.fall || s.lost || s.slope > 42) continue;
+    n++;
+    let least = 90;
+    for (let k = 0; k < 270; k++) {
+      step(1, { steer: -w });
+      least = Math.min(least, up());
+    }
+    if (least < -20) free++;
+  }
+  say(n > 5 && free >= n * 0.8, `the other way swings him down the hill again as he slides: ${free} of ${n}`);
+  // with up held he climbs once his speed is gone, no faster than people do: his poles do not carry him up a steep hill
+  const pace = [];
+  for (const [i, d] of S.entries()) {
+    put(d, 8);
+    for (let k = 0; k < 900 && !s.fall && !s.lost; k++) {
+      step(1, { steer: (i % 2 ? 1 : -1) * (k < 200), go: true });
+      if (k > 500 && s.slope > 20 && s.slope < 40 && up() > 40) pace.push(s.speed);
+    }
+  }
+  const quick = pace.length ? pace.sort((a, b) => a - b)[(pace.length * 0.9) | 0] : 9;
+  say(quick < 2.4, `up a steep hill with up held: ${(quick * 3.6).toFixed(1)} km/h, over ${pace.length} steps`);
+  // skis turn as they run: the slower, the less, along a curve he could really ski, and tighter as he pulls back. On the spot he steps round
+  const bend = (d, v, q) => {
+    put(d, v);
+    let least = 99;
+    for (let i = 0; i < 40; i++) {
+      const y = s.yaw;
+      step(1, { steer: 1, ...q });
+      const w = Math.abs(wrap(s.yaw - y)) / H;
+      if (w > 0.05) least = Math.min(least, s.speed / w);
+    }
+    return least;
+  };
+  for (const [n, l] of [
+    ['steep', some(steep, 6)],
+    ['gentle', some(flat, 6)],
+  ])
+    for (const v of [0.5, 1.5, 4, 9]) {
+      const mid = Math.min(...l.map(d => bend(d, v, {}))),
+        back = med(l.map(d => bend(d, v, { back: 0.5 })));
+      say(
+        mid > 2.6 && ((back > 1.2 && back < mid) || v < 1),
+        `${n}, from ${v} m/s, his tightest curve is ${mid.toFixed(1)} m, and ${back.toFixed(1)} pulling back`,
+      );
+    }
+  for (const d of some(flat, 3)) {
+    put(d, 0);
+    s.held = true;
+    const y = s.yaw,
+      x = s.p.x;
+    step(90, { steer: 1 });
+    const w = Math.abs(wrap(s.yaw - y)) * D;
+    say(w > 15 && w < 45 && s.p.x === x && s.steps, `standing, a second of hard right steps him round ${w.toFixed(0)} degrees`);
+  }
+  // right down, one way and then the other: he drifts across the hill and back, tails first
+  let leaf = 0;
+  for (const d of S) {
+    put(d, 7);
+    step(230, { steer: 1, back: 1 });
+    let m = 0;
+    for (let i = 0; i < 20; i++) {
+      step(10, { steer: -1, back: 1 });
+      m = Math.min(m, along());
+    }
+    if (m < -1.2) leaf++;
+  }
+  say(leaf >= S.length * 0.7, `a side-slip still goes both ways: ${leaf} of ${S.length}`);
+  for (const d of some(flat, 3)) {
+    put(d, 5);
+    let a = 0,
+      l = s.yaw;
+    for (let i = 0; i < 90; i++) {
+      step(6, { steer: 1, go: true });
+      a += wrap(s.yaw - l);
+      l = s.yaw;
+    }
+    say(a > 5 || s.fall || s.slope > 6, `on ${s.slope.toFixed(0)} degrees he can ski in a circle: ${(a * D).toFixed(0)} degrees round`);
+  }
+  return o;
+}
