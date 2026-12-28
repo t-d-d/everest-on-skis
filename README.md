@@ -19,6 +19,10 @@ You can still ski anywhere on the mountain on either day.
 
 **[Play it here](https://t-d-d.github.io/everest-on-skis/)**
 
+## What the game is about
+
+Keeping your speed in check for the slope, the snow and what lies around, staying in control, finding a way round the mountain and getting down. It is not about getting down fast: that is for someone who has got down a few times already. So a steep slope taken straight has to end in a fall, and speed let run has to be hard to get back. When a change to the skiing makes a test fail, ask first whether the test was right: a test skier who gets away with something a real one would not is a fault in the test, or in the skiing.
+
 ## Run it yourself
 
 There is no build step. Serve this folder and open it in a browser with WebGL2:
@@ -66,7 +70,7 @@ Skis turn as they run. The slower he goes the less he turns, and with no speed h
 
 How far the thumb is to the side is how far he tips his skis onto their edges, and how far forward or back it is decides what they do there. A little forward, they run along the curve without a skid and he keeps his speed: that is a carve, tighter the further over, and he leans as far as his speed and the curve ask. In the middle a hard turn skids. Pulling back twists his skis across the way he goes, which slows him: that is for ground too steep, too icy or too narrow for anything else.
 
-None of this has a rule for steep ground or for ice. There is only so much the snow can hold, and on a steep slope most of that goes on keeping him on the hill, so forward there he comes round wide and very fast. Nor does anything brake him by itself: straight down a steep slope he goes faster and faster until something throws him. The air holds him back as real air does, and there is less of it the higher he is: 61% at 4,800 m, 39% at 8,850 m. The model is in `game/skier.js`. What was added to it to make a good game is kept apart, in `game/gameplay.js`, each rule with its reason.
+None of this has a rule for steep ground or for ice. There is only so much the snow can hold, and on a steep slope most of that goes on keeping him on the hill, so forward there he comes round wide and very fast. Nor does anything brake him by itself: straight down a steep slope he goes faster and faster until something throws him. The air holds him back as real air does, and there is less of it the higher he is: 61% at 4,800 m, 39% at 8,850 m. To stop he has only what his skis scrape off across his way, against the pull of the hill: a few metres on easy ground, 40 m from 45 km/h at 35 degrees, and on anything steeper than about 40 not at all unless he is slow already. Deep snow stops him sooner, bare ice hardly holds him. The model is in `game/skier.js`. What was added to it to make a good game is kept apart, in `game/gameplay.js`, each rule with its reason.
 
 Throw the thumb quickly from one side right across to the other, and his weight goes over all at once: he goes light and his skis swing round. On a steep slope, slowly, that turns him in a metre or two. It is the same everywhere, so at speed it throws him over. With a keyboard, hold Shift and press the arrow.
 

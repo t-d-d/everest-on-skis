@@ -53,6 +53,7 @@ export default async function (g) {
       g.tilt.y = -0.6 * e(8.5, 9.5);
       const want = g.tilt.x;
       g.sim(1 / 30);
+      if (s.fall) break; // too fast down a steep slope: how he falls is not what this looks at
       s.pose(false);
       const face = new V(0, 0, -1).transformDirection(s.head.matrixWorld),
         dn = Math.atan2(s.n.x, -s.n.z),

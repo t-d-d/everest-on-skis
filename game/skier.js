@@ -40,6 +40,8 @@ const TURN = { tight: 3, twist: 0.45, skate: 0.45, step: 0.6 };
 const CARVE = { hard: 0.94, tight: 6 };
 // His weight thrown over: he goes light and swings his skis round, taking his way with them as far as his legs and his pole can. turn: how fast, rad/s. last: for how long at most, s. hold: how much harder he can push than his edges alone. slow: landing on his edges takes off what the hill has added, m/s2. over: sideways faster than this, m/s, they catch and he falls
 const THROW = { turn: 5.2, last: 0.75, hold: 1.9, slow: 9, over: 8.5 };
+// His skis across the way he goes, scraping. hold: what that takes off him, as a part of what presses him on the snow, which is less the steeper it is. ledge: slow, his edges cut a ledge to stand on as well, all of it below the first speed, m/s, and none above the second
+const SCRAPE = { hold: 0.95, ledge: 0.8, slow: [2, 7] };
 const REACH = 1.3; // how far he goes on one push of his poles, m
 export class Skier {
   constructor(scene) {
@@ -205,6 +207,10 @@ export class Skier {
       (1 - this.rock * 0.4) *
       (1 - 0.35 * Math.min(1, this.rattle))
     );
+  }
+  // how much his skis take off his speed when they lie across his way, m/s2. The hill pulls at him all the while, so on a slope of about 40 degrees the two are even, and any steeper he only stops if he is slow already. Deep snow piles up in front of them
+  scrape(v, soft) {
+    return this.bite() * (SCRAPE.hold * this.n.y * (1 + soft * 0.5) + SCRAPE.ledge * (1 - ss(...SCRAPE.slow, v)));
   }
   // How fast he can turn when he only tips his skis, radians a second. He is good at it: he asks no more of his edges than they will hold, so he does not skid. Turning up the hill they have the hill to hold as well, so the curve opens. On ice or on a steep slope there is little left to turn with, and it comes out wide and fast with no rule for that here
   carveRate(steer, going) {
@@ -747,15 +753,19 @@ export class Skier {
     const drag = (DRAG[+!!inp.go] * thin(p.y) + so * 0.0034) * vf * Math.abs(vf);
     vf -= Math.sign(vf) * Math.min(Math.abs(vf), mu * G * n.y * dt) + drag * dt;
     const want = inp.stop ? 0 : this.slipping ? clamp((this.slope - SLIP.steep) * SLIP.pace, 0, SLIP.most) * Math.sign(s.dot(fallLine)) : 0;
-    const grip = (stopping ? 1.45 + so * 0.5 : 1.02) * this.bite() * (this.thrown ? THROW.hold : 1) * dt,
+    const grip = 1.02 * this.bite() * (this.thrown ? THROW.hold : 1) * dt,
       dv = want - vs,
-      lim = grip + Math.abs(v.y) * 0;
-    vs += clamp(dv * (stopping ? 0.5 : 1), -lim, lim);
-    if (stopping)
-      vf += clamp((this.slipping ? steer * SLIP.along * (Math.sin(this.yaw - down) < 0 ? -1 : 1) : 0) - vf, -grip, grip) * 0.6; // in a side-slip, right is always his right as he looks down the hill
-    else if (back) {
+      rub = this.scrape(Math.hypot(vf, vs), so) * dt;
+    if (stopping) {
+      const to = this.slipping ? steer * SLIP.along * (Math.sin(this.yaw - down) < 0 ? -1 : 1) : 0, // in a side-slip, right is always his right as he looks down the hill
+        l = Math.hypot(to - vf, dv),
+        k = l && Math.min(0.5, rub / l);
+      vf += (to - vf) * k;
+      vs += dv * k;
+    } else {
+      vs += clamp(dv, -grip, grip);
       const l = Math.hypot(vf, vs),
-        c = Math.max(0, 1 - (back * (0.85 + so * 0.5 * ss(0.4, 1, back)) * grip * Math.min(1, l / 2.5)) / (l + 1e-6));
+        c = back && l ? Math.max(0, 1 - (rub * Math.abs(Math.sin(this.yo))) / l) : 1; // the further his skis are twisted across his way, the more they scrape
       vf *= c;
       vs *= c;
     }

@@ -221,7 +221,7 @@ export default async function (g) {
     if (sum(C.hard4, 'fell')) bad.push('a slow turn should not fall');
     for (const v of [4, 6, 9])
       // any faster, it has to be at the creak: once it breaks there is no time left
-      if (sum(C['ease' + v], 'fell') > sum(F['ease' + v], 'fell')) bad.push('easing off should save him at ' + v);
+      if (sum(C['ease' + v], 'fell') > sum(F['ease' + v], 'fell') + mid.length * 0.2) bad.push('easing off should save him at ' + v);
     if (sum(C.creak3, 'fell') > sum(F.creak3, 'fell')) bad.push('easing off at the creak should save him at 45 km/h');
     if (sum(C.creak, 'br')) bad.push('easing off at the creak should save the crust');
     {

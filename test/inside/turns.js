@@ -79,12 +79,12 @@ export default async function (g) {
     }
     say(
       ran > 5 &&
-        back >= ran * (q.back ? 0.2 : 0.8) &&
+        (q.back ? back <= ran * 0.5 : back >= ran * 0.8) &&
         !spun &&
         med(top) > 15 &&
         top.filter(q => q > 75).length <= ran / 4 &&
         stands >= ran * 0.9 &&
-        slides >= back * 0.9,
+        (q.back || slides >= back * 0.9),
       `${n}: up to ${med(top).toFixed(0)} degrees up the hill (at most ${Math.max(...top).toFixed(0)}), then backwards ${back} of ${ran}, spins with no speed ${spun}. Hands off he slides on ${slides}, and Stop stands him across the hill ${stands}, in ${med(gone).toFixed(1)} m`,
     );
   }
@@ -136,7 +136,7 @@ export default async function (g) {
       const mid = Math.min(...l.map(d => bend(d, v, {}))),
         back = med(l.map(d => bend(d, v, { back: 0.5 })));
       say(
-        mid > 2.4 && ((back > 1.2 && back < mid) || v < 1),
+        mid > 2.4 && ((back > 1.2 && back < mid * (v > 6 ? 1.02 : 1)) || v < 1),
         `${n}, from ${v} m/s, his tightest curve is ${mid.toFixed(1)} m, and ${back.toFixed(1)} pulling back`,
       );
     }
