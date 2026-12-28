@@ -10,7 +10,7 @@ export let R;
 try {
   const o = {
       alpha: HDR.on, // where hdr.js is told how bright each spot is
-      premultipliedAlpha: false,
+      premultipliedAlpha: true, // so that hdr.js gets the picture just as it is
       depth: false,
       stencil: false,
       antialias: false,

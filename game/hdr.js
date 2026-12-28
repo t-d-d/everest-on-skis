@@ -16,7 +16,7 @@ export function choose(on) {
   location.reload();
 }
 
-// It never gets near nothing in the fourth channel, where a phone loses the colour as well: the sun was black.
+// The picture is handed over as if already multiplied by its fourth channel, which it is not. So the browser has nothing to work out, and copies it as it is. Asked for the plain colours it multiplied them and divided them again: that took time, and where the channel was nothing the colour was lost, and the sun was black.
 // Sunlit snow is about 1 before the tone curve squeezes it under white, a glint 7 and more. The most is four times white
 export function past(shader) {
   const curve = 'c=clamp(mix(aces(c),byL,.45),0.,1.);',
@@ -79,9 +79,38 @@ export async function hdrInit(cv, colorSpace) {
   }
 }
 export const hdrDone = () => gpu && HDR.live.value && gpu.device.queue.onSubmittedWorkDone(); // for the speed test
+// the other way to hand it over, only timed so far (speedtest.js): as a frame of a video, which WebGPU may read where it is
+const FILM = WGSL.replace('texture_2d<f32>', 'texture_external').replace('vec2i(p.xy), 0)', 'vec2u(p.xy))');
+function hdrFilm() {
+  const { cv, el, device, to, colorSpace } = gpu;
+  if (!gpu.film) {
+    const module = device.createShaderModule({ code: FILM });
+    gpu.film = device.createRenderPipeline({
+      layout: 'auto',
+      vertex: { module },
+      fragment: { module, targets: [{ format: 'rgba16float' }] },
+      primitive: {},
+    });
+  }
+  [el.width, el.height] = [cv.width, cv.height];
+  const frame = new VideoFrame(cv, { timestamp: 0 }),
+    resource = device.importExternalTexture({ source: frame, colorSpace });
+  show(gpu.film, device.createBindGroup({ layout: gpu.film.getBindGroupLayout(0), entries: [{ binding: 0, resource }] }), device, to);
+  frame.close();
+}
+function show(pipe, from, device, to) {
+  const work = device.createCommandEncoder(),
+    p = work.beginRenderPass({ colorAttachments: [{ view: to.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store' }] });
+  p.setPipeline(pipe);
+  p.setBindGroup(0, from);
+  p.draw(3);
+  p.end();
+  device.queue.submit([work.finish()]);
+}
 // straight after WebGL has drawn the picture, before the browser takes it away
 export function hdrShow() {
   if (!gpu || !HDR.live.value) return;
+  if (HDR.film) return hdrFilm();
   const { cv, el, device, to, pipe, colorSpace } = gpu,
     size = [cv.width, cv.height];
   if (!gpu.tex || el.width !== cv.width || el.height !== cv.height) {
@@ -94,12 +123,6 @@ export function hdrShow() {
     });
     gpu.from = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: gpu.tex.createView() }] });
   }
-  device.queue.copyExternalImageToTexture({ source: cv }, { texture: gpu.tex, colorSpace, premultipliedAlpha: false }, size);
-  const work = device.createCommandEncoder(),
-    p = work.beginRenderPass({ colorAttachments: [{ view: to.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store' }] });
-  p.setPipeline(pipe);
-  p.setBindGroup(0, gpu.from);
-  p.draw(3);
-  p.end();
-  device.queue.submit([work.finish()]);
+  device.queue.copyExternalImageToTexture({ source: cv }, { texture: gpu.tex, colorSpace, premultipliedAlpha: true }, size);
+  show(pipe, gpu.from, device, to);
 }

@@ -7,7 +7,7 @@ import { clouds, resize } from './picture.js';
 import { HDR, hdrDone } from './hdr.js';
 import { sky } from './light.js';
 
-const ROUNDS = window.quick ? 1 : 3,
+const ROUNDS = window.quick ? 1 : 5,
   EACH = 5, // pictures timed each time round
   SPOTS = [0.07, 0.5]; // how far down his line: high up, and half-way
 const px = new Uint8Array(4),
@@ -63,18 +63,34 @@ const bright = on => {
   const el = document.getElementById('bright');
   if (el) el.style.display = on ? '' : 'none';
 };
+const FILM = 'HDR as a film frame'; // only at the very end, as a browser that cannot do it may give up on HDR altogether
+const all = (...ways) => [() => ways.forEach(w => w[0]()), () => ways.forEach(w => w[1]())],
+  edges = opt('samples', 2),
+  light = opt('lean', true),
+  coarse = [() => mesh(1.2), () => mesh(LOD)],
+  noClouds = [() => (skip = m => m === clouds), () => (skip = null)];
+// what is changed, how, and how to put it back. Without HDR but for the first two: waiting for WebGPU as well hides the small differences
 const WAYS = [
-  ['As it is', () => {}, () => {}],
-  ...(HDR.on ? [['Without HDR', () => bright(0), () => bright(1)]] : []),
+  ...(HDR.on ? [['With HDR', () => bright(1), () => bright(0)]] : []),
+  ['Without HDR', () => {}, () => {}],
   ['Drawn at 76% size', () => size(0.76), () => size(1)],
   ['Drawn at 50% size', () => size(0.5), () => size(1)],
-  ['Edges half as smooth', ...opt('samples', 2)],
-  ['Lighter number format', ...opt('lean', true)],
-  ...[2, 4, 8].filter(n => n !== deep()).map(n => [`Ground read ${n} deep, not ${deep()}`, () => look(n), () => look(deep())]),
-  ['Coarser ground mesh', () => mesh(1.2), () => mesh(LOD)],
-  ['No clouds', () => (skip = m => m === clouds), () => (skip = null)],
+  ['Edges half as smooth', ...edges],
+  ['Lighter number format', ...light],
+  ...[2, 8].filter(n => n !== deep()).map(n => [`Ground read ${n} deep, not ${deep()}`, () => look(n), () => look(deep())]),
+  ['Coarser ground mesh', ...coarse],
+  ['Edges, format and mesh', ...all(edges, light, coarse)],
+  ['No clouds', ...noClouds],
   ['No ground', ...hide(isGround)],
   ['Only ground and sky', ...hide(o => !isGround(o) && o !== sky)],
+  [
+    'Next to nothing',
+    ...all(
+      noClouds,
+      hide(() => true),
+    ),
+  ],
+  ...(HDR.on ? [[FILM, () => (bright(1), (HDR.film = true)), () => (bright(0), (HDR.film = false))]] : []),
 ];
 
 export async function speedTest() {
@@ -84,33 +100,45 @@ export async function speedTest() {
     'position:fixed;left:0;right:0;bottom:0;margin:0;z-index:20;padding:16px 16px calc(24px + env(safe-area-inset-bottom));background:rgba(5,20,50,.88);color:#fff;font:13px/1.55 ui-monospace,monospace;white-space:pre-wrap';
   document.body.append(el);
   const say = t => (el.textContent = t);
-  say('Speed test: about half a minute. Leave the phone alone.');
+  say('Speed test: about a minute. Leave the phone alone.');
   while (G.busy) await next();
   await G.begin(G.STARTS[0].k);
   while (G.busy || G.state !== 'play') await next();
   G.radio.stop();
   G.manual = true;
   G.fade = 1;
-  const free = {},
+  const free = [],
     times = SPOTS.map(() => WAYS.map(() => []));
   size(1);
-  // as it is played: how often a new picture comes
-  for (const [name, on, off] of WAYS.slice(0, HDR.on ? 2 : 1)) {
-    on();
-    const t = [];
-    for (let i = 0, last = await next(); i < 90; i++) {
-      G.frame(1 / 60);
+  // as it is played: skiing down from the top, how often a new picture comes, and how long the game itself is busy with each
+  for (const on of HDR.on ? [1, 0] : [0]) {
+    bright(on);
+    say(`Speed test: skiing, ${on ? 'with' : 'without'} HDR`);
+    const [x, z] = G.along(5);
+    G.skier.place(x, z, 0);
+    G.camSnap();
+    settle();
+    const t = [],
+      js = [];
+    for (let i = 0, last = await next(); i < (window.quick ? 40 : 300); i++) {
+      G.K.arrowup = 1;
+      const a = performance.now();
+      G.frame(Math.min(0.05, (a - last) / 1000 || 1 / 60));
+      js.push(performance.now() - a);
       const now = await next();
       if (i > 20) t.push(now - last);
       last = now;
     }
-    off();
-    free[name] = t.reduce((a, b) => a + b) / t.length;
+    G.K.arrowup = 0;
+    free.push(
+      `Skiing, HDR ${on ? 'on' : 'off'}: ${(1000 / (t.reduce((a, b) => a + b) / t.length)).toFixed(0)} a second, game ${mid(js).toFixed(1)} ms`,
+    );
   }
   const s = G.skier;
   for (const [i, part] of SPOTS.entries()) {
     const a = G.along(G.T.line.len * part),
       b = G.along(G.T.line.len * part + 14);
+    G.busy = true;
     s.place(a[0], a[1], 0);
     s.yaw = Math.atan2(b[0] - a[0], -(b[1] - a[1]));
     G.state = 'play';
@@ -119,12 +147,19 @@ export async function speedTest() {
     settle(60);
     for (let r = 0; r < ROUNDS; r++)
       for (const [j, [name, on, off]] of WAYS.entries()) {
+        if (name === FILM && !(i === SPOTS.length - 1 && r === ROUNDS - 1)) continue;
         say(`Speed test: place ${i + 1} of ${SPOTS.length}, round ${r + 1} of ${ROUNDS}\n${name}`);
         on();
         for (let n = -2; n < EACH; n++) {
           if (n < 1) await next();
           const t = performance.now();
-          G.draw(1e-3);
+          try {
+            G.draw(1e-3);
+          } catch (e) {
+            if (name !== FILM) throw e;
+            console.warn('no film frame:', e);
+            break;
+          }
           drawn();
           await hdrDone();
           if (n >= 0) times[i][j].push(performance.now() - t);
@@ -135,15 +170,14 @@ export async function speedTest() {
   const info = GL.getExtension('WEBGL_debug_renderer_info'),
     chip = info ? GL.getParameter(info.UNMASKED_RENDERER_WEBGL) : '?',
     m = times.map(t => t.map(mid)),
-    first = times.map(t => mid(t[0].slice(0, EACH))),
-    last = times.map(t => mid(t[0].slice(-EACH)));
+    plain = WAYS.findIndex(([k]) => k === 'Without HDR'),
+    first = times.map(t => mid(t[plain].slice(0, EACH))),
+    last = times.map(t => mid(t[plain].slice(-EACH)));
   say(
     `${chip}\n${G.W} by ${G.H}, screen ${devicePixelRatio.toFixed(2)}, HDR ${HDR.on ? 'on' : HDR.able ? 'off' : 'not here'}\n` +
-      Object.entries(free)
-        .map(([k, v]) => `Played, ${k.toLowerCase()}: ${(1000 / v).toFixed(0)} a second\n`)
-        .join('') +
-      '\nMilliseconds a picture, at two places\n' +
-      WAYS.map(([k], j) => m.map(v => v[j].toFixed(1).padStart(6)).join('') + '  ' + k).join('\n') +
+      free.join('\n') +
+      '\n\nMilliseconds a picture, at two places\n' +
+      WAYS.map(([k], j) => m.map(v => (v[j]?.toFixed(1) ?? '-').padStart(6)).join('') + '  ' + k).join('\n') +
       `\n\nFirst round ${first.map(v => v.toFixed(1)).join(', ')}. Last ${last.map(v => v.toFixed(1)).join(', ')}` +
       '\nDone. Take a screenshot of this.',
   );
