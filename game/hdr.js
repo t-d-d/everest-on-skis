@@ -16,6 +16,7 @@ export function choose(on) {
   location.reload();
 }
 
+// It never gets near nothing in the fourth channel, where a phone loses the colour as well: the sun was black.
 // Sunlit snow is about 1 before the tone curve squeezes it under white, a glint 7 and more. The most is four times white
 export function past(shader) {
   const curve = 'c=clamp(mix(aces(c),byL,.45),0.,1.);',
@@ -24,13 +25,13 @@ export function past(shader) {
   return shader
     .replace('void main(){', 'uniform float uLive; void main(){ float light;')
     .replace(curve, 'light=L; ' + curve)
-    .replace(end, 'gl_FragColor=vec4(c*uFade,1.-uLive*uFade*.5*log2(1.+1.1*smoothstep(.45,1.7,light)+2.*smoothstep(1.7,7.,light))); }');
+    .replace(end, 'gl_FragColor=vec4(c*uFade,1.-uLive*uFade*.25*log2(1.+1.1*smoothstep(.45,1.7,light)+2.*smoothstep(1.7,7.,light))); }');
 }
 const WGSL = /* wgsl */ `@group(0) @binding(0) var t: texture_2d<f32>;
 @vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f { return vec4f(f32((i << 1u) & 2u) * 2. - 1., f32(i & 2u) * 2. - 1., 0., 1.); }
 fn linear(c: vec3f) -> vec3f { return select(pow((c + .055) / 1.055, vec3f(2.4)), c / 12.92, c <= vec3f(.04045)); }
 fn coded(c: vec3f) -> vec3f { return select(1.055 * pow(c, vec3f(1. / 2.4)) - .055, c * 12.92, c <= vec3f(.0031308)); }
-@fragment fn fs(@builtin(position) p: vec4f) -> @location(0) vec4f { let c = textureLoad(t, vec2i(p.xy), 0); return vec4f(coded(linear(c.rgb) * exp2((1. - c.a) * 2.)), 1.); }`;
+@fragment fn fs(@builtin(position) p: vec4f) -> @location(0) vec4f { let c = textureLoad(t, vec2i(p.xy), 0); return vec4f(coded(linear(c.rgb) * exp2((1. - c.a) * 4.)), 1.); }`;
 
 // how fast the last run was drawn, to compare it with and without
 let last = '';
