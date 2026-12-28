@@ -8,6 +8,7 @@ import { QUAD_V, CLOUD_F, GLOW_F, SOFT_F, MIST_F, FINAL_V, FINAL_F } from './sha
 import { U, UL } from './light.js';
 import { eye } from './eye.js';
 import { HDR, past, hdrShow } from './hdr.js';
+import { SHARP, crisp, sharpened } from './crisp.js';
 import { frameNo } from './tiles.js';
 import { base } from './core.js';
 import { HEAD, GOGGLES } from './cameras.js';
@@ -126,9 +127,10 @@ export function pictureInit() {
   );
   final = mk(
     FINAL_V,
-    HDR.on ? past(FINAL_F) : FINAL_F,
+    sharpened(HDR.on ? past(FINAL_F) : FINAL_F),
     {
       uLive: HDR.live,
+      uSharp: SHARP.u,
       ...val({
         tMist: null,
         tEdge: null,
@@ -221,6 +223,7 @@ export function picture(dt) {
     f.tEdge.value = mist.textures[1];
   }
   f.uFade.value = G.fade;
+  crisp();
   f.uExp.value = lerp(1.3, 0.84, ss(-0.05, 0.45, U.uSun.value.y)) * lerp(1, 0.5, afar() ? GLARE : ss(...glare, cam.position.y));
   /* the camera stops down for sunlit snow and a thin, dark sky */ f.uExp.value *= eye(dt, f, f.uExp.value);
   const hi = G.skier.g.visible ? clamp((G.skier.p.y - frost[0]) / (frost[1] - frost[0]), 0, 1) : 0;

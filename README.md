@@ -152,7 +152,7 @@ Or one part:
 | `node test/shots.js sheet.png` | Every planned drone shot on one sheet. `DAY=morrison` in front for another descent |
 | `node test/look.js sheets/` | Nothing by itself: it puts every kind of ground on a sheet for each descent, to be looked at. See below |
 | `node test/home.js` | The front page, that every mountain has its own page, name, icon and picture, and that old links still work |
-| `node test/touch.js`, `playing.js`, `back.js`, `menu.js`, `map.js`, `settings.js`, `switch.js`, `install.js`, `opening.js`, `fresh.js`, `hdr.js`, `speedtest.js`, `rundata.js` | Real touches and clicks: skiing and looking around on phones, the buttons, going back, the start screen, the map, the settings, changing descent, the home screen button and the edges of an iPhone, the opening flight, that an update leaves no old files behind, the HDR trial, the speed test, and the figures of the last runs |
+| `node test/touch.js`, `playing.js`, `back.js`, `menu.js`, `map.js`, `settings.js`, `switch.js`, `install.js`, `opening.js`, `fresh.js`, `hdr.js`, `crisp.js`, `speedtest.js`, `rundata.js` | Real touches and clicks: skiing and looking around on phones, the buttons, going back, the start screen, the map, the settings, changing descent, the home screen button and the edges of an iPhone, the opening flight, that an update leaves no old files behind, the HDR trial, the sharpening of a smaller picture, the speed test, and the figures of the last runs |
 | `node test/view.mjs` | Where the view points in turns, traverses and climbs |
 
 The first line of each script in `test/inside/` says what it checks.
@@ -161,7 +161,7 @@ The first line of each script in `test/inside/` says what it checks.
 
 A computer without a graphics card says little about a phone. So the phone can say it itself: open a descent with `&speed` after its name, such as `/everest/#bargiel&speed`, and wait about a minute. It skis fast and in turns down a steep stretch, stands still there, and does it again with one thing left out at a time. Then it draws two places over and over, each time with one thing changed or left out, and shows the milliseconds a picture took. `game/speedtest.js` has the list. Believe the phone, not a computer: reading the ground's pattern less deeply took a quarter off a picture here and about 3 ms of 20 on the first phone, while smoothing edges less, a lighter number format and a coarser mesh gained it nothing. Times a millisecond or two apart are the same.
 
-Below 50 pictures a second the game gives up some size first, a step at a time and never under three quarters for that alone. HDR is the player's choice and is never taken away. A device that is much slower than that goes smaller still (`game/speed.js`).
+Below 50 pictures a second the game gives up some size first, a step at a time and never under three quarters for that alone. HDR is the player's choice and is never taken away. A device that is much slower than that goes smaller still (`game/speed.js`). The last step sharpens a smaller picture a little, the more the smaller it is, and at full size not at all (`game/crisp.js`).
 
 For a real run there is **Copy run data** in the settings, once he has skied. It copies the figures of the last five runs as text: how fast each stretch was drawn and where, where he fell, and the phone's graphics chip, screen and browser. They are kept on the device and go nowhere until somebody pastes them (`game/rundata.js`).
 

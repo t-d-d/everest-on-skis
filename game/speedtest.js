@@ -7,6 +7,7 @@ import { clouds, resize } from './picture.js';
 import { HDR, hdrDone } from './hdr.js';
 import { sky } from './light.js';
 import { spray } from './snowfall.js';
+import { SHARP } from './crisp.js';
 
 const ROUNDS = window.quick ? 1 : 5,
   EACH = 5, // pictures timed each time round
@@ -64,6 +65,7 @@ const bright = on => {
   const el = document.getElementById('bright');
   if (el) el.style.display = on ? '' : 'none';
 };
+const CRISP = SHARP.most;
 const FILM = 'HDR as a film frame'; // only at the very end, as a browser that cannot do it may give up on HDR altogether
 const all = (...ways) => [() => ways.forEach(w => w[0]()), () => ways.forEach(w => w[1]())],
   edges = opt('samples', 2),
@@ -75,6 +77,7 @@ const WAYS = [
   ...(HDR.on ? [['With HDR', () => bright(1), () => bright(0)]] : []),
   ['Without HDR', () => {}, () => {}],
   ['Drawn at 76% size', () => size(0.76), () => size(1)],
+  ['76%, not sharpened', () => (size(0.76), (SHARP.most = 0)), () => (size(1), (SHARP.most = CRISP))],
   ['Drawn at 50% size', () => size(0.5), () => size(1)],
   ['Edges half as smooth', ...edges],
   ['Lighter number format', ...light],
