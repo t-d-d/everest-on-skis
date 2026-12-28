@@ -78,6 +78,7 @@ export async function hdrInit(cv, colorSpace) {
     stop(e.message);
   }
 }
+export const hdrDone = () => gpu && HDR.live.value && gpu.device.queue.onSubmittedWorkDone(); // for the speed test
 // straight after WebGL has drawn the picture, before the browser takes it away
 export function hdrShow() {
   if (!gpu || !HDR.live.value) return;

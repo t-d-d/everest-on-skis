@@ -1,6 +1,6 @@
 // The game: loads the mountain, puts everything together, and draws frame after frame.
 import * as THREE from 'three';
-import { G, centre } from './state.js';
+import { G, centre, timed } from './state.js';
 import { cam, V3, scene, R, cv } from './render.js';
 import { hdrInit } from './hdr.js';
 import { sky, U, sunStep, lights, shadowInit, skyInit, lampsInit, shadowGround, torch } from './light.js';
@@ -294,6 +294,7 @@ async function boot() {
   T.detail = m.detail;
   shadowGround(m.shade);
   groundMaps(m);
+  if (matchMedia('(pointer:coarse)').matches) terr.uniforms.tD.value.anisotropy = 2; // seen at a flat angle a pattern is read up to so many times. The ground reads this one a dozen times over, and 8 took a quarter of the whole picture's time. The drawing is finer for it, which shows more
   cloudShape(m.noise);
   resize();
   addEventListener('resize', resize);
@@ -316,6 +317,7 @@ async function boot() {
     last = t;
     loop(t);
   });
+  if (timed) (await import('./speedtest.js')).speedTest();
   if (!fly) return;
   await opening(() => snd.start());
   $('load').classList.add('gone');
@@ -328,7 +330,7 @@ function opens() {
     again = sessionStorage.getItem('chosen');
     sessionStorage.removeItem('chosen');
   } catch {}
-  return !again && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return !again && !timed && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 boot().catch(e => {
   console.error(e);

@@ -41,4 +41,15 @@ async function offline(page) {
 
 const ready = page => page.waitForFunction(() => window.__g?.ready, null, { timeout: 90000 });
 
-module.exports = { ROOT, serve, browser, offline, ready };
+// a screen that goes brighter than white, for the HDR trial (hdr.js says how)
+const WEBGPU = ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'];
+const pretend = () => {
+  const mm = window.matchMedia.bind(window); window.matchMedia = q => (q.includes('dynamic-range') ? { matches: true } : mm(q));
+  const id = setInterval(() => { if (window.__g) { window.__g.manual = true; clearInterval(id); } }, 1), C = GPUCanvasContext.prototype;
+  C.configure = function (c) { window.dev = c.device; this.f = c.format; window.asked = c.toneMapping.mode; }; C.getConfiguration = () => ({ toneMapping: { mode: 'extended' } });
+  C.getCurrentTexture = function () { const { width: w, height: h } = this.canvas; if (this.t?.width !== w || this.t.height !== h) this.t = window.dev.createTexture({ size: [w, h], format: this.f, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC }); return (window.shown = this.t); };
+  // what WebGL drew, straight from its own memory. A phone multiplies the colours by the fourth channel on the way and divides them again, so where that is nothing the colour is lost: once that made the sun black
+  GPUQueue.prototype.copyExternalImageToTexture = function ({ source }, { texture }, [w, h]) { const gl = source.getContext('webgl2'), a = new Uint8Array(w * h * 4), b = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, a); for (let y = 0; y < h; y++) b.set(a.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); for (let i = 0; i < b.length; i += 4) for (let k = 0; k < 3; k++) { const m = b[i + 3]; b[i + k] = m ? Math.min(255, Math.round((Math.round((b[i + k] * m) / 255) * 255) / m)) : 0; } window.drawn = b; this.writeTexture({ texture }, b, { bytesPerRow: w * 4 }, [w, h]); };
+};
+
+module.exports = { ROOT, serve, browser, offline, ready, pretend, WEBGPU };

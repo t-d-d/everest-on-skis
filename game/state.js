@@ -19,7 +19,9 @@ export const G = (window.__g = {
 });
 // the pictures that look at the mountain from far away, not at him: the opening flight, the start screen, the map, the figures at the end
 export const afar = () => ['wait', 'fly', 'menu', 'map', 'done'].includes(G.state);
-export const dbg = location.hash.slice(1).split('&').includes('debug');
+const asked = k => location.hash.slice(1).split('&').includes(k);
+export const dbg = asked('debug'),
+  timed = asked('speed'); // speedtest.js
 // the three things that decide which way the view points (view.js)
 export const centre = (G.centre = new Centre());
 export const tilt = (G.tilt = new Tilt());
