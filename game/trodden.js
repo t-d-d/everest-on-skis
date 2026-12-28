@@ -9,6 +9,7 @@ import { clamp } from './math.js';
 import { G } from './state.js';
 import { DEEP } from './surface.js';
 import { TR, lay, layEnd } from './track.js';
+import { PR } from './prints.js';
 
 const SIZE = 5.2, // metres across the picture
   N = 256,
@@ -200,5 +201,5 @@ export function arrived(d, s = G.skier) {
   }
   layEnd();
   TR.show();
-  s.mark = s.safe[0].mark = { seg: TR.all, path: 0 }; // these stay when he is put back here after a fall
+  s.mark = s.safe[0].mark = { seg: TR.all, path: 0, prints: PR.all }; // these stay when he is put back here after a fall
 }

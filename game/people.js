@@ -1,6 +1,7 @@
 // Everyone else on the mountain. Who is where depends on the time of day, and they walk at a real climber's pace.
 import * as THREE from 'three';
-import { T, along, progress, height, base } from './core.js';
+import { T, along, progress, height, base, softAt } from './core.js';
+import { Stamps } from './stamps.js';
 import { MOUNTAIN, DESCENTS, DAY } from './day.js';
 import { tents, ends } from './camps.js';
 import { END, PLACES } from './places.js';
@@ -883,31 +884,17 @@ export class People {
 export function bootTrack(scene, crew) {
   const L = crew.trail ? T.climb : T.line, // with no trail of others, only his own steps, up the last of the way to the top
     n = !crew.trail && PLACES[0].foot ? 0 : Math.floor((crew.trail || 45) / 0.42), // along a crest nobody went before him
-    g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-    mat = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -4,
-      polygonOffsetUnits: -4,
-      vertexShader:
-        'varying vec2 u;varying float d;void main(){u=uv;vec4 p=viewMatrix*instanceMatrix*vec4(position,1.);d=-p.z;gl_Position=projectionMatrix*p;}',
-      fragmentShader:
-        'varying vec2 u;varying float d;void main(){float r=length((u-.5)*vec2(2.2,2.));gl_FragColor=vec4(.17,.28,.44,smoothstep(1.,.45,r)*mix(.8,.55,smoothstep(20.,120.,d))*(1.-smoothstep(200.,700.,d)));}',
-      side: THREE.DoubleSide,
-    }),
     G = new THREE.Group(),
     NB = 600,
     all = [];
-  const m = {
-    setMatrixAt(i, M) {
-      const k = (i / NB) | 0;
-      all[k] ??= new THREE.InstancedMesh(g, mat, Math.min(NB, n - k * NB));
-      all[k].setMatrixAt(i % NB, M);
-    },
-  }; // in short lengths, so only those in view and near enough to see are drawn
-  const M = new M4(),
-    h = (x, z) => height(x, z, 1),
+  // in short lengths, so only those in view and near enough to see are drawn
+  const put = (i, ...a) => {
+    const k = (i / NB) | 0;
+    all[k] ??= new Stamps(Math.min(NB, n - k * NB));
+    if (a.length) all[k].set(i % NB, ...a);
+    else all[k].clear(i % NB);
+  };
+  const h = (x, z) => height(x, z, 1),
     rnd = i => {
       const s = Math.sin(i * 91.7) * 43758.5;
       return s - Math.floor(s);
@@ -917,7 +904,7 @@ export function bootTrack(scene, crew) {
   for (let i = 0; i < n; i++) {
     const d = 1.5 + i * 0.42;
     if (d < from) {
-      m.setMatrixAt(i, M.makeScale(0, 0, 0));
+      put(i);
       continue;
     }
     const a = along(d, L),
@@ -933,18 +920,22 @@ export function bootTrack(scene, crew) {
       r = new V3(-fz, h(x - fz * 0.5, z + fx * 0.5) - y, fx);
     f.y *= 2;
     r.y *= 2;
-    const nn = new V3().crossVectors(r, f).normalize().multiplyScalar(-1);
-    if (nn.y < 0) nn.negate();
-    M.makeBasis(
-      r.normalize().multiplyScalar(0.24 + rnd(i + 5) * 0.12),
-      nn,
-      f.normalize().multiplyScalar(-(0.42 + rnd(i + 9) * 0.2)),
-    ).setPosition(x, y + 0.045, z);
-    m.setMatrixAt(i, M);
+    const soft = softAt(x, z) + rnd(i + 5) * 0.25;
+    put(
+      i,
+      soft > 0.3 ? 'hole' : 'boot',
+      (i * 7) >> 1,
+      x,
+      y + 0.035,
+      z,
+      f,
+      r,
+      0.03 + 0.12 * Math.min(1, soft) + 0.02 * rnd(i + 9),
+      i % 2 ? 1 : -1,
+    );
   }
   for (const b of all) {
     b.computeBoundingSphere();
-    b.renderOrder = 2;
     b.matrixAutoUpdate = false;
     G.add(b);
   }

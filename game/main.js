@@ -30,6 +30,7 @@ import { ridgeInit } from './ridge.js';
 import { Skier } from './skier.js';
 import { Boulders } from './ragdoll.js';
 import { trackInit } from './track.js';
+import { printsInit } from './prints.js';
 import { troddenInit } from './trodden.js';
 import { camps } from './camps.js';
 import { liftsInit, liftsStep } from './lifts.js';
@@ -277,6 +278,7 @@ async function boot() {
   particles();
   trackInit();
   troddenInit();
+  printsInit();
   ribbonInit();
   camps();
   liftsInit();

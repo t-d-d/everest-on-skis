@@ -6,6 +6,7 @@ import { terr } from './tiles.js';
 import { scene } from './render.js';
 import { clamp, ss } from './math.js';
 import { floor } from './core.js';
+import { PR, printsBack } from './prints.js';
 
 // ski track
 export const TR = (G.track = { n: 5000, v: 12, /* corners in each piece */ i: 0, all: 0, last: null, g: null });
@@ -68,6 +69,7 @@ export function trackBack(m) {
   a.addUpdateRange(0, a.array.length);
   a.needsUpdate = true;
   TR.g.setDrawRange(0, Math.min(TR.all, TR.n) * TR.v);
+  printsBack(m.prints ?? 0);
   if (G.path) G.path.length = Math.min(G.path.length, m.path);
   G.skier.mark = m;
 }
@@ -75,7 +77,7 @@ TR.show = () => TR.g.setDrawRange(0, Math.min(TR.all + (TR.last ? 1 : 0), TR.n) 
 export function trackAdd() {
   track1();
   TR.show();
-  G.skier.mark = { seg: TR.all, path: G.path.length };
+  G.skier.mark = { seg: TR.all, path: G.path.length, prints: PR.all };
 }
 function trackEnd() {
   if (!TR.all) return;
@@ -92,7 +94,8 @@ export function layEnd() {
 function track1() {
   const s = G.skier,
     p = s.p;
-  if (s.air || s.fall || s.held || s.climb || s.stony > 0.5 || s.slick > 0.6) {
+  const on = s.climb === 'walk'; // sliding one ski past the other. When he steps up sideways each ski leaves a print of its own (prints.js)
+  if (s.air || s.fall || s.held || (s.climb && !on) || s.stony > 0.5 || s.slick > 0.6) {
     if (!s.held) layEnd();
     if (s.foot && !s.held) passed(p);
     return;

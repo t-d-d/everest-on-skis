@@ -4,6 +4,7 @@ import { height, normal, floor, floorNormal, rockAt, softAt, slickAt, routeDist,
 import { clamp } from './math.js';
 import { MOUNTAIN } from './day.js';
 import { built } from './lifts.js';
+import { RockShade } from './rockshade.js';
 const V3 = THREE.Vector3,
   Q4 = THREE.Quaternion,
   UP = new V3(0, 1, 0),
@@ -86,6 +87,7 @@ export class Boulders {
       scene.add(m);
       return m;
     }); // full shape close by, a plain one further off
+    this.shade = new RockShade(scene, this.n);
   }
   update(p) {
     // laying out the rocks around him takes a while, so when he has only skied on a bit it is spread over a few frames
@@ -94,8 +96,9 @@ export class Boulders {
       R = 17;
     if (far > 40) this.job = null;
     if (!this.job) {
-      if (far < 18) return;
+      if (far < 18 && !this.shade.stale) return;
       this.at.copy(p);
+      this.shade.start();
       this.job = { X: Math.round(p.x / C), Z: Math.round(p.z / C), i: -R, list: [], put: [[], []] };
     }
     const { X, Z, list, put } = this.job,
@@ -119,6 +122,7 @@ export class Boulders {
         const r = 0.35 + 1.25 * hash(a, b, 4) ** 2.2,
           y = height(x, z, 1) + r * 0.1;
         if (out.carve > 0.05) continue;
+        this.shade.add(x, y, z, r);
         list.push({ x, y, z, r: r * 0.86, d: i * i + j * j });
         put[(i * i + j * j) * C * C < (22 + r * 22) ** 2 ? 0 : 1].push([x, y, z, r, hash(a, b, 5) * 6.28]);
       }
@@ -126,6 +130,7 @@ export class Boulders {
     if (to < R) return;
     this.job = null;
     this.list = list;
+    this.shade.done();
     const m = new THREE.Matrix4(),
       q = new Q4();
     this.mesh.forEach((M, k) => {

@@ -56,6 +56,8 @@ The drone always follows him and points one way: it does not swing round when he
 
 He turns as a ski mountaineer does. As a turn comes to its end the arm down the hill swings its pole forward. When he changes direction he sinks, lowers the point into the snow well ahead of him, skis past it, and rises to let his skis go, with his chest down the hill and his legs turning under it. On ground steeper than about 40° each turn is a short one with a firm plant and a small lift, and when he is tired it is all slower. It is only how he looks: it never changes where he goes. The phases of a turn are in `game/turns.js`.
 
+Everything he does leaves its mark in the snow: his skis when he runs, slides forward or steps up sideways, his boots and his poles. In firm snow the marks are shallow and sharp, in deep snow they are holes with broken edges.
+
 On the Brévent and Yr Wyddfa, on a touch screen, **Hop** gives a little more air off a bump, and off a big one a swipe from **Hop** does a trick: up or down flips him, sideways spins him, a corner does both. The steering thumb only ever steers. A flip takes about a second, so it needs a real drop. Land it facing forwards or backwards to score; after a backwards landing he skis on that way, looking over his shoulder, and wobbles more on rough snow and at speed. A hop with a swipe sideways turns him round again, and so does slowing down. Each one landed in a row multiplies the next, up to ten times. A trick that goes wrong costs only the multiplier. The names, the points and how long each takes are in `game/tricks.js`. And about once in 500 jumps, something happens that nobody expects.
 
 A tap, a click, Space or Enter skips the rest of a fall.
