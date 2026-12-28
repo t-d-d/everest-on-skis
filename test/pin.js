@@ -9,7 +9,8 @@ const args = process.argv.slice(2), record = args[0] === 'record', file = path.j
 // by chance, but the same chance every time
 const seeded = () => {
   let n = 12345;
-  Math.random = () => (n = (n * 16807) % 2147483647) / 2147483647;
+  const own = Math.random; Error.stackTraceLimit = 6; // three.js draws a number for the name of every object it makes: from its own chances, or one more object on the mountain would change every fall after it
+  Math.random = () => /generateUUID/.test(new Error().stack) ? own() : (n = (n * 16807) % 2147483647) / 2147483647;
   window.__seed = v => (n = v);
   const id = setInterval(() => { if (window.__g) { window.__g.manual = true; clearInterval(id); } }, 1);
 };

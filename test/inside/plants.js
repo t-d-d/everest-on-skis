@@ -104,17 +104,23 @@ export default async function (g) {
     [27, 36, 'steeper'],
     [40, 50, 'steep'],
   ]) {
-    const d = find(1200, a, b);
+    let d = find(1200, a, b);
     if (d === null) {
       o.push(`     no ${name} here`);
       continue;
     }
-    const slope = s.slope,
-      r = ski(d, 7, linked, { arrowup: a > 26 ? 0 : 1 }, a > 38 ? 3.5 : 6),
-      n = r.plants;
+    // where he falls before he has turned a few times it says nothing about his poles, so he tries elsewhere: he goes by the longest
+    let r, slope;
+    for (let i = 0, most = -1; i < 4 && d !== null; i++, d = find(d + 90, a, b)) {
+      const at = s.slope,
+        q = ski(d, 7, linked, { arrowup: a > 26 ? 0 : 1 }, a > 38 ? 3.5 : 6);
+      if (turns > most) [r, slope, most] = [Object.assign(q, { turns, all }), at, turns];
+      if (!q.fall) break;
+    }
+    const n = r.plants;
     say(
-      (turns > 1 || r.fall) && n.length >= turns - 1 && n.length <= all,
-      `${name}, ${slope.toFixed(0)}°: ${n.length} plants in ${turns} turns${r.fall ? ', until he fell' : ''}`,
+      (r.turns > 1 || r.fall) && n.length > 0 && n.length >= r.turns - 1 && n.length <= r.all,
+      `${name}, ${slope.toFixed(0)}°: ${n.length} plants in ${r.turns} turns${r.fall ? ', until he fell' : ''}`,
     );
     if (!n.length) continue;
     say(

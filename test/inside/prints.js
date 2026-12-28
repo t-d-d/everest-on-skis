@@ -1,6 +1,6 @@
 // What he leaves in the snow, by how he moves: a print for each boot on foot, a ski print for each step up sideways and round on the spot, and ski tracks when he slides one ski past the other. Each lies on the snow, where he was. And every boulder has its shadow
 import { go } from './helpers.js';
-import { floor, rockAt } from '/game/core.js';
+import { floor, normal, rockAt } from '/game/core.js';
 import { KINDS } from '/game/stamps.js';
 
 export default async function (g) {
@@ -38,12 +38,22 @@ export default async function (g) {
         off: Math.max(0, ...l.map(q => Math.abs(q[1] - floor(q[0], q[2], q[1] + 0.3) - 0.035))),
       };
     },
+    // there is snow of about that slope so far up the hill from him: on a crest he would step over the top and slide down the far side
+    room = (m, lo, hi) => {
+      const l = Math.hypot(s.n.x, s.n.z),
+        x = s.p.x - (s.n.x / l) * m,
+        z = s.p.z - (s.n.z / l) * m,
+        n = normal(x, z, 1),
+        a = (Math.acos(n.y) * 180) / Math.PI;
+      return rockAt(x, z) < 0.05 && a > lo - 3 && a < hi + 5 && (n.x * s.n.x + n.z * s.n.z) / l > 0.7 * Math.hypot(n.x, n.z);
+    },
     // he stands still on a slope like that, facing up it
     stand = (lo, hi, a = 0, b = 1) => {
       for (let d = 40; d < g.T.line.len - 200; d += g.T.line.len / 700) {
         go(d, false, 1, 0);
         s.step(0.01, { steer: 0, back: 0 });
         if (s.slope < lo || s.slope > hi || s.soft < a || s.soft > b || s.stony > 0.05 || s.slick > 0.1 || s.lost) continue;
+        if (![1.5, 3, 4.5, 6, 8].every(m => room(m, lo, hi))) continue;
         s.held = true;
         s.v.set(0, 0, 0);
         step(20, { ' ': 1 });
@@ -84,7 +94,7 @@ export default async function (g) {
       for (let i = 0; i < 300; i++) {
         x.copy(s.p);
         step(1, { arrowup: 1 });
-        if (s.climb === 'walk') far += s.p.distanceTo(x); // where it gets steeper he steps up sideways
+        if (s.climb !== 'side') far += s.p.distanceTo(x); // where it gets steeper he steps up sideways
       }
       say(
         far < 1.5 || T.all - t > far * 0.8 - 1,
