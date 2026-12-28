@@ -53,17 +53,17 @@ export default async function (g) {
       const t = i * dt;
       g.busy = false;
       for (const q in g.K) g.K[q] = 0;
-      g.K.arrowup = t < 4 ? 1 : 0;
+      g.K.arrowup = +(t < 4 && s.speed < 5);
       if (s.fall || s.lost || g.home) break;
       const w = Math.sin(t * 1.7);
       if (name === 'circles') {
         g.K.arrowright = 1;
-        g.K.arrowup = 1;
+        g.K.arrowup = +(s.speed < 8);
       } else {
         if (w > 0.35) g.K.arrowright = 1;
         if (w < -0.35) g.K.arrowleft = 1;
       }
-      if (s.speed > 14) g.K.arrowdown = 1;
+      if (s.speed > (s.slope > 30 ? 8 : 12)) g.K.arrowdown = 1; // he keeps his speed in check
       g.sim(dt);
       if (g.home) break;
       const c = g.cam3;

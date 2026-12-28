@@ -105,12 +105,12 @@ export default async function (g) {
     s.trick.total === 500 + 200 + 900 && document.getElementById('score').textContent === '1,600 ×3',
     'the score: ' + document.getElementById('score').textContent,
   );
-  // too late to finish it
+  // too late to finish it: a flip takes 1.1 s, he tries it with 0.935 s or more left, and is round from 0.97 s
   const [total, combo] = [s.trick.total, s.trick.combo];
   setOff(AT, 1);
   s.trick.total = total;
   s.trick.combo = combo;
-  r = jump([[drop - 0.98, 'ArrowDown']]);
+  r = jump([[drop - 0.955, 'ArrowDown']]);
   say(
     r.news === 'Failed' && !r.fall && r.v > r.v0 * 0.97 && s.trick.combo === 0 && s.trick.total === 1600 && !s.trick.flip,
     `too late: ${r.news}, no fall, ${r.v0.toFixed(1)} before and ${r.v.toFixed(1)} after, the score stays and the run of them is gone`,

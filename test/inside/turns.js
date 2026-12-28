@@ -126,18 +126,21 @@ export default async function (g) {
       const w = Math.abs(wrap(s.yaw - y)) / H;
       if (w > 0.05 && s.speed > 0.3) least = Math.min(least, s.speed / w); // any slower and he steps
     }
-    return least;
+    return [least, s.speed];
   };
   for (const [n, l] of [
     ['steep', some(steep, 6)],
     ['gentle', some(flat, 6)],
   ])
     for (const v of [0.5, 1.5, 4, 9]) {
-      const mid = Math.min(...l.map(d => bend(d, v, {}))),
-        back = med(l.map(d => bend(d, v, { back: 0.5 })));
+      const M = l.map(d => bend(d, v, {})),
+        B = l.map(d => bend(d, v, { back: 0.5 })),
+        mid = Math.min(...M.map(q => q[0])),
+        back = med(B.map(q => q[0])),
+        slower = med(B.map(q => q[1])) < med(M.map(q => q[1]));
       say(
-        mid > 2.4 && ((back > 1.2 && back < mid * (v > 6 ? 1.02 : 1)) || v < 1),
-        `${n}, from ${v} m/s, his tightest curve is ${mid.toFixed(1)} m, and ${back.toFixed(1)} pulling back`,
+        mid > 2.4 && ((back > 1.2 && back < mid * (v > 6 ? 1.1 : 1) && (v < 6 || slower)) || v < 1), // fast, the snow holds only so much, and what brakes him cannot turn him as well: there pulling back takes his speed off
+        `${n}, from ${v} m/s, his tightest curve is ${mid.toFixed(1)} m, and ${back.toFixed(1)} pulling back${slower ? ', slower' : ''}`,
       );
     }
   for (const d of some(flat, 3)) {

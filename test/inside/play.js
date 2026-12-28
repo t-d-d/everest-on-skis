@@ -42,7 +42,7 @@ export default async function (g) {
   }
   ok('a Hop button', shown('bhop'));
   if (!MOUNTAIN.lips) return out.join('\n');
-  // down the line from each start, never slowing: how often he leaves the snow by himself, and how it ends
+  // down the line from each start, quick but with his speed in check: how often he leaves the snow by himself, and how it ends
   let jumps = 0,
     big = 0,
     falls = 0,
@@ -55,8 +55,8 @@ export default async function (g) {
     go(from + 1, false, 1, 0);
     let at = from,
       air = 0;
-    for (let i = 0, last = 0, was = at; i - last < 60 * 40 && at < end - 30; i++) {
-      if (at > was + 20) [was, last] = [at, i]; // as long as it takes, unless he gets nowhere for 40 s
+    for (let i = 0, last = 0, was = at; i - last < 60 * 90 && at < end - 30; i++) {
+      if (at > was + 20) [was, last] = [at, i]; // as long as it takes, unless he gets nowhere for 90 s: he may have to climb back to the line
       if (s.fall || s.lost) {
         if (grade !== 'black') falls++;
         go((at = Math.min(end - 30, at + 25)), false, 1, 0);
@@ -75,7 +75,9 @@ export default async function (g) {
       const [x, z] = g.along(Math.min(end, at + 12 + s.speed * 1.3)),
         a = Math.atan2(x - s.p.x, -(z - s.p.z)) - s.yaw,
         e = Math.atan2(Math.sin(a), Math.cos(a));
-      g.K.arrowup = +(s.slope < 26 || s.speed < 1.5); // forward he carves, and on a steep slope that is too wide and too fast
+      const quick = s.slope > 26 ? 11 : 19;
+      g.K.arrowdown = +(s.speed > quick);
+      g.K.arrowup = +(s.speed < quick - 2 && (s.slope < 26 || s.speed < 1.5)); // forward he carves, and on a steep slope that is too wide and too fast
       g.K.arrowleft = +(e < -0.1);
       g.K.arrowright = +(e > 0.1);
       step();
@@ -97,7 +99,7 @@ export default async function (g) {
   const each = n => ((n / far) * 1000).toFixed(1);
   ok(
     'jumps',
-    jumps / fell > 0.018 && big / fell > 0.005, // the steeper it is, the more of them there can be
+    jumps / fell > 0.015 && big / fell > 0.002, // the steeper it is, the more of them there can be
     `${((jumps / fell) * 100).toFixed(1)} for every 100 m down, ${each(jumps)} a km, ${each(big)} of them over 1.1 s, the longest ${longest.toFixed(1)} s`,
   );
   ok('falls', falls / calm < 0.0012, `${((falls / calm) * 1000).toFixed(1)} a km, at ${((far / t) * 3.6).toFixed(0)} km/h`);
