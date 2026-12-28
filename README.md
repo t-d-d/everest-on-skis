@@ -159,7 +159,7 @@ The first line of each script in `test/inside/` says what it checks.
 
 ### How fast it is
 
-A computer without a graphics card says little about a phone. So the phone can say it itself: open a descent with `&speed` after its name, such as `/everest/#bargiel&speed`, and wait about a minute. It skis a little, then draws two places over and over, each time with one thing changed or left out, and shows the milliseconds a picture took. `game/speedtest.js` has the list. Believe the phone: reading the ground's pattern less deeply took a quarter off a picture here, and nothing at all on the first phone that was asked.
+A computer without a graphics card says little about a phone. So the phone can say it itself: open a descent with `&speed` after its name, such as `/everest/#bargiel&speed`, and wait about a minute. It skis a little, then draws two places over and over, each time with one thing changed or left out, and shows the milliseconds a picture took. `game/speedtest.js` has the list. Believe the phone, not a computer: reading the ground's pattern less deeply took a quarter off a picture here and about 3 ms of 20 on the first phone, while smoothing edges less, a lighter number format and a coarser mesh gained it nothing. Times a millisecond or two apart are the same.
 
 ### Patterns on the ground
 
