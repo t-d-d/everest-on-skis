@@ -86,21 +86,29 @@ export function setCam(i) {
   );
   camSign(i);
 }
+let rest = 0; // how long he has stood still since he last skied or stepped round, s
 let rise = 0; // how far the drone is held up off the snow, m
 export function camera(dt) {
   const s = G.skier,
     p = s.p,
-    n = s.n,
-    down = Math.atan2(n.x, -n.z),
-    steep = clamp((s.slope - 12) / 25, 0, 1);
-  let ty = s.speed > 2 ? Math.atan2(s.v.x, -s.v.z) : s.yaw + (Math.abs(wrap(down - s.yaw)) > 1.75 ? 0 : wrap(down - s.yaw) * 0.62 * steep);
-  ty = s.yaw + wrap(ty - s.yaw) * 0.8;
-  if (camInit) headYaw = ty;
-  headYaw = wrap(headYaw + wrap(ty - headYaw) * (1 - Math.exp(-dt * 2.1)));
+    n = s.n;
   const half = Math.atan(Math.tan(cam.fov * 0.00873) * cam.aspect),
     r = 15,
     gx = (base(p.x + r, p.z) - base(p.x - r, p.z)) / 2 / r,
     gz = (base(p.x, p.z + r) - base(p.x, p.z - r)) / 2 / r;
+  // He looks where he is going, and where his skis point once he is slow. They swing across the hill as he stops, so that is not always the way he came (yaw), but stepping up the hill sideways he does look up it.
+  // When he has stood a while he looks down the hill
+  const skis = s.yaw + (s.climb ? 0 : s.yo),
+    dx = n.x / n.y - gx, // down the hill: half by the snow he stands on, as he sits facing down that, and half by the ground around
+    dz = n.z / n.y - gz,
+    down = wrap(Math.atan2(dx, -dz) - skis);
+  rest = camInit || s.fresh || !s.held || inp.steer ? 0 : rest + dt;
+  const ty =
+    s.speed > 2
+      ? s.yaw + wrap(Math.atan2(s.v.x, -s.v.z) - s.yaw) * 0.8
+      : skis + clamp(down * 0.8, -1.7, 1.7) * ss(1.2, 3.5, rest) * ss(0.06, 0.2, Math.hypot(dx, dz)) * (1 - ss(2.6, 2.9, Math.abs(down))); // as far as he can turn, but not to what is right behind him
+  if (camInit) headYaw = ty;
+  headYaw = wrap(headYaw + wrap(ty - headYaw) * (1 - Math.exp(-dt * 2.1)));
   lookYaw = centre.step(
     dt,
     ty,

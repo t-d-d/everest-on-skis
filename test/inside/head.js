@@ -1,4 +1,4 @@
-// his head points where the player looks: skiing, stopping, sitting down, looking left, right and up while seated, getting up and setting off. In degrees from straight down the hill
+// his head points where the player looks: skiing, stopping, turning to look down the hill, sitting down, looking left, right and up while seated, getting up and setting off. In degrees from straight down the hill
 import { go } from './helpers.js';
 
 export default async function (g) {
@@ -37,20 +37,20 @@ export default async function (g) {
       sat = 0,
       seat = [],
       row = [];
-    for (let i = 0; i < 15 * 30; i++) {
+    for (let i = 0; i < 18 * 30; i++) {
       const t = i / 30;
       g.busy = false;
       for (const q in g.K) g.K[q] = 0;
       if (t < 2) g.K.arrowup = 1;
       else if (t < 3) g.K[' '] = 1;
-      else if (t > 10 && t < 14) {
+      else if (t > 13 && t < 17) {
         g.K.arrowup = 1;
         const over = Wr(s.yaw - Math.atan2(s.n.x, -s.n.z)) * side < -(SPIN ? 900 : 60);
         if (!s.held && !over) g.K[side > 0 ? 'arrowleft' : 'arrowright'] = 1;
       }
       const e = (a, b) => Math.max(0, Math.min(1, (t - a) / 0.3, (b - t) / 0.3));
-      g.tilt.x = e(5.5, 6.7) - e(7, 8.2);
-      g.tilt.y = -0.6 * e(8.5, 9.5);
+      g.tilt.x = e(8.5, 9.7) - e(10, 11.2);
+      g.tilt.y = -0.6 * e(11.5, 12.5);
       const want = g.tilt.x;
       g.sim(1 / 30);
       if (s.fall) break; // too fast down a steep slope: how he falls is not what this looks at
@@ -67,7 +67,7 @@ export default async function (g) {
       sat = Math.max(sat, s.sit);
       if (p !== null) {
         const r = face.angleTo(p) * D * 30;
-        if (t > 0.2 && (t < 5.4 || t > 9.6) && r > rate) {
+        if (t > 0.2 && (t < 8.4 || t > 12.6) && r > rate) {
           rate = r;
           when = t;
         }
@@ -80,16 +80,16 @@ export default async function (g) {
       }
       if (cam < 2 && k < 76 && t > 1 && !want) {
         const o = Math.abs(Wr(h[0] - view));
-        if ((t < 5.4 || t > 9.6) && o > off) {
+        if ((t < 8.4 || t > 12.6) && o > off) {
           off = o;
           offAt = t.toFixed(1);
         }
       }
       for (const [q, n] of [
-        [5.3, 'ahead'],
-        [6.2, 'right'],
-        [7.6, 'left'],
-        [9, 'up'],
+        [8.3, 'ahead'],
+        [9.2, 'right'],
+        [10.6, 'left'],
+        [12, 'up'],
       ])
         if (Math.abs(t - q) < 0.016) seat.push([n, Math.round(Wr(h[0] - dn)), Math.round(h[1])]);
       if (typeof ROWS !== 'undefined' && i % 8 == 0)
