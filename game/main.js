@@ -1,7 +1,8 @@
 // The game: loads the mountain, puts everything together, and draws frame after frame.
 import * as THREE from 'three';
 import { G, centre } from './state.js';
-import { cam, V3, scene, R } from './render.js';
+import { cam, V3, scene, R, cv } from './render.js';
+import { hdrInit } from './hdr.js';
 import { sky, U, sunStep, lights, shadowInit, skyInit, lampsInit, shadowGround, torch } from './light.js';
 import { windStep, plumes, wispInit } from './wind.js';
 import { flakesStep, flakes, particles } from './snowfall.js';
@@ -267,6 +268,7 @@ async function boot() {
   wispInit();
   skyInit();
   pictureInit();
+  hdrInit(cv, R.getContext().drawingBufferColorSpace);
   lampsInit();
   // what is on it
   const skier = (G.skier = new Skier(scene));

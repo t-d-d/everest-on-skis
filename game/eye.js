@@ -4,6 +4,7 @@ import { R, cam, mk, val, pass } from './render.js';
 import { G, afar } from './state.js';
 import { clamp, lerp, ss } from './math.js';
 import { U } from './light.js';
+import { HDR } from './hdr.js';
 import { QUAD_V } from './shaders.js';
 
 const USUAL = -1.5, // the light it is happy with, as a power of two: sunlit snow is about -0.5, a face in the shade about -2.7
@@ -45,7 +46,8 @@ function wanted() {
   if (all < 500) return want; // his face is in the snow
   const off = USUAL - (LOW + (SPAN * s) / all / 255),
     most = lerp(DUSK, SHADE.most, ss(-0.05, 0.12, U.uSun.value.y));
-  return 2 ** clamp(off * (off > 0 ? SHADE : LIGHT).much, -LIGHT.most, most);
+  // with HDR bright snow keeps its shape without being darkened
+  return 2 ** clamp(off * (off > 0 ? SHADE : LIGHT).much, HDR.live.value ? 0 : -LIGHT.most, most);
 }
 function look({ tC, tCl, tDepth }, exposure) {
   to ??= new THREE.WebGLRenderTarget(N, N, { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });

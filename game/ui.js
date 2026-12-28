@@ -3,6 +3,7 @@ import { MOUNTAIN, DAY, DESCENTS, dateText } from './day.js';
 import { $ } from './dom.js';
 import { STARTS, GRADES, EASIEST, nextStage } from './places.js';
 import { G, tilt } from './state.js';
+import { HDR, choose } from './hdr.js';
 import { begin, map, pause, menu, recover } from './flow.js';
 import { nextCam } from './cameras.js';
 import { scout } from './shots.js';
@@ -24,6 +25,7 @@ export function buttons() {
   starts();
   screens();
   help();
+  bright();
   sound();
   fullScreen();
 }
@@ -183,6 +185,17 @@ function help() {
     } catch {}
   };
   set();
+}
+// only where the screen and the browser can both do it
+function bright() {
+  if (!HDR.able) return;
+  const p = document.createElement('div');
+  p.className = 'opts';
+  p.innerHTML =
+    '<label for="hdr"><input type="checkbox" id="hdr"> HDR: brighter than white in the sun (a trial)</label><span id="hdrsay" class="small"></span>';
+  $('set').prepend(p);
+  $('hdr').checked = HDR.on;
+  $('hdr').onchange = e => choose(e.target.checked);
 }
 function sound() {
   if (radio.failed) {

@@ -152,7 +152,7 @@ Or one part:
 | `node test/shots.js sheet.png` | Every planned drone shot on one sheet. `DAY=morrison` in front for another descent |
 | `node test/look.js sheets/` | Nothing by itself: it puts every kind of ground on a sheet for each descent, to be looked at. See below |
 | `node test/home.js` | The front page, that every mountain has its own page, name, icon and picture, and that old links still work |
-| `node test/touch.js`, `playing.js`, `back.js`, `menu.js`, `map.js`, `settings.js`, `switch.js`, `install.js`, `opening.js`, `fresh.js` | Real touches and clicks: skiing and looking around on phones, the buttons, going back, the start screen, the map, the settings, changing descent, the home screen button and the edges of an iPhone, the opening flight, and that an update leaves no old files behind |
+| `node test/touch.js`, `playing.js`, `back.js`, `menu.js`, `map.js`, `settings.js`, `switch.js`, `install.js`, `opening.js`, `fresh.js`, `hdr.js` | Real touches and clicks: skiing and looking around on phones, the buttons, going back, the start screen, the map, the settings, changing descent, the home screen button and the edges of an iPhone, the opening flight, and that an update leaves no old files behind |
 | `node test/view.mjs` | Where the view points in turns, traverses and climbs |
 
 The first line of each script in `test/inside/` says what it checks.

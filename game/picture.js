@@ -7,6 +7,7 @@ import { clamp, ss, lerp } from './math.js';
 import { QUAD_V, CLOUD_F, GLOW_F, SOFT_F, MIST_F, FINAL_V, FINAL_F } from './shaders.js';
 import { U, UL } from './light.js';
 import { eye } from './eye.js';
+import { HDR, past, hdrShow } from './hdr.js';
 import { frameNo } from './tiles.js';
 import { base } from './core.js';
 import { HEAD, GOGGLES } from './cameras.js';
@@ -125,26 +126,29 @@ export function pictureInit() {
   );
   final = mk(
     FINAL_V,
-    FINAL_F,
-    val({
-      tMist: null,
-      tEdge: null,
-      tG: null,
-      tDepth: null,
-      tDist: null,
-      uEye: new THREE.Vector4(),
-      uPop: 1,
-      tC: null,
-      tCl: null,
-      uPx: new THREE.Vector2(),
-      uSunS: new V3(),
-      uExp: 0.8,
-      uFade: 1,
-      uVig: 0.4,
-      uFrost: 0,
-      uGog: 0,
-      uTime: 0,
-    }),
+    HDR.on ? past(FINAL_F) : FINAL_F,
+    {
+      uLive: HDR.live,
+      ...val({
+        tMist: null,
+        tEdge: null,
+        tG: null,
+        tDepth: null,
+        tDist: null,
+        uEye: new THREE.Vector4(),
+        uPop: 1,
+        tC: null,
+        tCl: null,
+        uPx: new THREE.Vector2(),
+        uSunS: new V3(),
+        uExp: 0.8,
+        uFade: 1,
+        uVig: 0.4,
+        uFrost: 0,
+        uGog: 0,
+        uTime: 0,
+      }),
+    },
     { depthTest: false, depthWrite: false, toneMapped: false },
   );
 }
@@ -240,4 +244,5 @@ export function picture(dt) {
   pass(softM, soft);
   f.tG.value = soft.texture;
   pass(final, null);
+  hdrShow();
 }

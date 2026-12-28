@@ -2,13 +2,15 @@
 import * as THREE from 'three';
 import { $ } from './dom.js';
 import { dbg } from './state.js';
+import { HDR } from './hdr.js';
 
 export const V3 = THREE.Vector3;
 export const cv = $('view');
 export let R;
 try {
   const o = {
-      alpha: false,
+      alpha: HDR.on, // where hdr.js is told how bright each spot is
+      premultipliedAlpha: false,
       depth: false,
       stencil: false,
       antialias: false,

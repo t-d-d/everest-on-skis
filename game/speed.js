@@ -2,6 +2,7 @@
 import { G } from './state.js';
 import { clamp, lerp } from './math.js';
 import { resize } from './picture.js';
+import { ran } from './hdr.js';
 
 let fps = 16;
 // How finely it is drawn follows how fast this device can draw it. Too slow: go straight to about the right size, while the opening shot is still running.
@@ -13,6 +14,7 @@ export const clock = raw => {
 };
 export function tune(dt) {
   if (!['play', 'intro', 'fly'].includes(G.state)) return;
+  if (G.state === 'play') ran(fps, G.scale);
   if (finer(dt)) return;
   Q.up += dt;
   Q.good = fps < 19 ? Q.good + dt : 0;

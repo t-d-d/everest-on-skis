@@ -3,7 +3,7 @@
 :root{color-scheme:dark;--ink:#f6f9fc;--deep:#071a3a;--red:#ff4f2e;--sans:"Instrument Sans",system-ui,sans-serif;--serif:"Instrument Serif",Georgia,serif}
 *{box-sizing:border-box;min-width:0}html,body{height:100%;overscroll-behavior:none}
 body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.5 var(--sans);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#view,#bright{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}#bright{pointer-events:none}
 h1,h2{font-family:var(--serif);font-weight:400;font-style:italic;line-height:1.05;margin:0}p{margin:0}
 button{font:500 16px/1.2 var(--sans);color:var(--ink);background:rgba(7,26,58,.55);border:0;border-radius:4px;min-height:44px;padding:10px 16px;cursor:pointer;backdrop-filter:blur(8px)}button:hover{background:rgba(7,26,58,.8)}button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .main{background:var(--red);color:#1b0500}.main:hover{background:#ff6a4d}
