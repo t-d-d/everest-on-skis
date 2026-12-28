@@ -58,8 +58,7 @@ export class Skier {
     this.yo = 0;
     this.slipping = false;
     this.round = 0; // the way of a turn he holds on past across the hill, -1 or 1
-    this.catches = false; // let go with his tips up the hill and no speed left: he sets his edges, by himself
-    this.comes = false; // and brings his skis across, also from facing up the hill
+    this.comes = false; // he has stopped with his tips up the hill, and brings his skis across
     this.steps = false; // he turns where he stands, in small steps
     this.nag = 0;
     this.rag = null;
@@ -134,7 +133,7 @@ export class Skier {
     this.slope = Math.acos(clamp(n.y, -1, 1)) * 57.3;
     this.stony = ss(0.25, 0.6, rockAt(x, z));
     this.speed = 0;
-    this.swing = this.up = this.catches = this.comes = this.steps = false;
+    this.swing = this.up = this.comes = this.steps = false;
     this.round = 0;
     this.aim = null;
     const down = Math.atan2(n.x, -n.z);
@@ -175,14 +174,6 @@ export class Skier {
     const rate = Math.min(most, Math.max(this.speed / tight, going ? TURN.skate * (1 - hill) : 0)); // pushing along on the flat, he can step round a little as he skates
     if (this.round && v < 0) return (steer * Math.max(-most, v / tight)) / 2;
     return steer * rate * (this.round && over > 0 ? 1 - hill * ss(TURN.top - 0.4, TURN.top, over) : 1);
-  }
-  // his tips are up the hill, his speed is gone and nothing is pressed: he brings his skis across and stands
-  setsEdges(inp, down) {
-    const idle = !inp.go && !inp.stop && !inp.back && Math.abs(inp.steer) < 0.3 && !this.held && !this.air && !this.fall && !this.climb;
-    this.catches = idle && (this.catches || (this.slope > 6 && Math.abs(wrap(this.yaw - down)) > Math.PI / 2 + 0.1 && this.along() < 0.6));
-    if (this.catches) this.comes = true;
-    else if (!this.held) this.comes = this.steps = false;
-    return this.catches;
   }
   across(down) {
     const a = wrap(down + Math.PI / 2 - this.yaw),
@@ -523,7 +514,7 @@ export class Skier {
     if (this.foot || this.kit) return walk(this, dt, inp, down);
     const so = this.air ? 0 : this.soft,
       sp = this.speed;
-    if (this.setsEdges(inp, down)) inp = { ...inp, stop: true };
+    if (!this.held) this.comes = this.steps = false;
     this.late = so > 0.02 ? this.late + (inp.steer - this.late) * (1 - Math.exp(-dt * (22 - 17 * so))) : inp.steer;
     const steer = this.held ? inp.steer : this.late,
       back = inp.stop ? 0 : inp.back || 0;
@@ -757,7 +748,10 @@ export class Skier {
     if (this.wash > 1) return this.crash('Your skis slid out on the ice');
     this.skid = !stopping && sl < 0.3 && Math.abs(vs) > 6 && Math.abs(vs) > Math.abs(vf) * 1.3 ? this.skid + dt : 0;
     if (this.skid > (MOUNTAIN.lips ? 0.8 : 0.35) && this.canGetUp()) return this.crash('You caught an edge'); // skis thrown sideways too fast
-    if ((stopping || back > 0.2) && this.speed < 0.35 && (inp.stop || this.slope < 14)) this.held = this.swing = true;
+    if ((stopping || back > 0.2) && this.speed < 0.35 && (inp.stop || this.slope < 14)) {
+      this.held = this.swing = true;
+      this.comes = !!inp.stop;
+    }
     this.up = (inp.go && upAng > 1.75) || (this.up && upAng > 1.5 && sp < 6);
     if (this.up && !inp.go && vf < 0.1) {
       this.held = this.swing = true;

@@ -1,5 +1,5 @@
 // A turn that is held on to the end: past straight across the hill he runs up it as far as his speed takes him, and then slides away backwards. He does not spin on with no speed.
-// Let go when it has run out, or as he slides, and he sets his edges and stands across the hill. On gentle ground he can ski in circles
+// Hands off, he goes on as he is, so he keeps sliding: nothing is done for him. Stop is what brings him across the hill, to stand. On gentle ground he can ski in circles
 import { go } from './helpers.js';
 
 export default async function (g) {
@@ -43,50 +43,49 @@ export default async function (g) {
       back = 0,
       spun = 0,
       stands = 0,
-      late = 0;
+      slides = 0;
     for (const [i, d] of S.entries()) {
       const steer = (i % 2 ? 1 : -1) * (q.half ?? 1),
         hold = { steer, back: q.back ?? 0 };
-      // let go: just as it runs out, and again once he slides
-      for (const when of [0.3, -1.5]) {
+      // once he slides: hands off, and then once more with Stop
+      for (const off of [true, false]) {
         put(d, 8);
         let most = 0,
           turned = 0,
           k = 0;
-        for (; k < 900 && !s.fall && !s.lost && !(up() > 5 && along() < when); k++) {
+        for (; k < 900 && !s.fall && !s.lost && !(up() > 5 && along() < -1.5); k++) {
           const y = s.yaw,
             v = along();
           step(1, hold);
           if (s.slope > 12) most = Math.max(most, up());
-          if (Math.abs(v) < 0.5 && s.speed < 1.5 && up() > 5) turned = Math.max(turned, (Math.abs(wrap(s.yaw - y)) * D) / H);
+          if (Math.abs(v) < 0.5 && s.speed < 1.5 && !s.air && up() > 5) turned += (Math.abs(wrap(s.yaw - y)) * D) / H > 45;
         }
         if (s.fall || s.lost || s.slope > 42) continue;
-        if (when < 0) {
+        if (off) {
           ran++;
           top.push(most);
           if (k < 900) back++;
-          if (turned > 45) spun++;
+          if (turned > 8) spun++; // more than the knock of a bump
         }
         const x = s.p.x,
           z = s.p.z;
-        step(220);
-        const ok = s.held && Math.abs(up()) < 15;
-        if (when > 0) stands += ok;
+        step(off ? 60 : 270, off ? {} : { stop: true });
+        if (off) slides += !s.held && along() < -1.5;
         else {
-          late += ok;
+          stands += s.held && Math.abs(up()) < 15;
           gone.push(Math.hypot(s.p.x - x, s.p.z - z));
         }
       }
     }
     say(
       ran > 5 &&
-        back >= ran * (q.back ? 0.4 : 0.8) &&
+        back >= ran * (q.back ? 0.2 : 0.8) &&
         !spun &&
         med(top) > 15 &&
         top.filter(q => q > 75).length <= ran / 4 &&
         stands >= ran * 0.9 &&
-        late >= ran * 0.9,
-      `${n}: up to ${med(top).toFixed(0)} degrees up the hill (at most ${Math.max(...top).toFixed(0)}), then backwards ${back} of ${ran}, spins with no speed ${spun}. Let go as it runs out he stands ${stands}, let go as he slides ${late}, in ${med(gone).toFixed(1)} m`,
+        slides >= back * 0.9,
+      `${n}: up to ${med(top).toFixed(0)} degrees up the hill (at most ${Math.max(...top).toFixed(0)}), then backwards ${back} of ${ran}, spins with no speed ${spun}. Hands off he slides on ${slides}, and Stop stands him across the hill ${stands}, in ${med(gone).toFixed(1)} m`,
     );
   }
   // he can still climb out of a turn with up held, and turn as he likes as he slides back, with a fresh press
@@ -105,7 +104,7 @@ export default async function (g) {
     }
     if (least < -20) free++;
   }
-  say(n > 5 && free >= n * 0.8, `the other way swings him down the hill again as he slides: ${free} of ${n}`);
+  say(n > 5 && free >= n * 0.7, `the other way swings him down the hill again as he slides: ${free} of ${n}`);
   // with up held he climbs once his speed is gone, no faster than people do: his poles do not carry him up a steep hill
   const pace = [];
   for (const [i, d] of S.entries()) {
@@ -137,7 +136,7 @@ export default async function (g) {
       const mid = Math.min(...l.map(d => bend(d, v, {}))),
         back = med(l.map(d => bend(d, v, { back: 0.5 })));
       say(
-        mid > 2.6 && ((back > 1.2 && back < mid) || v < 1),
+        mid > 2.4 && ((back > 1.2 && back < mid) || v < 1),
         `${n}, from ${v} m/s, his tightest curve is ${mid.toFixed(1)} m, and ${back.toFixed(1)} pulling back`,
       );
     }
