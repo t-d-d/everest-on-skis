@@ -7,12 +7,25 @@ import { toast } from './hud.js';
 
 export const act = {}; // { nextCam, nthCam, hurry, hop, skis, flying, scout, map, pause, recover, skip, again, zoomBy, mapZoom, mapSlide }
 export const K = {};
-export const inp = { steer: 0, go: false, back: 0, stop: false, flick: null, hold: false }; // flick, hold: a trick, see tricks.js
+export const inp = { steer: 0, go: false, back: 0, stop: false, throw: 0, flick: null, hold: false }; // throw: his weight goes over all at once, to his right (1) or left. flick, hold: a trick, see tricks.js
 export const look = { x: 0, y: 0, t: 9 }; // how far the player has turned the view, and how long ago
 let drag = null,
   stick = null;
 export const dragging = () => !!drag;
 // A thumb put down and held still where it landed stops him. Once it has moved it only steers, until it is lifted
+// The thumb thrown from one side right across to the other. Moved over more slowly it only steers. to: how far over it must end up, all: how far it must go, of its whole way to one side, and quick: within this many ms
+const THROW = { from: 0.25, to: 0.6, all: 1.1, quick: 130 };
+const throwStep = t => {
+  const l = stick.way,
+    x = stick.dx,
+    d = Math.sign(x);
+  l.push([t, x]);
+  while (l[1] && l[1][0] < t - THROW.quick) l.shift(); // the first is where it was when that time began
+  if (Math.abs(x) < THROW.to || !l.some(q => q[1] * d < -THROW.from && Math.abs(x - q[1]) > THROW.all)) return;
+  inp.throw = d;
+  l.length = 0;
+};
+const SLACK = 0.07; // of its whole way to the side, before it steers
 const STILL = { after: 0.25, within: 0.22 }; // seconds, and how far of its whole way it may tremble
 // One button hops and does the tricks, so that what steers only ever steers: a tap hops, and in the air a quick move of the thumb from there does one, any way.
 // On a keyboard, an arrow pressed while B is down. Kept there, he goes on turning
@@ -59,6 +72,7 @@ addEventListener('keydown', e => {
       inp.flick = { x: WAYS[k][0], y: WAYS[k][1] };
       flicked.keys.add(k);
     }
+    if (e.shiftKey && WAYS[k]?.[0]) inp.throw = WAYS[k][0];
     if (k === 'b') act.hop();
     if (k === 'x') act.skis();
     if (k === 'c') act.nextCam();
@@ -135,7 +149,7 @@ const press = e => {
     }
   }
   if (e.pointerType !== 'mouse' && G.state === 'play' && !stick && !drag) {
-    stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, t: e.timeStamp, still: 0 };
+    stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, t: e.timeStamp, still: 0, way: [] };
     $('stick').style.cssText = `left:${e.clientX}px;top:${e.clientY}px;display:block`;
   } else {
     drag ??= { at: new Map() };
@@ -226,6 +240,7 @@ cv.addEventListener('pointermove', e => {
   if (stick?.id === e.pointerId) {
     stick.dx = clamp((e.clientX - stick.x) / 55, -1, 1);
     stick.dy = clamp((e.clientY - stick.y) / 55, -1, 1);
+    throwStep(e.timeStamp);
     if (Math.hypot(stick.dx, stick.dy) > STILL.within) stick.still = -1; // it steers from now on
     $('nub').style.transform = `translate(${stick.dx * 34}px,${stick.dy * 34}px)`;
   } else if (drag?.at.has(e.pointerId)) {
@@ -366,7 +381,7 @@ export function readInput(dt = 0) {
   const stop = stick?.still > STILL.after;
   $('stick').classList.toggle('stop', stop && !G.skier?.held);
   if (stick && !stop) {
-    if (Math.abs(stick.dx) > 0.15) s = stick.dx;
+    if (Math.abs(stick.dx) > SLACK) s = (Math.sign(stick.dx) * (Math.abs(stick.dx) - SLACK)) / (1 - SLACK); // from nothing, with no jump
     if (stick.dy < -0.45) u = 1;
     b = clamp((stick.dy - 0.25) / 0.75, 0, 1);
   }

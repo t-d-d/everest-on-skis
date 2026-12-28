@@ -62,7 +62,11 @@ On a phone, **Full screen** on the menu or the pause screen hides the browser's 
 
 Each start opens with a short drone shot. Tap or press a key to skip it.
 
-Skis turn as they run. The slower he goes the less he turns, and with no speed he does not turn at all: on the spot he steps round, a little at a time. Hold a turn on past straight across the hill and he runs up it until his speed is gone, and then slides away backwards. Hands off, he goes on sliding; to stand, stop him. Pulling back twists his skis round in less room, and slows him.
+Skis turn as they run. The slower he goes the less he turns, and with no speed he does not turn at all: on the spot he steps round, a little at a time. Hold a turn on past straight across the hill and he runs up it until his speed is gone, and then slides away backwards. Hands off, he goes on sliding; to stand, stop him.
+
+How far the thumb is to the side is how far he tips his skis onto their edges, and how far forward or back it is decides what they do there. A little forward, on good snow and not too steep, they run along the curve without a skid and he keeps his speed: that is a carve, tighter the further over, and he leans as far as his speed and the curve ask. In the middle a hard turn skids. Pulling back twists his skis across the way he goes, which slows him: that is for ground too steep, too icy or too narrow for anything else.
+
+Throw the thumb quickly from one side right across to the other, and his weight goes over all at once: he goes light and his skis swing round. On a steep slope, slowly, that turns him in a metre or two. It is the same everywhere, so at speed it throws him over. With a keyboard, hold Shift and press the arrow.
 
 From every start you ski all the way down. When you pass a place you could have started from, you are told how hard it is from there. Stop when you like: **Pause** shows how far you have come, and from there you can carry on or choose another start.
 

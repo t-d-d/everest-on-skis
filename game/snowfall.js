@@ -136,7 +136,7 @@ export function sprayStep(dt) {
   const s = G.skier;
   let k = 0;
   if (!s.held && !s.air)
-    k = (Math.abs(s.slip) * 0.9 + s.edge * 0.5 + Math.abs(s.lean) * s.speed * 0.12) * s.speed * dt * 4.5 + s.speed * dt * 0.8;
+    k = (Math.abs(s.slip) * 0.9 + s.edge * 0.5 + Math.abs(s.lean) * s.speed * 0.04) * s.speed * dt * 4.5 + s.speed * dt * 0.8;
   const puff = s.puff > 2;
   if (s.puff) {
     k += s.puff * 5;
@@ -162,7 +162,7 @@ export function sprayStep(dt) {
       .copy(s.v)
       .multiplyScalar(0.2 + Math.random() * 0.5)
       .addScaledVector(s.n, 0.5 + Math.random() * (1 + s.speed * 0.12));
-    const out = side * Math.random() * Math.min(3.2, 0.4 + Math.abs(s.slip) * 0.5 + Math.abs(s.lean) * s.speed * 0.28);
+    const out = side * Math.random() * Math.min(3.2, 0.4 + Math.abs(s.slip) * 0.5 + Math.abs(s.lean) * s.speed * 0.14);
     SP.v[i].x += rx * out;
     SP.v[i].z += rz * out;
     SP.l[i] = 0.7 + Math.random() * 0.3;

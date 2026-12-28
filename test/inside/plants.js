@@ -45,7 +45,7 @@ export default async function (g) {
       s.g.updateMatrixWorld(true);
       const T = s.turns,
         up = new V(0, 1, 0).transformDirection(s.g.matrixWorld);
-      high.push([t, s.hip.getWorldPosition(new V()).sub(s.p).dot(up)]);
+      high.push([t, s.hip.getWorldPosition(new V()).sub(s.p).dot(up), s.fold > 0.12 || !!s.air]);
       const face = (q, x = new V(0, 0, -1).transformDirection(q.matrixWorld)) => Math.atan2(x.x, -x.z),
         down = Math.atan2(s.n.x, -s.n.z);
       if (Math.abs(wrap(s.yaw - down)) > 0.5 && Math.abs(wrap(s.yaw - down)) < 1.6 && s.slope > 12)
@@ -68,12 +68,19 @@ export default async function (g) {
       if (T.down) {
         const po = s.poles[T.side > 0 ? 1 : 0],
           tip = new V(0, -1.07, 0).applyMatrix4(po.matrixWorld);
-        if (!now) plants.push((now = { t, i, side: T.side, tips: [], gap: [], k, sw: swing[T.side > 0 ? 1 : 0] }));
+        if (!now) plants.push((now = { t, i, side: T.side, tips: [], hands: [], gap: [], k, sw: swing[T.side > 0 ? 1 : 0] }));
         now.tips.push(tip);
+        now.hands.push(po.getWorldPosition(new V()));
         now.gap.push(tip.y - height(tip.x, tip.z, 1));
       } else now = null;
     }
     return { plants, high, square, fall: s.fall || s.lost };
+  };
+  // how far from a pole the hole is that it went in by: it may go deeper there, but not elsewhere
+  const off = (hole, hand, tip) => {
+    const l = tip.clone().sub(hand),
+      u = Math.min(1, Math.max(0, hole.clone().sub(hand).dot(l) / l.lengthSq()));
+    return hand.clone().addScaledVector(l, u).distanceTo(hole);
   };
   const most = a => Math.max(...a),
     mean = a => a.reduce((x, y) => x + y, 0) / a.length;
@@ -103,7 +110,7 @@ export default async function (g) {
       continue;
     }
     const slope = s.slope,
-      r = ski(d, 7, linked, {}, a > 38 ? 3.5 : 6),
+      r = ski(d, 7, linked, { arrowup: a > 26 ? 0 : 1 }, a > 38 ? 3.5 : 6),
       n = r.plants;
     say(
       (turns > 1 || r.fall) && n.length >= turns - 1 && n.length <= all,
@@ -115,10 +122,10 @@ export default async function (g) {
       'each with the pole on the inside of the new turn',
     );
     const gaps = n.flatMap(q => q.gap.slice(1)),
-      move = n.map(q => most(q.tips.slice(1).map(p => p.distanceTo(q.tips[1] ?? p))));
+      move = n.map(q => most(q.tips.slice(1).map((p, i) => off(q.tips[1], q.hands[i + 1], p))));
     say(
-      gaps.every(x => Math.abs(x) < 0.16),
-      `its point within ${(most(gaps.map(Math.abs)) * 100).toFixed(0)} cm of the snow`,
+      gaps.every(x => x < 0.12 && x > -0.22),
+      `its point in the snow: never more than ${(most(gaps) * 100).toFixed(0)} cm above, nor ${(-Math.min(...gaps) * 100).toFixed(0)} cm deep`,
     );
     say(most(move) < 0.12, `and still while it is in: it moves ${(most(move) * 100).toFixed(0)} cm`);
     // the swing: well forward when it goes in, brought there beforehand, and nothing in it jumps
@@ -148,15 +155,15 @@ export default async function (g) {
     say(mean(stay) > 0.07, `in the snow for ${mean(stay).toFixed(2)} s`);
     const last = r.high.at(-1)[0] - 0.6,
       bob = n
-        .filter(q => q.t < last)
+        .filter(q => q.t < last && !r.high.some(w => w[2] && Math.abs(w[0] - q.t) < 0.5)) // a landing folds him, whatever he was doing
         .map(q => {
           const h = (x, y) => r.high.filter(w => w[0] > q.t + x && w[0] < q.t + y).map(w => w[1]);
-          return most(h(0.05, 0.45).concat(0)) - Math.min(...h(-0.1, 0.08));
+          return most(h(0.05, 0.45).concat(0)) - Math.min(...h(-0.35, 0.08)); // he is low in the turn, and highest as he goes over from one to the next;
         });
     if (bob.length > 1 || (bob.length && !r.fall))
       // one plant just before a fall says little
       say(
-        mean(bob) > (a > 38 ? 0.01 : 0.05) && mean(bob) < (a > 38 ? 0.36 : 0.25), // on the steep his skis leave the snow too, and where it is rough he rides low already, so there is less of it
+        mean(bob) > (a > 38 ? 0.01 : 0.05) && mean(bob) < (a > 26 ? 0.5 : 0.3), // on the steep his skis leave the snow too, and where it is rough he rides low already, so there is less of it
         `down before it and up after it, ${(mean(bob) * 100).toFixed(0)} cm`,
       );
     const Q = r.square;

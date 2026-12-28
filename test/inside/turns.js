@@ -110,7 +110,7 @@ export default async function (g) {
   for (const [i, d] of S.entries()) {
     put(d, 8);
     for (let k = 0; k < 900 && !s.fall && !s.lost; k++) {
-      step(1, { steer: (i % 2 ? 1 : -1) * (k < 200), go: true });
+      step(1, { steer: (i % 2 ? 1 : -1) * (k < 200), go: k >= 200 }); // turned up it first: with up held he would carve, and still have his speed
       if (k > 500 && s.slope > 20 && s.slope < 40 && up() > 40) pace.push(s.speed);
     }
   }
@@ -124,7 +124,7 @@ export default async function (g) {
       const y = s.yaw;
       step(1, { steer: 1, ...q });
       const w = Math.abs(wrap(s.yaw - y)) / H;
-      if (w > 0.05) least = Math.min(least, s.speed / w);
+      if (w > 0.05 && s.speed > 0.3) least = Math.min(least, s.speed / w); // any slower and he steps
     }
     return least;
   };
@@ -149,6 +149,23 @@ export default async function (g) {
     const w = Math.abs(wrap(s.yaw - y)) * D;
     say(w > 15 && w < 45 && s.p.x === x && s.steps, `standing, a second of hard right steps him round ${w.toFixed(0)} degrees`);
   }
+  // the same when he has only just run out, on the snow or on bare rock: he is never stuck with a turn held
+  let stuck = 0,
+    tried = 0;
+  for (let d = 60; d < g.T.line.len - 200; d += g.T.line.len / 90) {
+    put(d, 0);
+    s.yaw += Math.PI / 2;
+    step(200);
+    if (s.speed > 0.05 || s.fall || s.lost) continue;
+    tried++;
+    s.held = false;
+    const y = s.yaw,
+      x = s.p.x,
+      z = s.p.z;
+    step(200, { steer: tried % 2 ? 1 : -1 });
+    if (Math.abs(wrap(s.yaw - y)) < 0.3 && Math.hypot(s.p.x - x, s.p.z - z) < 1) stuck++;
+  }
+  say(tried > 3 && !stuck, `run out with a turn held, he steps on round: stuck ${stuck} of ${tried}`);
   // right down, one way and then the other: he drifts across the hill and back, tails first
   let leaf = 0;
   for (const d of S) {
