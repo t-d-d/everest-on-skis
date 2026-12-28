@@ -101,12 +101,15 @@ export function camera(dt) {
   const skis = s.yaw + (s.climb ? 0 : s.yo),
     dx = n.x / n.y - gx, // down the hill: half by the snow he stands on, as he sits facing down that, and half by the ground around
     dz = n.z / n.y - gz,
-    down = wrap(Math.atan2(dx, -dz) - skis);
-  rest = camInit || s.fresh || !s.held || inp.steer ? 0 : rest + dt;
+    down = wrap(Math.atan2(dx, -dz) - skis),
+    first = wrap(Math.atan2(n.x, -n.z) - s.yaw);
+  rest = camInit || !s.held || inp.steer ? 0 : rest + dt;
   const ty =
     s.speed > 2
       ? s.yaw + wrap(Math.atan2(s.v.x, -s.v.z) - s.yaw) * 0.8
-      : skis + clamp(down * 0.8, -1.7, 1.7) * ss(1.2, 3.5, rest) * ss(0.06, 0.2, Math.hypot(dx, dz)) * (1 - ss(2.6, 2.9, Math.abs(down))); // as far as he can turn, but not to what is right behind him
+      : s.fresh
+        ? s.yaw + (Math.abs(first) > 1.75 ? 0 : first * 0.5 * clamp((s.slope - 12) / 25, 0, 1)) // just put there, he looks a little down the way he is to go
+        : skis + clamp(down * 0.8, -1.7, 1.7) * ss(1.2, 3.5, rest) * ss(0.06, 0.2, Math.hypot(dx, dz)) * (1 - ss(2.6, 2.9, Math.abs(down))); // as far as he can turn, but not to what is right behind him
   if (camInit) headYaw = ty;
   headYaw = wrap(headYaw + wrap(ty - headYaw) * (1 - Math.exp(-dt * 2.1)));
   lookYaw = centre.step(
@@ -180,9 +183,14 @@ export function camera(dt) {
     minH = 1.5;
   } // in among the crowd
   else if (head) {
-    const f = dirv(Y),
+    // On his helmet, so that stays where it is in the picture and his body swings from side to side under it. The horizon does not tip with him
+    s.pose(false);
+    const e = s.head.matrixWorld.elements,
+      f = dirv(Y),
       g = tan(dirv(lookYaw)),
-      hp = s.headPos();
+      k = camInit ? 1 : 1 - Math.exp(-dt * 40);
+    eye.lerp(new V3(e[12], e[13], e[14]).lerp(s.headPos(), Math.min(1, away)).sub(p), k); // in a trick it is let go, and does not turn over with him
+    const hp = eye.clone().add(p);
     want
       .copy(hp)
       .addScaledVector(f, -0.5 - 2.2 * away)
@@ -260,7 +268,7 @@ export function camera(dt) {
     const k = 1 - Math.exp(-dt * lag),
       k2 = 1 - Math.exp(-dt * Math.max(5, lag));
     ct.addScaledVector(s.v, dt);
-    cp.lerp(want, k);
+    cp.lerp(want, head && !s.rag && !G.home ? 1 : k); // the one on his helmet has been eased already
     ct.lerp(at, k2);
   }
   const h = (T.corn?.near(cp.x, cp.z) ? floor(cp.x, cp.z, Math.max(cp.y, p.y + 1)) : height(cp.x, cp.z, 2)) + minH;
