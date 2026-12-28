@@ -30,5 +30,11 @@ export default async function (g) {
   o.push(['slow phone', ride(50, 4, 180)]);
   o.push(['very slow', ride(150, 6, 120)]);
   o.push(['on the edge', ride(33, 1, 300)]);
+  // a phone that is a little slow gives up a little size, and is smooth for it. If size is not what holds it up, it does not go on giving up more
+  const want = (what, r, lo, hi) => o.push([(r.end >= lo && r.end <= hi ? '' : 'FAILED ') + what, r]);
+  want('a little slow: a little smaller', ride(16, 6, 120), 0.74, 0.92);
+  want('a little slow whatever the size: never under three quarters', ride(4, 18, 120), 0.74, 0.8);
+  g.stats = { ...g.stats }; // a new run: the long waits after a slow one are forgotten
+  want('smooth: full size', ride(9, 6, 120), 1, 2);
   return o;
 }

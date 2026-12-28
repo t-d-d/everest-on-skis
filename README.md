@@ -161,6 +161,8 @@ The first line of each script in `test/inside/` says what it checks.
 
 A computer without a graphics card says little about a phone. So the phone can say it itself: open a descent with `&speed` after its name, such as `/everest/#bargiel&speed`, and wait about a minute. It skis a little, then draws two places over and over, each time with one thing changed or left out, and shows the milliseconds a picture took. `game/speedtest.js` has the list. Believe the phone, not a computer: reading the ground's pattern less deeply took a quarter off a picture here and about 3 ms of 20 on the first phone, while smoothing edges less, a lighter number format and a coarser mesh gained it nothing. Times a millisecond or two apart are the same.
 
+Below 50 pictures a second the game gives up some size first, a step at a time and never under three quarters for that alone. HDR is the player's choice and is never taken away. A device that is much slower than that goes smaller still (`game/speed.js`).
+
 For a real run there is **Copy run data** in the settings, once he has skied. It copies the figures of the last five runs as text: how fast each stretch was drawn and where, where he fell, and the phone's graphics chip, screen and browser. They are kept on the device and go nowhere until somebody pastes them (`game/rundata.js`).
 
 ### Patterns on the ground

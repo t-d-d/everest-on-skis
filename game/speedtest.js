@@ -110,17 +110,39 @@ export async function speedTest() {
   const free = [],
     times = SPOTS.map(() => WAYS.map(() => []));
   size(1);
-  // as it is played: skiing down from the top, how often a new picture comes, and how long the game itself is busy with each
-  for (const on of HDR.on ? [1, 0] : [0]) {
-    bright(on);
-    say(`Speed test: skiing, ${on ? 'with' : 'without'} HDR`);
+  // as it is played: skiing down from the top with his eye getting used to the light, the path on the ground and the buttons over the picture. How often a new picture comes, and how long the game itself is busy with each. Then the same with one thing left out
+  const blur = document.createElement('style'),
+    none = [() => {}, () => {}],
+    show = G.show;
+  G.opt.eye = G.show = true;
+  for (const [name, on, off] of [
+    [`Skiing, HDR ${HDR.on ? 'on' : 'off'}`, ...none],
+    ...(HDR.on ? [['  HDR off', () => bright(0), () => bright(1)]] : []),
+    ['  75% size', () => size(0.75), () => size(1)],
+    ['  his eye left out', ...opt('eye', false)],
+    ['  no path on the ground', () => (G.show = false), () => (G.show = true)],
+    [
+      '  no blur behind buttons',
+      () => ((blur.textContent = '*{backdrop-filter:none!important}'), document.head.append(blur)),
+      () => blur.remove(),
+    ],
+    [
+      '  no buttons at all',
+      () => ((blur.textContent = 'body>:not(canvas):not(#speedtest){display:none!important}'), document.head.append(blur)),
+      () => blur.remove(),
+    ],
+    ['  the first again', ...none],
+  ]) {
+    bright(HDR.on ? 1 : 0);
+    on();
+    say(`Speed test: skiing\n${name.trim()}`);
     const [x, z] = G.along(5);
     G.skier.place(x, z, 0);
     G.camSnap();
     settle();
     const t = [],
       js = [];
-    for (let i = 0, last = await next(); i < (window.quick ? 40 : 300); i++) {
+    for (let i = 0, last = await next(); i < (window.quick ? 26 : 220); i++) {
       G.K.arrowup = 1;
       const a = performance.now();
       G.frame(Math.min(0.05, (a - last) / 1000 || 1 / 60));
@@ -130,10 +152,12 @@ export async function speedTest() {
       last = now;
     }
     G.K.arrowup = 0;
-    free.push(
-      `Skiing, HDR ${on ? 'on' : 'off'}: ${(1000 / (t.reduce((a, b) => a + b) / t.length)).toFixed(0)} a second, game ${mid(js).toFixed(1)} ms`,
-    );
+    off();
+    free.push(`${(1000 / (t.reduce((a, b) => a + b) / t.length)).toFixed(0).padStart(4)} a second, game ${mid(js).toFixed(1)} ms  ${name}`);
   }
+  G.opt.eye = false;
+  G.show = show;
+  bright(0);
   const s = G.skier;
   for (const [i, part] of SPOTS.entries()) {
     const a = G.along(G.T.line.len * part),
