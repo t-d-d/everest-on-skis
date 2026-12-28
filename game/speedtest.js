@@ -6,6 +6,7 @@ import { terr, settle } from './tiles.js';
 import { clouds, resize } from './picture.js';
 import { HDR, hdrDone } from './hdr.js';
 import { sky } from './light.js';
+import { spray } from './snowfall.js';
 
 const ROUNDS = window.quick ? 1 : 5,
   EACH = 5, // pictures timed each time round
@@ -93,6 +94,21 @@ const WAYS = [
   ...(HDR.on ? [[FILM, () => (bright(1), (HDR.film = true)), () => (bright(0), (HDR.film = false))]] : []),
 ];
 
+const STEEP = 0.16; // how far down his line
+const FAST = 14; // m/s, as a good run goes
+// keeps him on his line at that speed, turning left and right all the way
+function onLine(s, d, speed, i) {
+  const a = G.along(d),
+    b = G.along(d + 8),
+    l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+    left = ((i / 45) | 0) % 2;
+  if (s.fall || s.lost || Math.hypot(a[0] - s.p.x, a[1] - s.p.z) > 15) s.place(a[0], a[1], 0);
+  s.v.x = ((b[0] - a[0]) / l) * speed;
+  s.v.z = ((b[1] - a[1]) / l) * speed;
+  G.K.arrowleft = left;
+  G.K.arrowright = 1 - left;
+}
+
 export async function speedTest() {
   const el = document.createElement('pre');
   el.id = 'speedtest';
@@ -110,55 +126,56 @@ export async function speedTest() {
   const free = [],
     times = SPOTS.map(() => WAYS.map(() => []));
   size(1);
-  // as it is played: skiing down from the top with his eye getting used to the light, the path on the ground and the buttons over the picture. How often a new picture comes, and how long the game itself is busy with each. Then the same with one thing left out
-  const blur = document.createElement('style'),
-    none = [() => {}, () => {}],
-    show = G.show;
+  // as it is played: fast and in turns down a steep stretch, with his eye getting used to the light and the path on the ground. How often a new picture comes, and how long the game itself is busy with each. Then the same with one thing left out, first of all the skiing
+  const s = G.skier,
+    from = G.T.line.len * STEEP,
+    show = G.show,
+    keep = [() => {}, () => {}];
   G.opt.eye = G.show = true;
-  for (const [name, on, off] of [
-    [`Skiing, HDR ${HDR.on ? 'on' : 'off'}`, ...none],
-    ...(HDR.on ? [['  HDR off', () => bright(0), () => bright(1)]] : []),
-    ['  75% size', () => size(0.75), () => size(1)],
-    ['  his eye left out', ...opt('eye', false)],
-    ['  no path on the ground', () => (G.show = false), () => (G.show = true)],
-    [
-      '  no blur behind buttons',
-      () => ((blur.textContent = '*{backdrop-filter:none!important}'), document.head.append(blur)),
-      () => blur.remove(),
-    ],
-    [
-      '  no buttons at all',
-      () => ((blur.textContent = 'body>:not(canvas):not(#speedtest){display:none!important}'), document.head.append(blur)),
-      () => blur.remove(),
-    ],
-    ['  the first again', ...none],
+  for (const [name, [on, off], speed = FAST] of [
+    [`skiing, HDR ${HDR.on ? 'on' : 'off'}`, keep],
+    ['standing there', keep, 0],
+    ...(HDR.on ? [['HDR off', [() => bright(0), () => bright(1)]]] : []),
+    ['75% size', [() => size(0.75), () => size(1)]],
+    ['no snow thrown up', hide(o => o === spray)],
+    ['no tracks', hide(o => o.geometry === G.track.g)],
+    ['no skier, nobody', hide(o => o.isSkinnedMesh || o.isInstancedMesh || G.skier.g.getObjectById(o.id))],
+    ['no clouds', noClouds],
+    ['skiing again', keep],
   ]) {
     bright(HDR.on ? 1 : 0);
-    on();
-    say(`Speed test: skiing\n${name.trim()}`);
-    const [x, z] = G.along(5);
-    G.skier.place(x, z, 0);
+    say(`Speed test: ${name}`);
+    let d = from;
+    const [x, z] = G.along(d);
+    s.place(x, z, 0);
     G.camSnap();
     settle();
+    G.frame(1e-3);
+    on();
     const t = [],
       js = [];
-    for (let i = 0, last = await next(); i < (window.quick ? 26 : 220); i++) {
-      G.K.arrowup = 1;
-      const a = performance.now();
-      G.frame(Math.min(0.05, (a - last) / 1000 || 1 / 60));
+    let fell = 0;
+    for (let i = 0, last = await next(); i < (window.quick ? 26 : 200); i++) {
+      const a = performance.now(),
+        dt = Math.min(0.05, (a - last) / 1000 || 1 / 60);
+      d += speed * dt;
+      if (speed) onLine(s, d, speed, i);
+      G.frame(dt);
+      if (speed) fell += s.fall || s.lost ? 1 : 0;
       js.push(performance.now() - a);
       const now = await next();
       if (i > 20) t.push(now - last);
       last = now;
     }
-    G.K.arrowup = 0;
+    G.K.arrowleft = G.K.arrowright = 0;
     off();
-    free.push(`${(1000 / (t.reduce((a, b) => a + b) / t.length)).toFixed(0).padStart(4)} a second, game ${mid(js).toFixed(1)} ms  ${name}`);
+    free.push(
+      `${(1000 / (t.reduce((a, b) => a + b) / t.length)).toFixed(0).padStart(3)} a second, ${mid(js).toFixed(1).padStart(4)}  ${name}${fell ? ' (fell)' : ''}`,
+    );
   }
   G.opt.eye = false;
   G.show = show;
   bright(0);
-  const s = G.skier;
   for (const [i, part] of SPOTS.entries()) {
     const a = G.along(G.T.line.len * part),
       b = G.along(G.T.line.len * part + 14);
@@ -199,6 +216,7 @@ export async function speedTest() {
     last = times.map(t => mid(t[plain].slice(-EACH)));
   say(
     `${chip}\n${G.W} by ${G.H}, screen ${devicePixelRatio.toFixed(2)}, HDR ${HDR.on ? 'on' : HDR.able ? 'off' : 'not here'}\n` +
+      'Pictures a second, and ms of the game itself\n' +
       free.join('\n') +
       '\n\nMilliseconds a picture, at two places\n' +
       WAYS.map(([k], j) => m.map(v => (v[j]?.toFixed(1) ?? '-').padStart(6)).join('') + '  ' + k).join('\n') +
