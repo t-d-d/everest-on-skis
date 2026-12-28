@@ -50,7 +50,11 @@ export default async function (g) {
     g.opt.eye = false;
     g.draw(0.05);
     g.opt.eye = true;
-    await run(0.6);
+    // used to the first place before he leaves it. On a busy computer the first look takes a while to arrive, and until it has, wherever he is counts as the first
+    for (let i = 0; i < 60 && Math.abs(by() / from.rule / from.eye - 1) > 0.05; i++) {
+      await run(0.2);
+      await new Promise(r => setTimeout(r, 50));
+    }
     put(to.d);
     let was = by() / to.rule,
       half = 0,
