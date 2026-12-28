@@ -1,5 +1,5 @@
 // Messages, and what shows on which screen.
-import { hdrSay } from './hdr.js';
+import { keep, runsSay } from './rundata.js';
 import { $ } from './dom.js';
 import { G } from './state.js';
 import { lerp } from './math.js';
@@ -35,12 +35,15 @@ export function note(h, b, ms = 9500) {
 }
 export function hud() {
   document.body.dataset.state = G.state;
+  if (['menu', 'done', 'pause'].includes(G.state)) {
+    keep();
+    runsSay();
+  }
   const own = !G.talk && !G.show;
   document.body.dataset.guide = own ? 'own' : (G.talk ? 'radio ' : '') + (G.show ? 'path' : '');
   if (G.state === 'pause') $('tomenu').before($('help'), $('opts'));
   else if (G.state === 'menu') {
     $('set').prepend($('help'), $('opts'));
-    hdrSay();
   }
   /* one set of settings, on whichever screen is up */ G.routeM?.forEach(
     m => (m.visible = G.state === 'done' || (!own && (G.state === 'menu' || G.state === 'map'))),

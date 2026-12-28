@@ -4,6 +4,7 @@ import { $ } from './dom.js';
 import { STARTS, GRADES, EASIEST, nextStage } from './places.js';
 import { G, tilt } from './state.js';
 import { HDR, choose } from './hdr.js';
+import { runsInit } from './rundata.js';
 import { begin, map, pause, menu, recover } from './flow.js';
 import { nextCam } from './cameras.js';
 import { scout } from './shots.js';
@@ -25,6 +26,7 @@ export function buttons() {
   starts();
   screens();
   help();
+  runsInit();
   bright();
   sound();
   fullScreen();

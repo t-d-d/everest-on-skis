@@ -33,14 +33,6 @@ fn linear(c: vec3f) -> vec3f { return select(pow((c + .055) / 1.055, vec3f(2.4))
 fn coded(c: vec3f) -> vec3f { return select(1.055 * pow(c, vec3f(1. / 2.4)) - .055, c * 12.92, c <= vec3f(.0031308)); }
 @fragment fn fs(@builtin(position) p: vec4f) -> @location(0) vec4f { let c = textureLoad(t, vec2i(p.xy), 0); return vec4f(coded(linear(c.rgb) * exp2((1. - c.a) * 4.)), 1.); }`;
 
-// how fast the last run was drawn, to compare it with and without
-let last = '';
-export const ran = (ms, scale) =>
-  (last = `The last run: ${Math.round(1000 / ms)} pictures a second, drawn at ${Math.round(scale * 100)}% size.`);
-export function hdrSay() {
-  if (HDR.able && last && $('hdrsay')) $('hdrsay').textContent = last;
-}
-
 let gpu = null;
 export async function hdrInit(cv, colorSpace) {
   if (!HDR.on) return;

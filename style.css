@@ -174,3 +174,4 @@ body[data-guide=own] .key { display: none; }
 @media (min-width: 1000px) { #sign { left: 290px; right: 290px; max-width: none; } }
 @media (min-width: 560px) and (max-width: 700px) { #sign { gap: 8px; padding: 5px 12px 5px 8px; } #sign svg { width: 32px; height: 32px; } #sign b { font-size: 21px; } #sign i { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { #sign.on, #sign.on:is(.rock, .crevasse) { animation: none; } }
+#runs { margin: 4px 0 14px; } #copyruns { margin-top: 8px; } #runtext { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; font-size: 13px; }
