@@ -1,7 +1,7 @@
 // The words and the buttons on the screens.
 import { MOUNTAIN, DAY, DESCENTS, dateText } from './day.js';
 import { $ } from './dom.js';
-import { STARTS, GRADES, EASIEST, nextStage } from './places.js';
+import { STARTS, GRADES, EASIEST } from './places.js';
 import { G, tilt } from './state.js';
 import { HDR, choose } from './hdr.js';
 import { runsInit } from './rundata.js';
@@ -107,7 +107,6 @@ function screens() {
   });
   click('tomenu', menu);
   click('again', () => begin(G.from.k));
-  click('next', () => begin(nextStage(G.from, G.to).k));
   click('other', menu);
   click('mapback', () => map(false));
   click('zin', () => zoomBy(-0.55));

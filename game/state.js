@@ -13,7 +13,6 @@ export const G = (window.__g = {
   bankT: 0,
   stats: {},
   manual: false,
-  stages: true, // a start ends at the next one down. The tests turn it off to ski on
   wands: true,
   opt: { lean: false, half: true, samples: 0, eye: false }, // eye: his eye gets used to the light even in the tests, where every picture is otherwise the same each time
 });

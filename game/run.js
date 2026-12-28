@@ -53,28 +53,6 @@ function homeStep(dt) {
     });
   }
 }
-// The end of a stage: he pulls up by himself where the next one starts, and then come the figures. The last stage ends as the whole run does
-function stageStep(dt) {
-  const q = G.to,
-    s = G.skier;
-  if (!G.stages || !q || q === END) return;
-  if (!G.there) {
-    if (Math.hypot(q.x - s.p.x, q.z - s.p.z) > 110 && G.maxD < q.d + 40) return;
-    G.seen.add(q.k);
-    radio.stop();
-    note(q.n, q.alt.toLocaleString('en-GB') + ' m');
-  }
-  G.there = (G.there || 0) + dt;
-  if (s.fall || s.lost || G.busy || G.there < 3 || (!s.held && G.there < 9)) return;
-  G.busy = true;
-  fade(0, 900).then(() => {
-    homeOff();
-    finish();
-    note();
-    G.busy = false;
-    fade(1, 900);
-  });
-}
 const noises = () => {
   for (const [k, f] of G.skier.fx) snd.hit(k, f);
   G.skier.fx.length = 0;
@@ -102,11 +80,11 @@ const scored = () => {
 };
 export const flying = () => MOUNTAIN.freestyle && G.state === 'play' && !G.busy && !G.home && !G.skier.fall && G.skier.air > 0;
 export const hop = () => {
-  if (G.state === 'play' && !G.busy && !G.home && !G.there && !G.arr) G.skier.hop();
+  if (G.state === 'play' && !G.busy && !G.home && !G.arr) G.skier.hop();
 };
 // skis off, or on again
 export const skis = () => {
-  if (G.state === 'play' && !G.busy && !G.home && !G.there && !G.arr && G.skier.swap()) G.keysT = G.skier.foot ? 9 : 0; // what the keys do on foot
+  if (G.state === 'play' && !G.busy && !G.home && !G.arr && G.skier.swap()) G.keysT = G.skier.foot ? 9 : 0; // what the keys do on foot
 };
 export const pace = dt => {
   G.downT = G.skier.fall ? G.downT + dt : 0;
@@ -122,7 +100,7 @@ const kit = () => {
     b = $('bskis'),
     t = s.foot ? 'Skis on' : 'Skis off';
   document.body.toggleAttribute('data-foot', s.foot);
-  b.hidden = !(s.foot || s.held) || !!s.fall || !!G.home || !!G.there || !!G.arr;
+  b.hidden = !(s.foot || s.held) || !!s.fall || !!G.home || !!G.arr;
   if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
 };
 let hT = 0;
@@ -137,7 +115,7 @@ export function game(dt) {
     }
     return;
   }
-  if (G.home || G.there) {
+  if (G.home) {
     inp.stop = G.skier.speed > 0.3;
     inp.steer = inp.back = 0;
     inp.go = false;
@@ -157,8 +135,7 @@ export function game(dt) {
   }
   if (!G.skier.fall && !G.skier.air) s.max = Math.max(s.max, G.skier.speed);
   homeStep(dt);
-  stageStep(dt);
-  if (!G.busy && !G.arr && !G.there) radio.update(dt, G.skier, G.bank * (1 - (G.top || 0)), G.crew);
+  if (!G.busy && !G.arr) radio.update(dt, G.skier, G.bank * (1 - (G.top || 0)), G.crew);
   signStep(dt);
   noises();
   hint();
@@ -172,7 +149,6 @@ export function game(dt) {
   if (T.way && turned(G.skier.p.x, G.skier.p.z)) {
     // onto another piste
     newWay();
-    G.to = END;
     G.maxD = 0;
   }
   const p = progress(G.skier.p.x, G.skier.p.z),

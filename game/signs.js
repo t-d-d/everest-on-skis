@@ -94,7 +94,7 @@ let was = '',
   since = 0; // how long he has been on something else than the badge says: a strip he is over in a moment is not worth a change
 export function signStep(dt) {
   const s = G.skier,
-    clear = G.busy || G.home || G.there || s.fall || s.lost;
+    clear = G.busy || G.home || s.fall || s.lost;
   clock += dt;
   t += dt;
   gone += dt;

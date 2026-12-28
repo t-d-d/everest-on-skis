@@ -6,7 +6,7 @@ import { surpriseEnd } from './surprise.js';
 import { along, T, hudAlt } from './core.js';
 import { G, tilt, drone } from './state.js';
 import { guard, look } from './input.js';
-import { PLACES, MORNING, START, place, stageEnd, nextStage, nameOf, GRADES, END, ENDS, ROPE, measurePlaces } from './places.js';
+import { PLACES, MORNING, START, place, nameOf, END, ROPE, measurePlaces } from './places.js';
 import { take } from './pistes.js';
 import { tiltAsk } from './phone.js';
 import { snd, radio, arrive } from './voice.js';
@@ -49,7 +49,6 @@ export async function begin(k) {
     take(p.way);
     newWay();
   }
-  G.to = stageEnd(p);
   G.morning = k in MORNING;
   G.maxD = p.d;
   G.hours = START[k];
@@ -60,7 +59,7 @@ export async function begin(k) {
   tread();
   if (!first && p.k !== ROPE?.rope.to) arrived(p.d);
   G.crew.reset(G.morning, p);
-  railwayReset(p.d, G.to.d);
+  railwayReset(p.d, END.d);
   G.path = [];
   G.stats = { t0: 0, max: 0, falls: 0, off: 0, dist: 0, top: G.skier.p.y };
   G.skier.trick.reset();
@@ -83,7 +82,7 @@ export async function begin(k) {
   sunStep(true);
   settle(60);
   if (G.shots ?? (!G.manual && !matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-    const s = shotStart(p, nameOf(G.to));
+    const s = shotStart(p, nameOf(END));
     settle(60);
     fade(1, 1200);
     await s;
@@ -104,7 +103,7 @@ export async function begin(k) {
   radio.on = G.talk;
   await fade(1, 1400);
   G.seen.add(k);
-  if (G.state === 'play') arrive({ ...p, n: p.asStart ?? p.n, to: nameOf(G.to) });
+  if (G.state === 'play') arrive({ ...p, n: p.asStart ?? p.n, to: nameOf(END) });
 }
 export function recover() {
   if (G.state !== 'play' || G.home) return;
@@ -240,33 +239,30 @@ export function homeOff() {
     G.cam = G.camWas;
     G.home = 0;
   }
-  G.arr = G.there = 0;
+  G.arr = 0;
+}
+// how it went: all of it at the bottom, and on the pause screen the main things so far, in one row
+function figures(where, all) {
+  const s = G.stats,
+    m = Math.floor(s.t0 / 60),
+    trick = G.skier.trick,
+    rows = [
+      ['Descent', Math.max(0, Math.round(hudAlt(s.top) - hudAlt(G.skier.p.y))).toLocaleString('en-GB') + ' m'],
+      ['Skied', (s.dist / 1000).toFixed(1) + ' km'],
+      ['Time on skis', m + ' min' + (all ? ` ${Math.floor(s.t0 % 60)} s` : '')],
+      ['Top speed', Math.round(s.max * 3.6) + ' km/h'],
+    ];
+  if (all) rows.push(['Rescues', s.falls]);
+  if (all && trick.total) rows.push(['Tricks', trick.total.toLocaleString('en-GB') + (trick.best > 1 ? `, best run ×${trick.best}` : '')]);
+  if (all) rows.push([G.from.way ? 'Furthest from a piste' : 'Furthest from his line', Math.round(s.off) + ' m']);
+  $(where).innerHTML = rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
 }
 export function finish() {
   mapHome();
   G.state = 'done';
   mine();
-  const p = G.from,
-    next = nextStage(p, G.to);
-  $('end').textContent = ENDS.includes(G.to) ? (G.to.done ?? DAY.done) : G.to.n.split(',')[0];
-  $('next').hidden = !next;
-  $('again').classList.toggle('main', !next);
-  if (next)
-    $('next').innerHTML =
-      `<b>${G.to === END ? 'All the way from the ' + next.n.toLowerCase() : 'On to ' + nameOf(stageEnd(next))}</b><span class="grade ${next.grade}">${GRADES[next.grade]}</span>`;
-  const s = G.stats,
-    m = Math.floor(s.t0 / 60),
-    f = (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`;
-  $('stats').innerHTML =
-    f('Descent', Math.round(hudAlt(s.top) - hudAlt(G.skier.p.y)).toLocaleString('en-GB') + ' m') +
-    f('Skied', (s.dist / 1000).toFixed(1) + ' km') +
-    f('Time on skis', m + ' min ' + Math.round(s.t0 % 60) + ' s') +
-    f('Top speed', Math.round(s.max * 3.6) + ' km/h') +
-    f('Rescues', s.falls) +
-    (G.skier.trick.total
-      ? f('Tricks', G.skier.trick.total.toLocaleString('en-GB') + (G.skier.trick.best > 1 ? `, best run ×${G.skier.trick.best}` : ''))
-      : '') +
-    f(p.way ? 'Furthest from a piste' : 'Furthest from his line', Math.round(s.off) + ' m');
+  $('end').textContent = END.done ?? DAY.done;
+  figures('stats', true);
   hud();
 }
 export function map(on) {
@@ -288,6 +284,7 @@ export function pause(on) {
   radio.stop();
   tilt.zero();
   G.state = on ? 'pause' : 'play';
+  if (on) figures('sofar');
   on ? snd.pause(true) : snd.on && snd.again();
   hud();
 } // going on makes a new way out for the sound, so a pause cures any silence

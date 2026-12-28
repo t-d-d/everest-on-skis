@@ -21,7 +21,7 @@ The ground is made the same way. `tools/ground.py` works out a whole mountain fr
 | descent | One person's way down on one day. The page address picks it: `everest/#morrison` |
 | line | The way down itself, a list of points in `ground/routes.json`. A descent names its line in `road` |
 | place | A named spot on the line: a camp, a gully, the finish |
-| start | A place with a `grade`. You can begin there, and you ski down to the next start. From the top you go all the way |
+| start | A place with a `grade`. You can begin there, and from every start you go all the way down. As you pass one, you are told how hard it is from there |
 | tweak | Something changed by hand on top of what was worked out |
 | x, z | Metres east and metres **south** of the middle of the map |
 

@@ -56,7 +56,7 @@ export default async function (g, values) {
           if (came) bad.push(`${Math.round(d)}: ${s.why || s.lost} ${s.taken?.kind}`);
           break;
         }
-        if (g.home || g.there) break;
+        if (g.home) break;
         if (!came && j > 60 * 6) break;
         g.K.arrowup = s.speed < 9 ? 1 : 0;
         if (!came && j % 50 === 30 && !s.air) s.hop();

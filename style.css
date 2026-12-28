@@ -127,7 +127,6 @@ body[data-guide=own] .key { display: none; }
 @keyframes glow { 50% { opacity: .55; } }
 [data-state=menu] #menu { animation: come .7s; } [data-state=menu]::before { animation: come .7s; } @keyframes come { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #load.ready #tap, [data-state=menu] #menu, [data-state=menu]::before { animation: none; } }
-#next { display: flex; justify-content: space-between; align-items: center; } #next b { font-weight: 600; } #next .grade { font-size: 14px; }
 [data-state=done] #done { max-height: calc(var(--high) - 24px); overflow-y: auto; scrollbar-width: none; }
 @media (max-height: 640px) { [data-state=done] #done { bottom: 12px; gap: 6px; } #done h2 { font-size: 38px; } #done dl { margin: 2px 0 6px; gap: 0; font-size: 15px; } }
 @media (max-height: 500px) and (min-width: 560px) { [data-state=done] #done { grid-template-columns: 1fr 1fr; column-gap: 28px; align-content: end; width: min(700px, calc(100vw - 2 * max(4vw, 16px))); } #done > :is(h2, p) { grid-column: 1 / -1; } #done dl { grid-column: 1; grid-row: 3 / 7; } #done button { grid-column: 2; } }
@@ -175,3 +174,5 @@ body[data-guide=own] .key { display: none; }
 @media (min-width: 560px) and (max-width: 700px) { #sign { gap: 8px; padding: 5px 12px 5px 8px; } #sign svg { width: 32px; height: 32px; } #sign b { font-size: 21px; } #sign i { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { #sign.on, #sign.on:is(.rock, .crevasse) { animation: none; } }
 #runs { margin: 4px 0 14px; } #copyruns { margin-top: 8px; } #runtext { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; font-size: 13px; }
+#sofar { margin: 4px 0 10px; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 8px; } #sofar div { flex-direction: column-reverse; justify-content: flex-end; gap: 0; } #sofar dt { font-size: 13px; } #sofar dd { font-size: 17px; }
+@media (max-height: 500px) { #pause h2 { font-size: 34px; } [data-state=pause] #pause { row-gap: 5px; } #sofar { margin: 0 0 4px; } }

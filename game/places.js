@@ -19,10 +19,8 @@ export const GRADES = OPEN
   ? { green: 'Green', blue: 'Blue', red: 'Red', black: 'Black', off: 'Off piste' }
   : { green: 'Easiest', red: 'Hard', black: 'Very hard' };
 export const STARTS = ALL.filter(p => START[p.k]);
-// A start is a stage, which ends at the next start down. From the top he goes all the way
-export const stageEnd = p => (OPEN || p === STARTS[0] ? END : (STARTS[STARTS.indexOf(p) + 1] ?? END));
-// what to offer when he is down: the next stage, and after the last one the whole run
-export const nextStage = (from, to) => (OPEN || from === STARTS[0] ? null : to === END ? STARTS[0] : to);
+// From every start he goes all the way down. So each start he passes says how hard it is from there: a good place to stop, for who has had enough
+export const AHEAD = { green: 'easier', red: 'hard', black: 'very hard' };
 const HARD = Object.keys(GRADES);
 export const EASIEST = STARTS.reduce((a, b) => (HARD.indexOf(b.grade) < HARD.indexOf(a.grade) ? b : a)); // where the start screen suggests he begins
 export const nameOf = p => (ENDS.includes(p) ? (p.done ?? DAY.done) : p.n.split(',')[0]).replace(/^The /, 'the '); // in the middle of a sentence

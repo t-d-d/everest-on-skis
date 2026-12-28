@@ -36,7 +36,7 @@ export default async function (g) {
       g.busy = false;
       g.K.arrowup = s.speed < 8 ? 1 : 0;
       g.sim(1 / 30);
-      if (s.fall || s.lost || g.home || g.there) break;
+      if (s.fall || s.lost || g.home) break;
       n++;
       const k = sign(),
         b = $('snow').className;

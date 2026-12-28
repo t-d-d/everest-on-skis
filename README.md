@@ -62,6 +62,8 @@ On a phone, **Full screen** on the menu or the pause screen hides the browser's 
 
 Each start opens with a short drone shot. Tap or press a key to skip it.
 
+From every start you ski all the way down. When you pass a place you could have started from, you are told how hard it is from there. Stop when you like: **Pause** shows how far you have come, and from there you can carry on or choose another start.
+
 He only stands still with his skis across the hill, or where it is nearly flat. Point them down a slope and he goes.
 
 The snow is not the same everywhere. It lies deep on the high ridge, around the Balcony and in sheltered hollows, and firm where the wind reaches. In deep snow he sinks in when slow and rises when fast, gains speed slowly and turns late. Go together with a hard turn at speed puts his tips under and throws him over: let go of Go in the turn, or pull back a little. Skiing fast out of firm snow into deep can do the same. Stop is always safe.

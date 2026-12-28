@@ -114,7 +114,7 @@ export default async function (g) {
   const said = [],
     speak = g.radio.say;
   g.radio.say = k => said.push(k);
-  g.home = g.arr = g.there = 0;
+  g.home = g.arr = 0;
   s.place(-2150, -5000, 0);
   g.radio.on = true;
   for (let t = 0; t < 40; t += 0.1) {

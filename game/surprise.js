@@ -61,11 +61,10 @@ function lands(v0, move) {
   }
   return false;
 }
-// room before the end of the stage, and no place on the way that starts something of its own
+// room before the end, and no place on the way that starts something of its own
 const room = m => {
-  const to = G.to ?? END,
-    d = progress(G.skier.p.x, G.skier.p.z).d;
-  return to.d - d > m && !G.PLACES.some(q => (q.night || q.rope) && !G.seen.has(q.k) && q.d > d - 130 && q.d < d + m);
+  const d = progress(G.skier.p.x, G.skier.p.z).d;
+  return END.d - d > m && !G.PLACES.some(q => (q.night || q.rope) && !G.seen.has(q.k) && q.d > d - 130 && q.d < d + m);
 };
 
 // ---- the four of them -------------------------------------------------------------------
@@ -244,7 +243,7 @@ export function surpriseEnd() {
 export function surpriseStep(dt) {
   if (!MOUNTAIN.freestyle) return;
   const s = G.skier,
-    busy = G.busy || G.home || G.there || G.arr || s.fall || s.lost;
+    busy = G.busy || G.home || G.arr || s.fall || s.lost;
   if (s.taken) s.taken.t += dt;
   if (s.air && !flying && !busy) {
     flying = true;
