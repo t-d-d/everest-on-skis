@@ -495,7 +495,7 @@ export class Skier {
       // how to wait depends on the hill: stand on the flat, sit into the slope when it is steep, brace on an edge when it is too steep to sit
       const busy = inp.go || Math.abs(steer) > 0.3;
       this.heldT = busy ? 0 : this.heldT + dt;
-      const rest = !this.fresh && !busy && this.heldT > (upAng > 1.75 ? 4 : this.slope > 20 ? 0.5 : 5);
+      const rest = !this.fresh && !busy && this.heldT > (upAng > 1.75 ? 4 : 5);
       this.sit = clamp(this.sit + (rest && this.slope > 13 && this.slope < 50 ? dt / 1.1 : -dt / 0.5), 0, 1);
       this.brace = clamp(this.brace + (rest && this.slope >= 50 ? dt / 0.7 : -dt / 0.4), 0, 1);
       this.settle(dt, rest, upAng, down);

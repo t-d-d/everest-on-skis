@@ -7,7 +7,7 @@ body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.5 var(--sans);
 h1,h2{font-family:var(--serif);font-weight:400;font-style:italic;line-height:1.05;margin:0}p{margin:0}
 button{font:500 16px/1.2 var(--sans);color:var(--ink);background:rgba(7,26,58,.55);border:0;border-radius:4px;min-height:44px;padding:10px 16px;cursor:pointer;backdrop-filter:blur(8px)}button:hover{background:rgba(7,26,58,.8)}button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .main{background:var(--red);color:#1b0500}.main:hover{background:#ff6a4d}
-#menu,#pause,#done,#hud,#btns,#bpause,#mapback,#keys,#bstop{display:none}
+#menu,#pause,#done,#hud,#btns,#bpause,#mapback,#keys{display:none}
 #picks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:18px 0 12px}#picks button{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;text-shadow:none;padding:10px 12px}#picks b{font-weight:600}#picks i{font-style:normal;opacity:.8;font-size:14px;white-space:nowrap}
 fieldset{border:0;margin:0 0 4px;padding:0}legend{font-size:14px;padding:0;margin-bottom:6px}.seg{display:grid;grid-template-columns:1fr 1.5fr;gap:6px;font-size:14px;white-space:nowrap}.seg input{position:absolute;opacity:0}.seg span{display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:44px;border-radius:4px;background:rgba(7,26,58,.55);cursor:pointer;text-shadow:none}.seg input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
 #cap{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:min(620px,86vw);padding:8px 16px;border-radius:4px;background:rgba(7,26,58,.72);font-size:18px;text-align:center;opacity:0;transition:.25s;pointer-events:none}#cap.on{opacity:1}[data-state=menu] #cap,[data-state=map] #cap{display:none}
@@ -22,12 +22,13 @@ fieldset{border:0;margin:0 0 4px;padding:0}legend{font-size:14px;padding:0;margi
 [data-state=pause] #pause,[data-state=done] #done{display:grid;gap:8px;position:fixed;left:max(4vw,16px);bottom:max(8vh,56px);width:min(360px,calc(100vw - 32px));text-shadow:0 1px 12px #04102a}#pause h2,#done h2{font-size:52px}#pause button,#done button{text-shadow:none}
 dl{margin:6px 0 10px;display:grid;gap:4px}dl div{display:flex;justify-content:space-between;gap:12px}dt{opacity:.9}dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
 #stick{display:none;position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:rgba(7,26,58,.35);pointer-events:none}#nub{position:absolute;left:33px;top:33px;width:44px;height:44px;border-radius:50%;background:rgba(246,249,252,.85)}
+#stick::before { content: 'Stop'; position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); font-size: 17px; font-weight: 600; text-shadow: 0 1px 8px #04102a; opacity: 0; } #stick.stop::before { opacity: 1; } #stick.stop { background: rgba(255, 79, 46, .55); }
 .clean #hud,.clean #btns,.clean #bpause,.clean #note,.clean #keys{opacity:0!important}
 #load{position:fixed;inset:0;display:grid;place-content:end center;gap:14px;text-align:center;background:#071a3a;padding:24px 24px calc(16vh + var(--b));text-shadow:0 1px 16px rgba(4,14,34,.8);transition:opacity 1.2s}#load.gone{opacity:0;pointer-events:none}#load h1{font-size:clamp(44px,8vw,84px)}#track{height:3px;width:min(320px,70vw);background:rgba(255,255,255,.25);margin:auto}#bar{height:100%;width:0;background:#fff;transition:width .3s}
 @media(max-height:640px){#picks{margin:10px 0 8px}#picks button{padding:6px 12px}}
 @media(max-width:700px){.touch #keys{bottom:150px}#picks button{font-size:14px}}
 @media(prefers-reduced-motion:reduce){#note,#toast,#card,#load{transition:none}}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0}#labels{z-index:1}#menu,#hud,#btns,#bpause,#note,#cap,#toast,#card,#keys,#pause,#done,#mapback,#bstop,#stick{z-index:2}#load{z-index:9}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0}#labels{z-index:1}#menu,#hud,#btns,#bpause,#note,#cap,#toast,#card,#keys,#pause,#done,#mapback,#stick{z-index:2}#load{z-index:9}
 [data-state=menu]::before,[data-state=pause]::before,[data-state=done]::before{opacity:1;background:linear-gradient(90deg,rgba(5,20,50,.86),rgba(5,20,50,.62) 32%,rgba(5,20,50,0) 62%),linear-gradient(0deg,rgba(5,20,50,.6),transparent 16%)}
 .key em{font-style:normal;display:inline-flex;align-items:center;gap:8px}.key .usual{margin-left:0}.key{gap:4px 18px}
 @media(max-width:700px){[data-state=menu]::before,[data-state=done]::before,[data-state=pause]::before{background:linear-gradient(0deg,rgba(5,20,50,.93),rgba(5,20,50,.72) 65%,rgba(5,20,50,.1))}[data-state=menu] #labels{opacity:0}#picks button{white-space:nowrap}#picks i{font-size:13px}}
@@ -84,15 +85,14 @@ body[data-guide=own] .key { display: none; }
 #btns svg, #bpause svg { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .touch :is(#bmap, #bradio) { width: 48px; justify-content: center; } .touch :is(#bmap, #bradio) span { display: none; }
 #btns #bscout { position: absolute; left: 0; bottom: 54px; } body:not([data-still]) #bscout { display: none; } /* it only works when he stands */
-#btns #bskis { position: absolute; left: 0; bottom: 108px; } #btns #bskis[hidden], [data-state=scout] #bskis, [data-foot] :is(#bstop, #bhop) { display: none !important; } /* on foot, letting go stops him */
+#btns #bskis { position: absolute; left: 0; bottom: 108px; } #btns #bskis[hidden], [data-state=scout] #bskis, [data-foot] #bhop { display: none !important; }
 #keys .walk, [data-foot] #keys > p:not(.walk) { display: none; } [data-foot] #keys > .walk { display: block; }
-.touch[data-state=play] #bstop { display: block; position: fixed; right: max(14px, var(--r)); bottom: max(14px, var(--b)); width: 84px; height: 84px; border-radius: 50%; }
 /* what the radio says, then notes about the place, one under the other */
 #say { position: fixed; z-index: 2; left: max(16px, var(--l)); right: max(16px, var(--r)); top: calc(100px + max(10px, var(--t))); pointer-events: none; } #cap, #note { position: static; transform: none; } #cap { margin: 0 auto 10px; } #cap:not(.on) { position: absolute; left: 50%; transform: translateX(-50%); } .touch #cap { font-size: 16px; }
 .touch #keys { left: 16px; right: 16px; bottom: calc(166px + max(12px, var(--b))); max-width: none; text-align: center; font-size: 14px; } .touch:has(#note.on) #keys { visibility: hidden; }
 @media (min-width: 560px) { #cap { position: fixed !important; top: max(12px, var(--t)); left: calc(230px + max(16px, var(--l))) !important; right: calc(62px + max(10px, var(--r))); margin: 0 auto; transform: none !important; max-width: min(620px, calc(100vw - 292px - max(16px, var(--l)) - max(10px, var(--r)))); } }
 @media (min-width: 1000px) { #cap { left: 290px !important; right: 290px; max-width: min(620px, calc(100vw - 580px)); } }
-@media (max-width: 340px) { #nums b { font-size: 38px; } #nums { gap: 14px; } :is([data-state=play], [data-state=scout]) #btns { gap: 4px; left: 8px; } #btns button { padding: 0 10px; gap: 6px; } .touch[data-state=play] #bstop { width: 74px; height: 74px; right: 8px; } }
+@media (max-width: 340px) { #nums b { font-size: 38px; } #nums { gap: 14px; } :is([data-state=play], [data-state=scout]) #btns { gap: 4px; left: 8px; } #btns button { padding: 0 10px; gap: 6px; } }
 @media (max-width: 380px) { .touch #cap { font-size: 15px; } #note h2 { font-size: 26px; } }
 @media (min-width: 560px) and (max-width: 660px) { .touch #cap { font-size: 14px; padding: 6px 12px; } }
 #toast { top: 32%; }
@@ -101,9 +101,8 @@ body[data-guide=own] .key { display: none; }
 #bcam[data-v="0"] g:nth-child(1), #bcam[data-v="1"] g:nth-child(2), #bcam[data-v="2"] g:nth-child(3), #bcam[data-v="3"] g:nth-child(4) { display: inline; }
 #bcam i { position: absolute; bottom: 5px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: currentColor; opacity: .38; } #bcam i:nth-of-type(1) { transform: translateX(-13.5px); } #bcam i:nth-of-type(2) { transform: translateX(-4.5px); } #bcam i:nth-of-type(3) { transform: translateX(4.5px); } #bcam i:nth-of-type(4) { transform: translateX(13.5px); }
 #bcam[data-v="0"] i:nth-of-type(1), #bcam[data-v="3"] i:nth-of-type(2), #bcam[data-v="1"] i:nth-of-type(3), #bcam[data-v="2"] i:nth-of-type(4) { opacity: 1; }
-/* on a phone the buttons are in the middle: his thumbs steer and stop at the two sides */
+/* on a phone the buttons are in the middle: his thumbs are at the two sides */
 .touch:is([data-state=play], [data-state=scout]) #btns { left: 50%; transform: translateX(-50%); } .touch #btns :is(#bscout, #bskis) { left: 50%; transform: translateX(-50%); }
-@media (max-width: 380px) { .touch[data-state=play] #bstop { width: 74px; height: 74px; right: 8px; } }
 @media (max-width: 340px) { .touch #btns button { height: 44px; } .touch :is(#bmap, #bradio) { width: 44px; } .touch #btns #bcam { width: 50px; } .touch:is([data-state=play], [data-state=scout]) #btns { gap: 3px; } .touch #keys { font-size: 13px; bottom: calc(162px + max(12px, var(--b))); } }
 /* sideways there is room just inside each thumb, which leaves the snow in front of him clear */
 @media (orientation: landscape) and (min-width: 560px) {
@@ -149,14 +148,14 @@ body[data-guide=own] .key { display: none; }
 }
 @media (max-height: 400px) and (min-width: 560px) { #dayline { display: none; } #menu h1 { font-size: 30px; margin-bottom: 8px; } #menu .big { margin-top: 6px; } #menu #blurb { font-size: 14px; } #menu #which { margin-bottom: 5px; row-gap: 7px; } }
 #tap small { display: block; margin-top: 8px; font-size: 15px; opacity: .85; }
-/* tricks: a jump button over Stop, the score under Pause, and what he has just done */
-#bhop, body:not(.tricks) .tr { display: none; } .tricks.touch[data-state=play] #bhop { display: block; position: fixed; z-index: 2; right: calc(max(14px, var(--r)) + 8px); bottom: calc(max(14px, var(--b)) + 96px); width: 68px; height: 68px; border-radius: 50%; touch-action: none; }
+/* tricks: a jump button in the corner, the score under Pause, and what he has just done */
+#bhop, body:not(.tricks) .tr { display: none; } .tricks.touch[data-state=play] #bhop { display: block; position: fixed; z-index: 2; right: max(14px, var(--r)); bottom: max(14px, var(--b)); width: 84px; height: 84px; border-radius: 50%; touch-action: none; }
 #score, #trick { position: fixed; z-index: 2; pointer-events: none; } #score { display: none; right: max(12px, var(--r)); top: calc(56px + max(10px, var(--t))); font: italic 20px/1.2 var(--serif); font-variant-numeric: tabular-nums lining-nums; text-shadow: 0 1px 8px #04102a; } :is([data-state=play], [data-state=scout]) #score { display: block; }
 #trick { left: 0; right: 0; top: 24%; text-align: center; opacity: 0; font: italic 40px/1.1 var(--serif); text-shadow: 0 2px 14px #04102a; transition: opacity .3s; } #trick b { font-weight: 400; display: block; padding: 0 16px; } #trick span { display: block; font-size: 26px; color: #ffd23f; } #trick.on { opacity: 1; transition: none; animation: trick .25s ease-out; }
 #trick.bad { color: #ff3b30; text-shadow: 0 2px 10px rgba(4, 14, 34, .75); animation: shake .5s linear; } #trick.bad b { font-weight: 700; } body:not([data-state=play]) #trick { opacity: 0; }
 @keyframes trick { from { transform: scale(.7); } } @keyframes shake { 10%, 50%, 90% { transform: translateX(-9px) rotate(-1.5deg); } 30%, 70% { transform: translateX(9px) rotate(1.5deg); } }
 @media (prefers-reduced-motion: reduce) { #trick.on { animation: none; } }
-.touch #keys { right: 108px; text-align: left; }
+.tricks.touch #keys { right: 108px; text-align: left; } @media (max-width: 380px) { .tricks.touch[data-state=play] #bhop { width: 74px; height: 74px; right: 8px; } }
 /* the snow in colours (game/signs.js): a sign for what is coming, and a badge beside the slope for what he is on. Each kind has one colour on both */
 #sign, #snow { --bg: rgba(7, 26, 58, .55); --fg: #f6f9fc; } :is(#sign, #snow).ice { --bg: #1769e0; } :is(#sign, #snow).soft { --bg: #f4f8fd; --fg: #0a2146; } :is(#sign, #snow).crust { --bg: #ff9419; --fg: #2b1400; } :is(#sign, #snow).rock, #sign.crevasse { --bg: #d8201b; }
 :is(#sign, #snow) svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

@@ -12,6 +12,8 @@ export const look = { x: 0, y: 0, t: 9 }; // how far the player has turned the v
 let drag = null,
   stick = null;
 export const dragging = () => !!drag;
+// A thumb put down and held still where it landed stops him. Once it has moved it only steers, until it is lifted
+const STILL = { after: 0.25, within: 0.22 }; // seconds, and how far of its whole way it may tremble
 // One button hops and does the tricks, so that what steers only ever steers: a tap hops, and in the air a quick move of the thumb from there does one, any way.
 // On a keyboard, an arrow pressed while B is down. Kept there, he goes on turning
 const WAYS = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] },
@@ -107,12 +109,12 @@ export const pinchStep = () => {
   pinch = q;
 }; // once a frame, when both fingers have reported
 addEventListener('pointerup', () => act.skip());
-// a tap on the picture or on Stop, begun once he is down, skips the rest of a fall. A finger that was already there, or that stays, does not
+// a tap on the picture, begun once he is down, skips the rest of a fall. A finger that was already there, or that stays, does not
 {
   let tap = null;
   addEventListener(
     'pointerdown',
-    e => (tap = e.target === cv || e.target.id === 'bstop' ? { x: e.clientX, y: e.clientY, t: e.timeStamp, ok: act.canHurry() } : null),
+    e => (tap = e.target === cv ? { x: e.clientX, y: e.clientY, t: e.timeStamp, ok: act.canHurry() } : null),
     true,
   );
   addEventListener('pointerup', e => {
@@ -133,7 +135,7 @@ const press = e => {
     }
   }
   if (e.pointerType !== 'mouse' && G.state === 'play' && !stick && !drag) {
-    stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, t: e.timeStamp };
+    stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, t: e.timeStamp, still: 0 };
     $('stick').style.cssText = `left:${e.clientX}px;top:${e.clientY}px;display:block`;
   } else {
     drag ??= { at: new Map() };
@@ -224,6 +226,7 @@ cv.addEventListener('pointermove', e => {
   if (stick?.id === e.pointerId) {
     stick.dx = clamp((e.clientX - stick.x) / 55, -1, 1);
     stick.dy = clamp((e.clientY - stick.y) / 55, -1, 1);
+    if (Math.hypot(stick.dx, stick.dy) > STILL.within) stick.still = -1; // it steers from now on
     $('nub').style.transform = `translate(${stick.dx * 34}px,${stick.dy * 34}px)`;
   } else if (drag?.at.has(e.pointerId)) {
     const a = drag.at.get(e.pointerId),
@@ -359,7 +362,10 @@ export function readInput(dt = 0) {
   let s = (K.arrowright || K.d ? 1 : 0) - (K.arrowleft || K.a ? 1 : 0),
     u = K.arrowup || K.w,
     b = K.arrowdown || K.s ? 1 : 0;
-  if (stick) {
+  if (stick?.still >= 0) stick.still += dt;
+  const stop = stick?.still > STILL.after;
+  $('stick').classList.toggle('stop', stop && !G.skier?.held);
+  if (stick && !stop) {
     if (Math.abs(stick.dx) > 0.15) s = stick.dx;
     if (stick.dy < -0.45) u = 1;
     b = clamp((stick.dy - 0.25) / 0.75, 0, 1);
@@ -370,5 +376,5 @@ export function readInput(dt = 0) {
   inp.go = !!u || tuck > 0;
   inp.back += (b - inp.back) * (b > inp.back ? 0.1 : 0.25);
   if (inp.back < 0.02) inp.back = 0;
-  inp.stop = !!K[' '] || G.stopBtn;
+  inp.stop = !!K[' '] || stop;
 }

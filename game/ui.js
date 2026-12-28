@@ -115,9 +115,6 @@ function screens() {
     pause(false);
     recover();
   });
-  const sb = $('bstop');
-  sb.onpointerdown = () => (G.stopBtn = true);
-  sb.onpointerup = sb.onpointerleave = sb.onpointercancel = () => (G.stopBtn = false);
   click('bradio', () => radio.again(G.skier));
   // what a new player does not need is folded away
   click('bset', () => {
