@@ -8,12 +8,20 @@ import { clamp, lerp, wrap } from './math.js';
 import { SET, MOUNTAIN } from './day.js';
 import { Tricks } from './tricks.js';
 import { Turns } from './turns.js';
+import { PLAY } from './gameplay.js';
 import { swap, walk, feet, swing, carry } from './walk.js';
+// This file is the model: the hill, the snow, the skis, and what a body can do on them. The same everywhere, with no case for steep, for ice or for slow: those come out of the sums.
+// What is there only to make a good game is a rule in gameplay.js, and used here as PLAY.something, so that the two can be told apart.
+
+// ---- the hill, the snow and the air
 // speeds in m/s on ordinary snow (bumpiness 1): the skis start to chatter, start to leave the ground, and are past holding
 const LIMIT = SET.speed,
   { tips: TIPS, rise: RISE } = SET.soft,
   CRUST = SET.crust,
   AIR = SET.air;
+// ---- the game's own rules, see gameplay.js
+const SLIP = PLAY.slip;
+// ---- his body
 const POLE = 1.07; // m from his hand to the point
 const REAR = 1.3; // backwards, rough snow is as hard as it is this much faster
 const HOP = 1.7; // m/s: how hard he jumps. A little more air off a bump, and not enough for a trick
@@ -23,10 +31,11 @@ const { gravity: G, hold: HOLD, air: THICK } = MOUNTAIN.world,
   DRAG = [0.0085 * THICK, 0.003 * THICK], // standing up, and tucked
   LONGEST = (4 * 9.81) / FLY; // seconds in the air to look ahead
 
-// The tightest curve he can ski, m, and how much of that pulling back takes off. top: how far past across the hill a turn can take him (1.57 is straight up). skate: how fast he turns as he pushes along on the flat, and step: on the spot, in small steps, radians a second
-const TURN = { tight: 3, twist: 0.45, top: 1.05, skate: 0.45, step: 0.6 };
-// Weight forward on good snow, he carves: he only tips his skis, and never twists them. hard: how much of what the snow will hold he uses, all the way over. tight: the tightest such curve, m. steep: degrees over which nobody can any more
-const CARVE = { hard: 0.94, tight: 6, steep: [26, 38] };
+// ---- his skis, and how he turns them
+// The tightest curve he can ski, m, and how much of that pulling back takes off. skate: how fast he turns as he pushes along on the flat, and step: on the spot, in small steps, radians a second
+const TURN = { tight: 3, twist: 0.45, skate: 0.45, step: 0.6 };
+// Weight forward on good snow, he carves: he only tips his skis, and never twists them. hard: how much of what the snow will hold he uses, all the way over. tight: the tightest such curve, m
+const CARVE = { hard: 0.94, tight: 6 };
 // His weight thrown over: he goes light and swings his skis round, taking his way with them as far as his legs and his pole can. turn: how fast, rad/s. last: for how long at most, s. hold: how much harder he can push than his edges alone. slow: landing on his edges takes off what the hill has added, m/s2. over: sideways faster than this, m/s, they catch and he falls
 const THROW = { turn: 5.2, last: 0.75, hold: 1.9, slow: 9, over: 8.5 };
 const REACH = 1.3; // how far he goes on one push of his poles, m
@@ -181,7 +190,7 @@ export class Skier {
     const stood = this.round ? 0 : TURN.step * (1 - ss(0.1, 0.25, this.speed)) * (way === Math.sign(a) && over > -0.1 ? 1 - hill : 1),
       rate = Math.min(most, Math.max(this.speed / tight, stood, going ? TURN.skate * (1 - hill) : 0)); // pushing along on the flat, he can step round a little as he skates
     if (this.round && v < 0) return (steer * Math.max(-most, v / tight)) / 2;
-    return steer * rate * (this.round && over > 0 ? 1 - hill * ss(TURN.top - 0.4, TURN.top, over) : 1);
+    return steer * rate * (this.round && over > 0 ? 1 - hill * ss(PLAY.round.top - 0.4, PLAY.round.top, over) : 1);
   }
   // the most the snow can push him sideways, m/s2
   bite() {
@@ -195,17 +204,12 @@ export class Skier {
       (1 - 0.35 * Math.min(1, this.rattle))
     );
   }
-  // How much of him is carving, 0 to 1, and how fast that lets him turn, radians a second. Turning up the hill his edges have the hill to hold as well, so the curve opens
-  carving(inp) {
-    return inp.go && !this.air
-      ? (1 - ss(...CARVE.steep, this.slope)) * (1 - ss(0.1, 0.5, this.slick)) * (1 - this.stony) * ss(2.5, 6, this.speed)
-      : 0;
-  }
-  carveRate(steer) {
+  // How fast he can turn when he only tips his skis, radians a second. He is good at it: he asks no more of his edges than they will hold, so he does not skid. Turning up the hill they have the hill to hold as well, so the curve opens. On ice or on a steep slope there is little left to turn with, and it comes out wide and fast with no rule for that here
+  carveRate(steer, going) {
     const { n } = this,
       up = -Math.sign(steer) * (n.x * Math.cos(this.yaw) + n.z * Math.sin(this.yaw)), // how steeply it rises on the side he turns to
-      v = Math.max(3, this.speed);
-    return Math.min(v / CARVE.tight, Math.max(1.5, CARVE.hard * this.bite() - Math.max(0, up) * G) / v);
+      v = Math.max(1, this.speed);
+    return Math.max(going, Math.min(v / CARVE.tight, Math.max(0, CARVE.hard * this.bite() - Math.max(0, up) * G) / v));
   }
   // the throw goes on until his skis are across the hill on the other side, or he eases off
   throwing(inp, down, dt) {
@@ -621,7 +625,7 @@ export class Skier {
     // Pulling back skids the turn: he still goes where he steers (yaw), with the skis twisted off that line (yo) and scraping. The further back, the harder.
     // Once that has made him slow, it becomes a side-slip. Stop is separate: it takes the skis over and brings him to a halt.
     this.throwing(inp, down, dt);
-    this.slipping = back > (this.slipping ? 0.4 : 0.6) && this.slope > 12 && sp < (this.slipping ? 6 : 3.2);
+    this.slipping = back > SLIP.back[+this.slipping] && this.slope > SLIP.steep && sp < SLIP.under[+this.slipping];
     if (inp.stop || this.slipping) {
       this.yaw += this.yo;
       this.yo = 0;
@@ -638,21 +642,22 @@ export class Skier {
     } else {
       const quick =
         (sp > 12 ? 1.15 : 1.75) * (1 - 0.45 * this.stony) * (1 - so * (0.42 - 0.22 * ss(4, 15, sp))) * (this.air > 0 ? 0.35 : 1);
-      const c = this.carving(inp),
-        w = this.thrown;
+      const w = this.thrown,
+        skate = inp.go ? TURN.skate * (1 - ss(6, 12, this.slope)) : 0;
       if (w) this.yaw += w.way * THROW.turn * ss(-0.04, 0.1, w.t) * dt;
       else
-        this.yaw += this.turnRate(steer, down, c ? quick + (Math.min(quick, this.carveRate(steer)) - quick) * c : quick, back, inp.go) * dt;
+        this.yaw +=
+          this.turnRate(steer, down, inp.go && !this.air ? Math.min(quick, this.carveRate(steer, skate)) : quick, back, inp.go) * dt;
     }
     this.rate = inp.stop || this.slipping ? 0 : (this.yaw - was) / dt;
     if (this.aim !== null) {
       const t = wrap(this.aim - this.yaw);
       if (!inp.go || inp.stop || back || Math.abs(steer) > 0.15 || Math.abs(t) < 0.05 || sp > 6) this.aim = null;
-      else this.yaw += clamp(t * 6, -2.4, 2.4) * dt;
+      else this.yaw += clamp(t * 6, -PLAY.start.aim, PLAY.start.aim) * dt;
     } // setting off from where he was put: turn to the way he should go
     else if (inp.go && !inp.stop && !back && sp < 2.5 && this.slope > 13 && Math.abs(steer) < 0.15) {
       const t = wrap(down - this.yaw);
-      if (Math.abs(t) > 0.95 && upAng < 1.75) this.yaw += Math.sign(t) * 1.1 * dt;
+      if (Math.abs(t) > 0.95 && upAng < 1.75) this.yaw += Math.sign(t) * PLAY.start.drop * dt;
     } // setting off: let the tips drop until the skis run
     this.yaw = wrap(this.yaw);
     this.sit = Math.max(0, this.sit - dt * 2.5);
@@ -674,7 +679,13 @@ export class Skier {
       else {
         v.y -= FLY * dt;
         const l = v.length();
-        v.multiplyScalar(1 - Math.min(0.5, (DRAG[+!!inp.go] * l + (inp.go ? 0 : (THICK * Math.max(0, l - 13) * 0.55) / (l + 0.1))) * dt));
+        v.multiplyScalar(
+          1 -
+            Math.min(
+              0.5,
+              (DRAG[+!!inp.go] * l + (inp.go ? 0 : (THICK * Math.max(0, l - PLAY.steady.over) * PLAY.steady.by) / (l + 0.1))) * dt,
+            ),
+        );
       }
       p.addScaledVector(v, dt);
       this.air += dt;
@@ -699,8 +710,9 @@ export class Skier {
           const l = v.length() + 0.1,
             side = Math.abs(v.dot(s)) / l;
           this.run = -3.5;
-          this.wobble += clamp((sp - LIMIT.hop) / (LIMIT.wild - LIMIT.hop), 0, 2.2) * (hit * 0.07 + side * 0.28) * (this.hopped ? 0.4 : 1);
-          if (tried || ride) this.wobble = Math.min(0.8, this.wobble); // a trick that goes wrong is no fall
+          this.wobble +=
+            clamp((sp - LIMIT.hop) / (LIMIT.wild - LIMIT.hop), 0, 2.2) * (hit * 0.07 + side * 0.28) * (this.hopped ? PLAY.hop.wobble : 1);
+          if (tried || ride) this.wobble = Math.min(PLAY.hop.trick, this.wobble); // a trick that goes wrong is no fall
           this.hopped = false;
         }
         if (this.wobble > 1) return this.crash('You lost control');
@@ -736,15 +748,17 @@ export class Skier {
       stopping = inp.stop || this.slipping,
       mu =
         0.032 - sl * 0.016 - this.crust * (1 - this.gone) * 0.006 + this.stony * 0.36 + (this.sink / DEEP) * 0.22 + this.dive * so * 0.16;
-    const drag = (DRAG[+!!inp.go] + so * 0.0034) * vf * Math.abs(vf) + (inp.go ? 0 : Math.max(0, Math.abs(vf) - 13) * 0.55 * Math.sign(vf));
+    const drag =
+      (DRAG[+!!inp.go] + so * 0.0034) * vf * Math.abs(vf) +
+      (inp.go ? 0 : Math.max(0, Math.abs(vf) - PLAY.steady.over) * PLAY.steady.by * Math.sign(vf));
     vf -= Math.sign(vf) * Math.min(Math.abs(vf), mu * G * n.y * dt) + drag * dt;
-    const want = inp.stop ? 0 : this.slipping ? clamp((this.slope - 12) * 0.09, 0, 2.6) * Math.sign(s.dot(fallLine)) : 0;
+    const want = inp.stop ? 0 : this.slipping ? clamp((this.slope - SLIP.steep) * SLIP.pace, 0, SLIP.most) * Math.sign(s.dot(fallLine)) : 0;
     const grip = (stopping ? 1.45 + so * 0.5 : 1.02) * this.bite() * (this.thrown ? THROW.hold : 1) * dt,
       dv = want - vs,
       lim = grip + Math.abs(v.y) * 0;
     vs += clamp(dv * (stopping ? 0.5 : 1), -lim, lim);
     if (stopping)
-      vf += clamp((this.slipping ? steer * 2.6 * (Math.sin(this.yaw - down) < 0 ? -1 : 1) : 0) - vf, -grip, grip) * 0.6; // in a side-slip, right is always his right as he looks down the hill
+      vf += clamp((this.slipping ? steer * SLIP.along * (Math.sin(this.yaw - down) < 0 ? -1 : 1) : 0) - vf, -grip, grip) * 0.6; // in a side-slip, right is always his right as he looks down the hill
     else if (back) {
       const l = Math.hypot(vf, vs),
         c = Math.max(0, 1 - (back * (0.85 + so * 0.5 * ss(0.4, 1, back)) * grip * Math.min(1, l / 2.5)) / (l + 1e-6));
@@ -756,7 +770,7 @@ export class Skier {
       if (Math.abs(vs) > THROW.over) return this.crash('You caught an edge', sp > 14);
       if (wrap(this.yaw - down) * toss.way > 0.3 && vf > toss.v) vf = Math.max(toss.v, vf - THROW.slow * (1 - sl) * dt);
     }
-    if (inp.go && !stopping && vf < 0) vf = Math.min(0, vf + 7 * (1 - sl * 0.5) * dt); // sliding back: dig in, then climb
+    if (inp.go && !stopping && vf < 0) vf = Math.min(0, vf + PLAY.uphill.digs * (1 - sl * 0.5) * dt); // sliding back: dig in, then climb
     const push = this.slope < 28 ? 1 : ss(1.2, 1.5, upAng), // on steep ground the hill does it, unless he points across
       going = inp.go && !stopping && !back,
       beat = this.drive(dt, going && push > 0, vf, f.y);
@@ -797,13 +811,13 @@ export class Skier {
         : Math.max(0, this.wash - dt * 1.5);
     if (this.wash > 1) return this.crash('Your skis slid out on the ice');
     this.skid = !stopping && sl < 0.3 && Math.abs(vs) > 6 && Math.abs(vs) > Math.abs(vf) * 1.3 ? this.skid + dt : 0;
-    if (this.skid > (MOUNTAIN.lips ? 0.8 : 0.35) && this.canGetUp()) return this.crash('You caught an edge'); // skis thrown sideways too fast
+    if (this.skid > (MOUNTAIN.lips ? PLAY.catches.tricks : PLAY.catches.after) && this.canGetUp()) return this.crash('You caught an edge'); // skis thrown sideways too fast
     if ((stopping || back > 0.2) && this.speed < 0.35 && (inp.stop || this.slope < 14)) {
       this.held = this.swing = true;
       this.comes = !!inp.stop;
     }
     this.up = (inp.go && upAng > 1.75) || (this.up && upAng > 1.5 && sp < 6);
-    if (this.up && !inp.go && vf < 0.1) {
+    if (PLAY.uphill.sets && this.up && !inp.go && vf < 0.1) {
       this.held = this.swing = true;
       this.up = false;
     } // he was pushing uphill and let go: he sets his skis, and does not slide back
@@ -994,7 +1008,7 @@ export class Skier {
     return LONGEST;
   }
   canGetUp() {
-    return this.slope < 34 && this.speed < 13 + this.soft * 3;
+    return this.slope < PLAY.small.slope && this.speed < PLAY.small.speed + this.soft * PLAY.small.soft;
   }
   crash(why, hard) {
     this.taken = null;

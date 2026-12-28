@@ -52,10 +52,10 @@ export default async function (g) {
         c = g.along(d + 32),
         f = g.along(d + 44),
         bend = g.T.way ? Math.abs(turn(Math.atan2(f[0] - c[0], c[1] - f[1]) - s.yaw)) : 0, // marked pistes have hairpins
-        fast = bend > 0.9 ? 6 : s.slope > 38 ? 7 : s.slope > 25 ? 10 : 13;
+        fast = bend > 0.9 ? 6 : s.slope > 38 ? 5 : s.slope > 25 ? 10 : 13;
       for (const k in g.K) g.K[k] = 0;
       if (s.speed > fast && ahead) g.K.arrowdown = 1;
-      else if (s.speed < 5 && ahead) g.K.arrowup = 1;
+      else if (s.speed < (s.slope > 28 ? 1.5 : 5) && ahead) g.K.arrowup = 1;
       if (Math.abs(e) > 0.07) g.K[e > 0 ? 'arrowright' : 'arrowleft'] = 1;
       g.sim(0.033);
       if (s.lost) {

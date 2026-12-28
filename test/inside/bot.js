@@ -33,7 +33,7 @@ export default async function (g, { from = 'camp2', morning = true, to = 11340 }
       if (s.held) {
         if (facing) g.K.arrowup = 1;
       } else if (s.speed > lim && facing) g.K.arrowdown = 1;
-      else if (s.speed < 5 && facing) g.K.arrowup = 1;
+      else if (s.speed < (s.slope > 28 ? 1.5 : 5) && facing) g.K.arrowup = 1;
       if (e > 0.07) g.K.arrowright = 1;
       else if (e < -0.07) g.K.arrowleft = 1;
       g.busy = false;

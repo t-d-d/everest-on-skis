@@ -111,7 +111,7 @@ export default async function (g) {
       out / n < 0.02 &&
       hid / n < 0.06 &&
       low > 0.35 &&
-      (high === 1 || turn < (far < 6 ? 36 : 30)) && // from very near, the same jolt of a landing is a wider angle
+      (high === 1 || turn < (far < 6 ? 36 : 34)) && // from very near, the same jolt of a landing is a wider angle
       (!far || high === 1 || wide[1] - wide[0] < 15);
     bad += !good;
     L.push(

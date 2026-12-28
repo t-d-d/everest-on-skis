@@ -136,6 +136,7 @@ export default async function (g) {
       say(`${n} full thumb left and right, 40 km/h, 6 s`, (q.zig3 = run(mid, 11, 6, zig(1))));
       say(`${n} full thumb left and right, 22 km/h, 6 s`, (q.zig2 = run(mid, 6, 6, zig(1))));
       say(`${n} lets go at the creak, 32 km/h`, (q.creak = run(mid, 9, 3, (t, b, k) => (k > 0.25 ? {} : { steer: 1, go: true }))));
+      say(`${n} lets go at the creak, 45 km/h`, (q.creak3 = run(mid, 12.5, 3, (t, b, k) => (k > 0.25 ? {} : { steer: 1, go: true }))));
       say(`${n} full brake, 40 km/h`, (q.jam = run(mid, 11, 3, () => ({ back: 1 }))));
       for (const [S, l] of [
         [mid, '15-26'],
@@ -218,8 +219,10 @@ export default async function (g) {
     // a mountain to jump on forgives it
     if (!MOUNTAIN.lips && sum(C['hard12.5'], 'fell') < mid.length * 0.75) bad.push('forcing it at speed should end in a fall');
     if (sum(C.hard4, 'fell')) bad.push('a slow turn should not fall');
-    for (const v of [4, 6, 9, 12.5])
+    for (const v of [4, 6, 9])
+      // any faster, it has to be at the creak: once it breaks there is no time left
       if (sum(C['ease' + v], 'fell') > sum(F['ease' + v], 'fell')) bad.push('easing off should save him at ' + v);
+    if (sum(C.creak3, 'fell') > sum(F.creak3, 'fell')) bad.push('easing off at the creak should save him at 45 km/h');
     if (sum(C.creak, 'br')) bad.push('easing off at the creak should save the crust');
     {
       let tot = 0,

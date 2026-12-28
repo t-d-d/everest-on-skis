@@ -183,7 +183,7 @@ export default async function (g) {
     put(d, 5);
     let a = 0,
       l = s.yaw;
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 140; i++) {
       step(6, { steer: 1, go: true });
       a += wrap(s.yaw - l);
       l = s.yaw;

@@ -75,7 +75,7 @@ export default async function (g) {
       const [x, z] = g.along(Math.min(end, at + 12 + s.speed * 1.3)),
         a = Math.atan2(x - s.p.x, -(z - s.p.z)) - s.yaw,
         e = Math.atan2(Math.sin(a), Math.cos(a));
-      g.K.arrowup = 1;
+      g.K.arrowup = +(s.slope < 26 || s.speed < 1.5); // forward he carves, and on a steep slope that is too wide and too fast
       g.K.arrowleft = +(e < -0.1);
       g.K.arrowright = +(e > 0.1);
       step();
