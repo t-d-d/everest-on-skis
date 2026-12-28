@@ -28,7 +28,7 @@ export default async function (g) {
       falls = [],
       big = 0;
     for (const a of spots) {
-      start(a, v);
+      set(a, v);
       let t = 0;
       for (; t < 20 && !s.fall && !s.lost; t += 0.011) {
         const dn = Math.atan2(s.n.x, -s.n.z),
@@ -44,7 +44,7 @@ export default async function (g) {
     }
     let far = [];
     for (const a of spots) {
-      start(a, v);
+      set(a, v);
       const p = s.p.clone();
       let t = 0;
       for (; t < 25 && !s.held && !s.fall && !s.lost; t += 0.011) s.step(0.011, { ...g.inp, go: false, stop: true, back: 0, steer: 0 });

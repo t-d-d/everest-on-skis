@@ -24,7 +24,7 @@ export default async function (g) {
     put(d, 0);
     if (s.slope > 7 && s.slope < 24 && s.soft < 0.4 && s.slick < 0.1 && s.crust < 0.1 && s.stony < 0.05) spots.push(d);
   }
-  spots = spots.filter((_, i) => i % Math.ceil(spots.length / 12) === 0);
+  spots = spots.filter((_, i) => i % Math.ceil(spots.length / 26) === 0);
   // how he goes with the thumb held there for most of a second, once it has settled
   const turn = (v, q) => {
     const R = [],

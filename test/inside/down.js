@@ -42,17 +42,20 @@ export default async function (g) {
   // follows the line in short turns, and is set down a little further on when a fall takes him away
   function ski(to, seconds) {
     const falls = [];
-    let t = 0;
+    let t = 0,
+      stuck = 0;
     for (; t < seconds; t += 0.033) {
       const d = here();
       if (d >= to || g.busy || g.home) break;
       const a = g.along(d + (s.foot ? 5 : 12 + s.speed * 1.2)),
-        e = turn(Math.atan2(a[0] - s.p.x, -(a[1] - s.p.z)) - s.yaw),
+        low = stuck > 2 && !s.foot, // below the line on a slope too steep to climb back up: he goes on down for a little, and comes back to it further on
+        e = turn((low ? Math.atan2(s.n.x, -s.n.z) : Math.atan2(a[0] - s.p.x, -(a[1] - s.p.z))) - s.yaw),
         ahead = Math.abs(e) < 1,
         c = g.along(d + 32),
         f = g.along(d + 44),
         bend = g.T.way ? Math.abs(turn(Math.atan2(f[0] - c[0], c[1] - f[1]) - s.yaw)) : 0, // marked pistes have hairpins
         fast = bend > 0.9 ? 6 : s.slope > 38 ? 5 : s.slope > 25 ? 10 : 13;
+      stuck = stuck > 2 ? (stuck > 4.5 ? 0 : stuck + 0.033) : s.speed < 0.3 && s.slope > 30 ? stuck + 0.033 : 0;
       for (const k in g.K) g.K[k] = 0;
       if (s.speed > fast && ahead) g.K.arrowdown = 1;
       else if (s.speed < (s.slope > 28 ? 1.5 : 5) && ahead) g.K.arrowup = 1;
@@ -78,7 +81,12 @@ export default async function (g) {
 
   const starts = g.STARTS;
   for (const [i, p] of starts.entries()) {
-    await g.begin(p.k);
+    // a run may end just as he falls, and the game then still has that to see to
+    for (let k = 0; k < 30; k++) {
+      await g.begin(p.k);
+      if (!g.busy) break;
+      await new Promise(q => setTimeout(q, 400));
+    }
     const steep = Math.round(s.slope),
       open = g.T.way, // a run of its own, all the way to a lift
       next = open ? g.PLACES.at(-1).d - 90 : (starts[i + 1]?.d ?? end.d - 90),

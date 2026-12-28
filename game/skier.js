@@ -10,7 +10,7 @@ import { Tricks } from './tricks.js';
 import { Turns } from './turns.js';
 import { PLAY } from './gameplay.js';
 import { swap, walk, feet, swing, carry } from './walk.js';
-// This file is the model: the hill, the snow, the skis, and what a body can do on them. The same everywhere, with no case for steep, for ice or for slow: those come out of the sums.
+// This file is the model: the hill, the snow, the skis, and what a body can do on them. The same everywhere: steep, ice and slow should come out of the sums, not have cases of their own. A few limits in here still do (how steep he can climb, where pushing with his poles ends) and are to be looked at.
 // What is there only to make a good game is a rule in gameplay.js, and used here as PLAY.something, so that the two can be told apart.
 
 // ---- the hill, the snow and the air
@@ -28,7 +28,9 @@ const HOP = 1.7; // m/s: how hard he jumps. A little more air off a bump, and no
 const { gravity: G, hold: HOLD, air: THICK } = MOUNTAIN.world,
   FLY = G * MOUNTAIN.float, // his weight in the air
   V3 = THREE.Vector3,
-  DRAG = [0.0085 * THICK, 0.003 * THICK], // standing up, and tucked
+  // What the air does to him: half its density at sea level (1.225 kg/m3), times how much of him it meets (m2, with his pack: standing up, and with his weight forward), over what he weighs with it all (kg). thin: how much is left of it at each height, by the standard atmosphere. At 4,800 m it is 61%, at 8,850 m 39%
+  DRAG = [0.6, 0.41].map(area => ((0.5 * 1.225 * area) / 90) * THICK),
+  thin = y => Math.max(0.05, 1 - 2.2558e-5 * Math.max(0, y)) ** 4.256,
   LONGEST = (4 * 9.81) / FLY; // seconds in the air to look ahead
 
 // ---- his skis, and how he turns them
@@ -679,13 +681,7 @@ export class Skier {
       else {
         v.y -= FLY * dt;
         const l = v.length();
-        v.multiplyScalar(
-          1 -
-            Math.min(
-              0.5,
-              (DRAG[+!!inp.go] * l + (inp.go ? 0 : (THICK * Math.max(0, l - PLAY.steady.over) * PLAY.steady.by) / (l + 0.1))) * dt,
-            ),
-        );
+        v.multiplyScalar(1 - Math.min(0.5, DRAG[+!!inp.go] * thin(p.y) * l * dt));
       }
       p.addScaledVector(v, dt);
       this.air += dt;
@@ -748,9 +744,7 @@ export class Skier {
       stopping = inp.stop || this.slipping,
       mu =
         0.032 - sl * 0.016 - this.crust * (1 - this.gone) * 0.006 + this.stony * 0.36 + (this.sink / DEEP) * 0.22 + this.dive * so * 0.16;
-    const drag =
-      (DRAG[+!!inp.go] + so * 0.0034) * vf * Math.abs(vf) +
-      (inp.go ? 0 : Math.max(0, Math.abs(vf) - PLAY.steady.over) * PLAY.steady.by * Math.sign(vf));
+    const drag = (DRAG[+!!inp.go] * thin(p.y) + so * 0.0034) * vf * Math.abs(vf);
     vf -= Math.sign(vf) * Math.min(Math.abs(vf), mu * G * n.y * dt) + drag * dt;
     const want = inp.stop ? 0 : this.slipping ? clamp((this.slope - SLIP.steep) * SLIP.pace, 0, SLIP.most) * Math.sign(s.dot(fallLine)) : 0;
     const grip = (stopping ? 1.45 + so * 0.5 : 1.02) * this.bite() * (this.thrown ? THROW.hold : 1) * dt,
