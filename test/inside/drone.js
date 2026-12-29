@@ -23,7 +23,9 @@ export default async function (g) {
   for (const q of g.SHOTS.slice(1)) RIDES.push([q.d - 45, 'planned, into ' + q.at]);
   const end = g.PLACES[g.PLACES.length - 1].d - 300; // a shorter descent has no more to try
   RIDES.splice(0, RIDES.length, ...RIDES.filter(r => r[0] < end));
-  for (const [at, name, side, high, far] of RIDES) {
+  let again = 0;
+  for (const ride of RIDES) {
+    const [at, name, side, high, far] = ride;
     go(at, false, 2, 0);
     g.scale = 0.1;
     g.resize();
@@ -104,6 +106,13 @@ export default async function (g) {
       } else pv = { r: rel, c: c.position.clone() };
       pd = d;
     }
+    // thrown by a loose stone before there was anything to see, it says nothing about the drone: once more, with other luck
+    if (n <= 60 && s.fall && again < 3) {
+      again++;
+      RIDES.splice(RIDES.lastIndexOf(ride) + 1, 0, ride);
+      continue;
+    }
+    again = 0;
     T.sort((a, b) => a - b);
     const mid = T[T.length >> 1] || 0;
     const good =
