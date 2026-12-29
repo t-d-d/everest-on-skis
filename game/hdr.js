@@ -18,8 +18,8 @@ export function choose(on) {
 
 // The picture is handed over as if already multiplied by its fourth channel, which it is not. So the browser has nothing to work out, and copies it as it is. Asked for the plain colours it multiplied them and divided them again: that took time, and where the channel was nothing the colour was lost, and the sun was black.
 // Sunlit snow is about 1 before the tone curve squeezes it under white, a glint on ice 7 and more. Snow goes to about one and a half times white, and what is brighter
-// levels off below two and a half, or patches of ice glare like lamps beside the snow. Only the sun itself gets four times
-const PAST = `float over=max(light-.45,0.)/.9, sun=uSunS.z>0.?smoothstep(.07,.03,length((vU-uSunS.xy)*asp)):0.; over*=over;`;
+// rises ever more slowly from there, so that ice shines and still has its ripples, and no patch of it glares like a lamp beside the snow. Only the sun itself goes past three times
+const PAST = `float y=max(light-.45,0.), over=.75*y*y/(y*y+.5)+1.6*y/(y+6.), sun=uSunS.z>0.?smoothstep(.07,.03,length((vU-uSunS.xy)*asp)):0.;`;
 export function past(shader) {
   const curve = 'c=clamp(mix(aces(c),byL,.45),0.,1.);',
     end = 'gl_FragColor=vec4(c*uFade,1.); }';
@@ -27,7 +27,7 @@ export function past(shader) {
   return shader
     .replace('void main(){', 'uniform float uLive; void main(){ float light;')
     .replace(curve, `light=L; ${curve} ${PAST}`)
-    .replace(end, 'gl_FragColor=vec4(c*uFade,1.-uLive*uFade*.25*log2(1.+1.4*over/(over+1.)+1.6*sun*smoothstep(1.7,7.,light))); }');
+    .replace(end, 'gl_FragColor=vec4(c*uFade,1.-uLive*uFade*.25*log2(1.+over+1.2*sun*smoothstep(1.7,7.,light))); }');
 }
 const WGSL = /* wgsl */ `@group(0) @binding(0) var t: texture_2d<f32>;
 @vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f { return vec4f(f32((i << 1u) & 2u) * 2. - 1., f32(i & 2u) * 2. - 1., 0., 1.); }
