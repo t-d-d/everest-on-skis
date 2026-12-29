@@ -66,7 +66,12 @@ export default async function (g) {
       put(d, v, 0);
       const way = i % 2 ? 1 : -1,
         inp = { steer: way, back: 0, go: true, stop: false, throw: way };
-      for (let k = 0; k < 90 && !s.fall && !s.lost; k++) s.step(H, inp);
+      let off = false; // over a bump just then he is in the air, where there is nothing to throw it against
+      for (let k = 0; k < 90 && !s.fall && !s.lost; k++) {
+        s.step(H, inp);
+        off ||= !!s.air && k < 25;
+      }
+      if (off && !s.fall) continue;
       n++;
       if (s.fall || s.lost) f++;
     }
