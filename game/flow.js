@@ -124,7 +124,7 @@ const wait = ms =>
       r();
     };
   });
-export const canHurry = () => G.state === 'play' && !G.home && (G.busy ? !!rush : G.skier.fall > 0 && G.downT > 0.8);
+export const canHurry = () => G.state === 'play' && (G.busy ? !!rush : G.skier.fall > 0 && G.downT > 0.8);
 export async function hurry() {
   if (!canHurry()) return;
   const s = G.skier;

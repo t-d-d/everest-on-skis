@@ -24,8 +24,10 @@ export default async function (g) {
       }
       return (performance.now() - t) / 1000;
     },
-    fell = (hard, v = 9) => {
-      go(3300, false, 0, 0);
+    // on his way down: well before the end, as from there on he has arrived
+    len = g.T.line.len,
+    fell = (hard, v = 9, at = Math.min(3300, len * 0.6)) => {
+      go(at, false, 0, 0);
       g.scale = 0.1;
       g.resize();
       s.v.set(Math.sin(s.yaw) * v, 0, -Math.cos(s.yaw) * v);
@@ -61,8 +63,18 @@ export default async function (g) {
   say(end < 1.6, `a tap at the end of it: up ${end.toFixed(1)} s later`);
   // a small one, from which he gets up by himself
   let small = 0;
+  // on gentle ground, as where it is steep he tumbles
+  let easy = Math.min(3300, len * 0.6);
+  for (let i = 0; i < 200; i++) {
+    const d = 100 + ((easy - 100 + (i * len) / 200) % (len - 300));
+    go(d, false, 0, 0);
+    if (s.slope > 5 && s.slope < 22 && s.stony < 0.05 && s.slick < 0.2) {
+      easy = d;
+      break;
+    }
+  }
   for (const v of [6, 5, 4]) {
-    fell(false, v);
+    fell(false, v, easy);
     if (s.rag) continue;
     small = 1;
     await until(() => G.downT > 1, 3000);
@@ -79,5 +91,18 @@ export default async function (g) {
   await until(() => G.downT > 1.5, 3000);
   say(localStorage.getItem('skips') === '9' && !s.lost, 'the next fall is not skipped by itself');
   recover();
+  // he has arrived, and falls then: it says that he can skip that too, so he can
+  localStorage.removeItem('skips');
+  fell(true, 9, len - 2);
+  G.home = 0.001;
+  await until(() => G.downT > 1.3, 3000);
+  const told = document.getElementById('toast').textContent === 'Click to skip';
+  await tap();
+  const home = await until(up, 9000);
+  say(
+    told && home < 1.8 && G.home > 0,
+    `a fall once he is home: ${told ? 'it says that he can skip it' : 'no hint'}, up ${home.toFixed(1)} s after the tap`,
+  );
+  G.home = 0;
   return o.join('\n');
 }
