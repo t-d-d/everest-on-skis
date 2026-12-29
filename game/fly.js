@@ -1,10 +1,10 @@
-// The flight that opens the game: from behind the mountain, up over its top, down above the line, and round to where the start screen looks from.
+// The flight that opens the game. It begins where the picture you see while it loads was taken from, so that the picture itself starts to move: in to the top, round behind it, over it, down above the line, and round to where the start screen looks from. After going from one descent to another it is a short one, from the picture straight to the start screen.
 // It is worked out from the mountain and the line, so every descent has one. A descent that starts from another top says which in view.over: {x, z, alt}. Or it can set its own flight in view.fly: [seconds, x, height, z, then the spot it looks at: x, height, z], one for each bend.
 import { MOUNTAIN, DAY } from './day.js';
 import { G } from './state.js';
 import { along, height, T } from './core.js';
 import { cam, V3, setFov } from './render.js';
-import { clamp, lerp, ss } from './math.js';
+import { clamp, lerp, ss, wrap } from './math.js';
 import { overview, VIEW, LENS } from './overview.js';
 import { settle } from './tiles.js';
 import { hud, fade } from './hud.js';
@@ -12,11 +12,18 @@ import { $ } from './dom.js';
 
 const top = DAY.view.over ?? MOUNTAIN.top, // what it flies over
   N = 240, // pieces the way is cut into, to keep it clear of the ground
-  CLEAR = 90; // metres
+  CLEAR = 90, // metres
+  FROM = DAY.cover ?? MOUNTAIN.cover; // where the picture was taken: the way it lies from the top (0 north, 90 east), how far off, how far above the top, how far above the top it looks, and how many degrees wide it is
+const IN = 750, // metres: how near he comes on the way round
+  SHORT = 5.5; // seconds
 let F = null;
 
 // seconds, where from, what at
-function bends(end, back) {
+function bends(end, back, short) {
+  const a0 = FROM.from / 57.3,
+    peak = new V3(top.x, top.alt + FROM.at, top.z),
+    first = new V3(top.x + Math.sin(a0) * FROM.away, top.alt + FROM.up, top.z - Math.cos(a0) * FROM.away);
+  if (short) return [[0, first, peak]];
   if (DAY.view.fly) return DAY.view.fly.map(([t, ...p]) => [t, new V3(...p.slice(0, 3)), new V3(...p.slice(3))]);
   const out = new V3(end.x - VIEW.menu[0], 0, end.z - VIEW.menu[2]).normalize(), // the side the start screen looks from
     side = new V3(-out.z, 0, out.x),
@@ -30,11 +37,29 @@ function bends(end, back) {
     turn = line(0.42, 1300).addScaledVector(out, 1900),
     // half way round he looks out level across the valley, not down at the snow under him
     across = far.clone().sub(low).setY(0).normalize().add(back.clone().setY(0).normalize()).setY(0).normalize().setY(-0.22);
+  // round to the back of it by the shorter way, closing in, with the top in view all the while. The back is where he then looks straight over it, down the line
+  const lie = v => Math.atan2(v.clone().sub(peak).dot(side), v.clone().sub(peak).dot(out)),
+    down = line(0.3, 0),
+    at0 = lie(first),
+    left = wrap(lie(down) + Math.PI - at0),
+    n = Math.max(3, Math.round(Math.abs(left) / 0.22)),
+    t = 2.8 + 1.1 * Math.abs(left), // seconds
+    P = [],
+    round = (a, r, y) => from(Math.cos(a) * r, Math.sin(a) * r, y);
+  for (let i = 0; i <= n; i++) {
+    const s = 1.5 * (i / n) ** 1.6 - 0.5 * (i / n) ** 3.2, // slowly at first, and not in full swing at the end
+      h = s ** 0.6;
+    P.push([
+      (t * i) / n,
+      round(at0 + left * s, FROM.away * (IN / FROM.away) ** h, lerp(FROM.up, 90, h)),
+      from(0, 0, lerp(FROM.at, -60, h)),
+    ]);
+  }
   return [
-    [0, from(-1500, 500, -60), from(0, 0, -30)],
-    [4.6, from(-130, 40, 85), line(0.3, 0)],
-    [8, low, far],
-    [11.6, turn, turn.clone().addScaledVector(across, 1000)],
+    ...P,
+    [t + 2.5, round(at0 + left, 90, 95), down],
+    [t + 5.6, low, far],
+    [t + 8.9, turn, turn.clone().addScaledVector(across, 1000)],
   ];
 }
 // a smooth curve through values v at times t
@@ -51,12 +76,17 @@ function curve(t, v) {
     return (2 * b - 3 * a + 1) * v[i] + (b - 2 * a + u) * h * m[i] + (3 * a - 2 * b) * v[i + 1] + (b - a) * h * m[i + 1];
   };
 }
-function plan() {
+// the lens the picture was taken with, as the page shows it: it fills the screen, and what does not fit is cut off
+function lensOf() {
+  const [w, h] = [innerWidth, innerHeight];
+  return w < h ? FROM.wide / 1.25 : Math.atan((Math.tan(FROM.wide / 114.6) * h) / w) * 114.6; // setFov widens it on an upright screen
+}
+function plan(short) {
   overview(0); // the last picture of the flight is the first of the start screen
   const end = cam.position.clone(),
     d1 = cam.getWorldDirection(new V3()),
-    B = bends(end, d1),
-    t = [...B.map(b => b[0]), B.at(-1)[0] + 5],
+    B = bends(end, d1, short),
+    t = [...B.map(b => b[0]), B.at(-1)[0] + (short ? SHORT : 5)],
     P = [...B.map(b => b[1]), end],
     D = [...B.map(b => b[2].clone().sub(b[1]).normalize()), d1],
     yaw = D.map(d => Math.atan2(d.x, -d.z));
@@ -111,19 +141,29 @@ export function flyCam(dt) {
     cam.position.y + Math.sin(pitch) * 100,
     cam.position.z - Math.cos(yaw) * Math.cos(pitch) * 100,
   );
-  setFov(lerp(50, LENS, ss(F.len - 5, F.len, s)), 25);
+  const mid = F.len > SHORT ? 50 : LENS;
+  setFov(lerp(lerp(lensOf(), mid, ss(0, Math.min(4, F.len), s)), LENS, ss(F.len - 5, F.len, s)), 25);
   if (G.state === 'fly' && s >= F.len) land();
 }
 let land = () => {};
 // waits for a tap, because no browser lets a page make a sound before one; then flies. Ends at the start screen
-export async function opening(sound) {
-  plan();
+export async function opening(sound, short) {
+  plan(short);
   G.state = 'wait';
   hud();
   flyCam(0);
   settle(60);
   $('load').classList.add('ready');
-  await new Promise(go => {
+  if (!short) await tapped();
+  sound?.();
+  $('load').classList.add('gone');
+  G.state = 'fly';
+  hud();
+  await new Promise(r => (land = r));
+  land = () => {};
+}
+const tapped = () =>
+  new Promise(go => {
     const on = e => {
       if (e.type === 'keydown' && (e.repeat || ['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key))) return;
       removeEventListener('pointerup', on, true);
@@ -134,13 +174,6 @@ export async function opening(sound) {
     addEventListener('pointerup', on, true);
     addEventListener('keydown', on, true);
   });
-  sound();
-  $('load').classList.add('gone');
-  G.state = 'fly';
-  hud();
-  await new Promise(r => (land = r));
-  land = () => {};
-}
 export function flySkip() {
   if (G.state !== 'fly' || F.over) return;
   F.over = true;

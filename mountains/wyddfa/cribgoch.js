@@ -11,6 +11,7 @@ export default {
   blurb:
     'Along the knife edge on foot, with a drop on both sides. Then skis on, straight down the ridge, and out along the walkers’ path to the pass.',
   done: 'Pen-y-Pass',
+  cover: { from: 85, away: 900, up: 120, at: -120, wide: 42 }, // where its picture is taken from, and where the opening flight begins
   view: { over: { x: 2638, z: 266, alt: 921 }, from: 1.3, menu: [2350, 330, 450], map: [3400, 550, 150], far: 2700, hours: 11 },
   places: [
     {

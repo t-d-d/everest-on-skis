@@ -326,18 +326,20 @@ async function boot() {
   });
   if (timed) (await import('./speedtest.js')).speedTest();
   if (!fly) return;
-  await opening(() => snd.start());
+  if (fly === 'short') await opening(null, true);
+  else await opening(() => snd.start());
   $('load').classList.add('gone');
   landed();
 }
-// the flight comes each time the game is opened, but not when he goes from one descent to another, or has asked for less movement
+// the flight comes each time the game is opened, and a short one when he goes from one descent to another. None for who has asked for less movement
 function opens() {
   let again = false;
   try {
     again = sessionStorage.getItem('chosen');
     sessionStorage.removeItem('chosen');
   } catch {}
-  return !again && !timed && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (timed || again === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  return again ? 'short' : true;
 }
 boot().catch(e => {
   console.error(e);

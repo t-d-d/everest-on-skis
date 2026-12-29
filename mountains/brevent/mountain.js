@@ -10,7 +10,7 @@ export default {
   name: 'Brévent',
   about: 'Fresh snow above Chamonix: pistes, trees, big jumps and tricks.',
   stage: 'Early access',
-  cover: { from: 345, away: 1500, up: 300, at: -50, wide: 45 },
+  cover: { from: 20, away: 900, up: -50, at: -120, wide: 45 },
   descents: [brevent],
   lat: 45.9339,
   lon: 6.8378,

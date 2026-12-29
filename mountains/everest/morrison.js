@@ -14,6 +14,7 @@ export default {
   },
   blurb: 'Summit to the Rongbuk Glacier, 2,760 metres down, by the Hornbein Couloir. Steep all the way.',
   done: 'Camp 1',
+  cover: { from: 325, away: 7500, up: -600, at: -900, wide: 38 }, // where its picture is taken from, and where the opening flight begins
   view: { from: -2.75, menu: [700, 7300, -500], map: [600, 7100, -700], far: 7600, hours: 16.4 },
   places: [
     {

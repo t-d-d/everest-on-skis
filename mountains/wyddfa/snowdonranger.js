@@ -12,6 +12,7 @@ export default {
   blurb:
     'The quiet side. Down the long west shoulder above the cliffs, over the open moor, then through the fields between dry stone walls to a steam railway by the lake.',
   done: 'Llyn Cwellyn',
+  cover: { from: 320, away: 2500, up: 0, at: -250, wide: 42 }, // where its picture is taken from, and where the opening flight begins
   view: { from: 1.1, menu: [-300, 300, 300], map: [-1200, 550, 350], far: 3900, hours: 15 },
   places: [
     {

@@ -23,7 +23,7 @@ export function pages() {
     if (!m.about) throw new Error(`${m.k} says nothing about itself`);
     const title = m.name + ' on skis',
       icon = (n, more) => ({ src: `../mountains/${m.k}/icon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', ...more });
-    all[m.k + '/index.html'] = fill(page, { k: m.k, name: m.name, title, about: m.about, stage: stage(m), what: WHAT, site: SITE });
+    all[m.k + '/index.html'] = fill(page, { k: m.k, name: m.name, title, about: m.about, stage: stage(m), what: WHAT, site: SITE, others: m.descents.slice(1).map(d => d.k).join(' ') });
     all[m.k + '/manifest.webmanifest'] =
       JSON.stringify(
         {

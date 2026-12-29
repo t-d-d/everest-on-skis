@@ -47,7 +47,7 @@ function descents() {
       $('load').classList.remove('gone');
       $('msg').textContent = 'Next: ' + d.route;
       try {
-        sessionStorage.setItem('chosen', '1');
+        sessionStorage.setItem('chosen', 'another');
         history.replaceState(null, '', '#' + d.k);
       } catch {
         location.hash = d.k;
