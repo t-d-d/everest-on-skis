@@ -67,4 +67,4 @@ Ideas from the testers. At most one is built an hour, on the test version (`next
 - 28 December, 19:43: started, and finished at 20:47, asked for by the owner: he leaves tracks when he steps up sideways, steps round and slides forward on his skis; footprints with a real shape; boulders cast a shadow
 - 28 December, 21:43: started, and finished at 23:17, asked for by the owner: when he has turned into the hill and stopped he looks where his skis point, not up the hill, and once he has rested a moment he looks down it
 - 28 December, 22:28: started, and finished at 23:17, asked for by the owner: the head cam sits on his helmet, so his body swings from side to side under it and his head stays where it is
-- 28 December, 23:58: started, asked for by the owner: a tap skips a fall also once he has reached the bottom, as the hint says
+- 28 December, 23:58: started, and finished at 00:41, asked for by the owner: a tap skips a fall also once he has reached the bottom, as the hint says
