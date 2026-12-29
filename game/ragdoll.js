@@ -1,6 +1,6 @@
 // A bad fall: a jointed body thrown down the real terrain, bones that snap, and skis and poles that come off.
 import * as THREE from 'three';
-import { height, normal, floor, floorNormal, rockAt, softAt, slickAt, routeDist, out } from './core.js';
+import { height, normal, floor, floorNormal, rockAt, softAt, slickAt, bumpAt, routeDist, vn, out } from './core.js';
 import { clamp } from './math.js';
 import { MOUNTAIN } from './day.js';
 import { built } from './lifts.js';
@@ -159,8 +159,15 @@ const basis = (x, y) => {
   return new Q4().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, new V3().crossVectors(X, Y)));
 };
 
+// How he slides, and what the ground gives back. cloth: his clothes on snow (measured on ski suits, 0.38 to 0.40), ice: on ice, stone: on rock. deep: what ploughing through soft snow adds: most to what goes first, for the rest of him follows in the groove, and that is what swings him round and tips him over. dig: a hand, a knee or a boot that comes down hard digs in for a moment, and he goes over it. back: how much of a knock throws him back, from snow and from rock. lumps: how high they are, m, on ordinary snow
+const SLIDE = { cloth: 0.4, ice: 0.18, stone: 0.65, deep: 0.4, dig: 0.9, back: [0.06, 0.2], lumps: 0.15 };
+// The snow under him is never smooth: how much higher or lower it is here, m, and how well it holds him, 0.5 to 1.5. The same spot is always the same
+const lump = (x, z, b) => (vn(x / 1.1 + 7, z / 1.1) + 0.4 * vn(x / 0.45, z / 0.45 + 3) - 0.7) * SLIDE.lumps * b,
+  patch = (x, z) => 0.5 + vn(x / 1.6 + 19, z / 1.6);
+
 export class Ragdoll {
-  constructor(s, rocks, spin) {
+  // drag: what the air takes off him, 1/m
+  constructor(s, rocks, drag) {
     this.s = s;
     this.rocks = rocks;
     this.t = 0;
@@ -168,7 +175,7 @@ export class Ragdoll {
     this.hurt = new Set();
     this.snapped = 0;
     this.hitT = 0;
-    this.popT = 0.35;
+    this.drag = drag;
     this.still = 0;
     this.loose = [];
     this.top = s.v.length();
@@ -192,15 +199,13 @@ export class Ragdoll {
       end(s.legs[1][1], 0.34, 1),
       ...(s.kit ? s.boots : s.skis).map(k => g.localToWorld(new V3(0, 0.02, 0.03).applyQuaternion(k.quaternion).add(k.position))),
     ];
-    const dir = s.v.clone().addScaledVector(s.n, -s.v.dot(s.n));
-    if (dir.length() < 0.5) dir.set(s.n.x, 0, s.n.z);
-    const ax = new V3().crossVectors(s.n, dir).normalize().multiplyScalar(spin),
-      c = P[0].clone().add(P[1]).multiplyScalar(0.5);
+    const trip = rnd(0.35, 0.7); // his feet are held, and the rest of him goes on over them
     this.P = P.map((p, i) => ({
       p,
       q: p.clone(),
       u: new V3(),
-      v: s.v.clone().add(new V3().crossVectors(ax, p.clone().sub(c))),
+      v: s.v.clone().multiplyScalar(i > 10 ? trip : i > 8 ? (1 + trip) / 2 : 1),
+      dig: 0,
       w: i < 4 ? 0.4 : 1,
       r: i < 4 ? 0.13 : i === 4 ? 0.15 : i > 12 ? 0.05 : 0.065,
     }));
@@ -347,12 +352,21 @@ export class Ragdoll {
       }
     }
   }
+  // how much he has, by height and by speed. moving: the part that is speed
+  energy() {
+    let up = 0;
+    this.moving = 0;
+    for (const a of this.P) {
+      up += (G * a.p.y) / a.w;
+      this.moving += a.v.lengthSq() / 2 / a.w;
+    }
+    return up + this.moving;
+  }
   step(h) {
     const { P, C, s } = this,
       n = s.n;
     this.t += h;
     this.hitT -= h;
-    this.popT -= h;
     const cm = new V3(),
       cv = new V3();
     let W = 0;
@@ -368,44 +382,19 @@ export class Ragdoll {
       near = this.rocks.near(cm, 2.2),
       soft = (this.soft = softAt(cm.x, cm.z)),
       slick = slickAt(cm.x, cm.z, cm.y),
-      bury = soft * 0.2;
-    // outcrops draw him in: a small sideways push towards the next rock below
-    if (sp > 6 && !near.length) {
-      let bk = 0,
-        bd = 26;
-      const ux = cv.x / sp,
-        uz = cv.z / sp;
-      for (const b of this.rocks.list) {
-        const x = b.x - cm.x,
-          z = b.z - cm.z,
-          f = x * ux + z * uz,
-          sd = x * -uz + z * ux;
-        if (f > 1 && f < bd && Math.abs(sd) < f * 0.75 + 1) {
-          bd = f;
-          bk = sd;
-        }
-      }
-      if (bd < 26) {
-        const T = bd / sp,
-          sv = cv.x * -uz + cv.z * ux,
-          k = clamp((bk / T - sv) * 4, -16, 16) * h;
-        for (const a of P) {
-          a.v.x += -uz * k;
-          a.v.z += ux * k;
-        }
-      }
-    }
+      bury = soft * 0.2,
+      rough = bumpAt(cm.x, cm.z);
+    const had = this.energy();
     for (const a of P) {
       a.v.y -= G * h;
       const l = a.v.length();
-      a.v.multiplyScalar(l > 55 ? 55 / l : 1 - 0.0022 * l * h);
+      a.v.multiplyScalar(1 - Math.min(0.5, this.drag * l * h));
       a.u.copy(a.v);
       a.q.copy(a.p);
       a.p.addScaledVector(a.v, h);
       a.c = null;
     }
-    const d = new V3(),
-      F = new V3();
+    const d = new V3();
     for (let it = 0; it < 12; it++) {
       this.joints();
       for (const c of C) {
@@ -432,7 +421,9 @@ export class Ragdoll {
               a.rock = 1;
             }
           }
-          const y = floor(a.p.x, a.p.z, a.p.y) - bury,
+          const { x, z } = a.p,
+            up = lump(x, z, rough),
+            y = floor(x, z, a.p.y) - bury + up,
             pen = y + a.r - a.p.y;
           if (pen > 0) {
             if (pen > 0.7 && out.carve > 0.1) {
@@ -443,7 +434,7 @@ export class Ragdoll {
             } else {
               a.p.addScaledVector(n, pen * n.y);
               if (!a.c) {
-                a.c = n.clone();
+                a.c = new V3(n.x - (lump(x + 0.15, z, rough) - up) / 0.15, n.y, n.z - (lump(x, z + 0.15, rough) - up) / 0.15).normalize();
                 a.rock = 0;
               }
             }
@@ -465,34 +456,39 @@ export class Ragdoll {
     });
     const share = load ? Math.min(6, W / load) : 0,
       stony = who >= 0 && (P[who].rock || s.rock > 0.5);
-    for (const a of P) {
+    P.forEach((a, i) => {
       a.v.subVectors(a.p, a.q).divideScalar(h);
       if (a.c) {
         const imp = Math.max(0, -a.u.dot(a.c)),
-          vn = a.v.dot(a.c),
+          off = a.v.dot(a.c),
           hard = a.rock || s.rock > 0.5,
-          e = (imp > 1.5 ? (hard ? 0.42 : 0.24) : 0) * (1 - soft * 0.7);
-        a.v.addScaledVector(a.c, clamp(vn, imp * e, 5) - vn);
+          e = imp > 1.5 ? SLIDE.back[+hard] * (1 - soft * 0.7) : 0;
+        a.v.addScaledVector(a.c, clamp(off, 0, Math.max(imp * e, 0.4)) - off);
+        if (!a.rock) {
+          // a lump gives way under him: it slows him and turns him, and does not throw him like a ramp
+          const out = a.v.dot(n),
+            most = Math.max(a.u.dot(n), imp * e, hard ? 1.5 : 0.8);
+          if (out > most) a.v.addScaledVector(n, most - out);
+        }
+        if (!hard && i > 1 && imp > 2) a.dig = Math.max(a.dig, Math.min(1, imp / 6) * rnd(0.2, 1) * (1 - slick));
         const t = a.v.clone().addScaledVector(a.c, -a.v.dot(a.c)),
           l = t.length(),
-          f = ((hard ? 0.72 : 0.66) * (1 - slick * 0.6) + soft * 0.5) * (G * n.y * h * share + imp * 0.16);
+          first = clamp(0.5 + (d.subVectors(a.p, cm).dot(cv) / (sp + 0.1)) * 0.8, 0, 1),
+          grip =
+            (hard
+              ? SLIDE.stone
+              : (SLIDE.cloth + (SLIDE.ice - SLIDE.cloth) * slick) * (0.7 + 0.6 * first) + SLIDE.deep * soft * (0.2 + 1.6 * first)) +
+            SLIDE.dig * a.dig,
+          f = grip * (hard ? 1 : patch(a.p.x, a.p.z)) * (G * n.y * h * share + imp * 0.6);
         a.v.addScaledVector(t, -Math.min(1, f / (l + 1e-6)));
       }
-    }
-    // snow and rock catch a limb and throw the rest of him over it
-    if (load && sp > 5) {
-      const ax = new V3()
-          .crossVectors(n, cv)
-          .normalize()
-          .multiplyScalar(Math.min(10, sp * 0.75))
-          .addScaledVector(n, Math.sin(this.t * 2.3) * 2.5),
-        k = 1 - Math.exp(-h * 3);
-      for (const a of P) a.v.lerp(d.crossVectors(ax, F.subVectors(a.p, cm)).add(cv), k);
-      if (this.popT < 0 && sp > 7) {
-        this.popT = rnd(0.45, 1.0) * (stony ? 0.6 : 1);
-        const up = Math.min(5.5, 1.2 + sp * rnd(0.06, 0.16)) * (1 - soft * 0.5);
-        for (const a of P) a.v.addScaledVector(n, up * rnd(0.7, 1.3));
-      }
+      a.dig *= Math.exp(-h * 9);
+    });
+    // the ground only ever takes from him: what the sums above add by mistake comes off again
+    const over = this.energy() - had;
+    if (over > 0) {
+      const k = Math.sqrt(Math.max(0, 1 - over / (this.moving + 1e-6)));
+      for (const a of P) a.v.multiplyScalar(k);
     }
     if (best > 2.4 && this.hitT < 0) {
       this.hitT = 0.13;
@@ -541,8 +537,8 @@ export class Ragdoll {
       v: s.v
         .clone()
         .multiplyScalar(rnd(0.75, 1.1))
-        .addScaledVector(s.n, rnd(2, 4.5))
-        .add(new V3(rnd(-3, 3), 0, rnd(-3, 3))),
+        .addScaledVector(s.n, rnd(0.5, 2))
+        .add(new V3(rnd(-1.5, 1.5), 0, rnd(-1.5, 1.5))),
       w: new V3(rnd(-9, 9), rnd(-7, 7), rnd(-9, 9)),
     };
     if (e.ski) {
@@ -563,7 +559,7 @@ export class Ragdoll {
       k = -f.v.dot(n),
       sp = f.v.length();
     f.p.y = y;
-    if (k > 0) f.v.addScaledVector(n, k * (k > 2 ? 1.35 : 1));
+    if (k > 0) f.v.addScaledVector(n, k * (k > 2 ? 1.15 : 1));
     f.v.multiplyScalar(1 - Math.min(1, ((e.ski ? 0.22 : 0.55) * G * h) / (sp + 1e-6)));
     f.w.multiplyScalar(1 - Math.min(1, h * 9));
     if (k > 3) f.w.add(new V3(rnd(-6, 6), rnd(-4, 4), rnd(-6, 6)));

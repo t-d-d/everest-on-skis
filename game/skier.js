@@ -1044,7 +1044,7 @@ export class Skier {
     } // skis swing across the hill, hip on the uphill side
     this.small = 0;
     this.sit = this.lie = 0;
-    this.rag = new Ragdoll(this, this.rocks, 5 + Math.random() * 4);
+    this.rag = new Ragdoll(this, this.rocks, DRAG[0] * thin(this.p.y));
     this.slowed = false;
   }
   slideDown(dt) {
