@@ -85,5 +85,67 @@ export default async function (g) {
       .map(q => Math.round(q * 100))
       .join(', ')}%`,
   );
+  // The harder he throws it the further round he comes, with no line at which it begins: a little more never makes a great difference
+  if (steep.length > 3) {
+    const some = steep.filter((_, i) => i % 2 === 0),
+      swung = (q, back) =>
+        med(
+          some.map((d, i) => {
+            const way = i % 2 ? 1 : -1;
+            put(d, back ? 1.5 : 3, -way * 1.5);
+            if (back) for (let k = 0; k < 90; k++) s.step(H, { steer: 0, back: 1, throw: 0 });
+            const inp = { steer: way, back, throw: q * way },
+              was = s.yaw + s.yo;
+            let most = 0;
+            for (let k = 0; k < 63 && !s.fall && !s.lost; k++) {
+              s.step(H, inp);
+              inp.throw = 0;
+              most = Math.max(most, wrap(s.yaw + s.yo - was) * way);
+            }
+            return most * 57.3;
+          }),
+        ),
+      Q = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
+    for (const back of [0, 1]) {
+      const A = Q.map(q => swung(q, back)),
+        by = A.slice(1).map((v, i) => v - A[i]);
+      say(
+        by.every(v => v > -4) && Math.max(...by) < 40 && A.at(-1) > A[0] + 80,
+        `thrown harder and harder${back ? ', from a side-slip' : ''}: round by ${A.map(v => v.toFixed(0)).join(', ')}°`,
+      );
+    }
+    // From a side-slip a throw takes him over to the other side, still slow. Weight moved over gently leaves him facing as he was, and he drifts that way: the falling leaf
+    const slips = (st, q) =>
+      some.map(d => {
+        put(d, 1, 1.5);
+        for (let k = 0; k < 90; k++) s.step(H, { steer: 0, back: 1, throw: 0 });
+        const p = s.p.clone(),
+          a = down(),
+          inp = { steer: st, back: 1, throw: q };
+        let fast = 0;
+        for (let k = 0; k < 180; k++) {
+          s.step(H, inp);
+          inp.throw = 0;
+          fast = Math.max(fast, s.speed);
+        }
+        return {
+          right: (s.p.x - p.x) * Math.cos(a) + (s.p.z - p.z) * Math.sin(a),
+          face: wrap(s.yaw + s.yo - down()),
+          fast,
+          fell: !!(s.fall || s.lost),
+        };
+      });
+    const over = slips(-1, -1),
+      [l, r] = [slips(-1, 0), slips(1, 0)],
+      most = L => L.filter(Boolean).length >= L.length * 0.85;
+    say(
+      most(over.map(q => q.face < -0.9 && q.fast < 6 && !q.fell)),
+      `from a side-slip, thrown: facing the other way ${over.filter(q => q.face < -0.9).length} of ${over.length}, ${(med(over.map(q => q.fast)) * 3.6).toFixed(0)} km/h at most`,
+    );
+    say(
+      most(l.map(q => q.face > 1.2 && q.right < -1.5 && !q.fell)) && most(r.map(q => q.face > 1 && q.right > 1.5 && !q.fell)),
+      `falling leaf: ${med(l.map(q => q.right)).toFixed(1)} m and ${med(r.map(q => q.right)).toFixed(1)} m to his right, facing ${(med(l.map(q => q.face)) * 57.3).toFixed(0)}° and ${(med(r.map(q => q.face)) * 57.3).toFixed(0)}°`,
+    );
+  }
   return o;
 }

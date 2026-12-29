@@ -1,0 +1,67 @@
+// While the feel of it is being tried out: a few numbers in how he throws his weight and side-slips, on sliders in the settings. The middle of each is the best guess so far, and what the tests are run with.
+// Once they are settled they go back to where they belong, in skier.js and gameplay.js, and this file and its sliders go
+import { $ } from './dom.js';
+
+const KEPT = 'feel';
+// [what it says, all the way left, the middle, all the way right, how it reads]
+const LIST = {
+  quick: ['A full throw: your thumb crosses in', 0.07, 0.15, 0.32, v => `${v.toFixed(2)} s`], // from one side to the other
+  slow: ['Only steering: your thumb takes', 0.25, 0.5, 1, v => `${v.toFixed(2)} s or more`],
+  swing: ['A full throw swings his skis', 1.4, 2.6, 3.8, v => `${Math.round((v * 57.3) / 5) * 5}°`], // rad
+  takes: ['and that swing takes about', 0.5, 0.9, 1.6, v => `${v.toFixed(1)} s`],
+  back: ['Side-slip: thumb pulled back by', 0.35, 0.6, 0.85, v => `${Math.round(v * 100)}%`], // half way into it
+  under: ['Side-slip: slower than about', 3, 5, 9, v => `${Math.round(v * 3.6)} km/h`], // m/s, half way into it
+  catches: ['Sideways, he catches an edge at', 5, 8.5, 14, v => `${Math.round(v * 3.6)} km/h`], // m/s
+};
+export const FEEL = {};
+const at = {}; // where each slider is, 0 to 1
+const put = (k, x) => {
+  const [, a, m, b] = LIST[k];
+  at[k] = x;
+  FEEL[k] = x < 0.5 ? a * (m / a) ** (x * 2) : m * (b / m) ** (x * 2 - 1);
+};
+let kept = {};
+try {
+  kept = JSON.parse(localStorage.getItem(KEPT)) ?? {};
+} catch {}
+for (const k in LIST) put(k, kept[k] >= 0 && kept[k] <= 1 ? kept[k] : 0.5);
+
+// those he has moved, to go with the figures of his runs
+export const moved = () => Object.fromEntries(Object.keys(LIST).flatMap(k => (at[k] === 0.5 ? [] : [[k, +FEEL[k].toFixed(2)]])));
+
+export function feelInit() {
+  const p = document.createElement('details');
+  p.id = 'feel';
+  p.innerHTML = `<summary>Try the feel (for testing)</summary>${Object.keys(LIST)
+    .map(
+      k =>
+        `<label for="feel-${k}"><span>${LIST[k][0]} <b></b></span><input type="range" id="feel-${k}" min="0" max="1" step="0.05"></label>`,
+    )
+    .join('')}<button id="feel0">All back to the middle</button>`;
+  $('set').append(p);
+  const show = k => {
+      const e = $('feel-' + k);
+      e.value = at[k];
+      e.previousElementSibling.lastChild.textContent = LIST[k][4](FEEL[k]);
+    },
+    keep = () => {
+      try {
+        localStorage.setItem(KEPT, JSON.stringify(at));
+      } catch {}
+    };
+  for (const k in LIST) {
+    show(k);
+    $('feel-' + k).oninput = e => {
+      put(k, +e.target.value);
+      show(k);
+      keep();
+    };
+  }
+  $('feel0').onclick = () => {
+    for (const k in LIST) {
+      put(k, 0.5);
+      show(k);
+    }
+    keep();
+  };
+}

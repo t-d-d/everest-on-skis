@@ -41,9 +41,9 @@ export function hud() {
   }
   const own = !G.talk && !G.show;
   document.body.dataset.guide = own ? 'own' : (G.talk ? 'radio ' : '') + (G.show ? 'path' : '');
-  if (G.state === 'pause') $('tomenu').before($('help'), $('opts'));
+  if (G.state === 'pause') $('tomenu').before($('help'), $('opts'), $('feel'));
   else if (G.state === 'menu') {
-    $('set').prepend($('help'), $('opts'));
+    $('set').prepend($('help'), $('opts'), $('feel'));
   }
   /* one set of settings, on whichever screen is up */ G.routeM?.forEach(
     m => (m.visible = G.state === 'done' || (!own && (G.state === 'menu' || G.state === 'map'))),

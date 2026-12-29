@@ -4,26 +4,34 @@ import { cv } from './render.js';
 import { $ } from './dom.js';
 import { clamp } from './math.js';
 import { toast } from './hud.js';
+import { FEEL } from './feel.js';
 
 export const act = {}; // { nextCam, nthCam, hurry, hop, skis, flying, scout, map, pause, recover, skip, again, zoomBy, mapZoom, mapSlide }
 export const K = {};
-export const inp = { steer: 0, go: false, back: 0, stop: false, throw: 0, flick: null, hold: false }; // throw: his weight goes over all at once, to his right (1) or left. flick, hold: a trick, see tricks.js
+export const inp = { steer: 0, go: false, back: 0, stop: false, throw: 0, flick: null, hold: false }; // throw: how much of his weight he has thrown over since the last step, to his right (1 is all of it) or left. flick, hold: a trick, see tricks.js
 export const look = { x: 0, y: 0, t: 9 }; // how far the player has turned the view, and how long ago
 let drag = null,
   stick = null;
 export const dragging = () => !!drag;
 // A thumb put down and held still where it landed stops him. Once it has moved it only steers, until it is lifted
-// The thumb thrown from one side right across to the other. Moved over more slowly it only steers. to: how far over it must end up, all: how far it must go, of its whole way to one side, and quick: within this many ms
-const THROW = { from: 0.25, to: 0.6, all: 1.1, quick: 130 };
+// How far over the thumb is steers. How quickly it goes over throws his weight: slowly none, for the snow under his skis takes up what little there is, and from there the quicker, the more. So there is no line to cross between the two.
+// ALL: this much of the way from one side to the other counts as all of it, 2 being the whole of it
+const ALL = 1.5;
 const throwStep = t => {
   const l = stick.way,
     x = stick.dx,
-    d = Math.sign(x);
+    none = Math.min(0.9, FEEL.quick / FEEL.slow); // what goes over in that time at the slow pace, as a part of ALL
   l.push([t, x]);
-  while (l[1] && l[1][0] < t - THROW.quick) l.shift(); // the first is where it was when that time began
-  if (Math.abs(x) < THROW.to || !l.some(q => q[1] * d < -THROW.from && Math.abs(x - q[1]) > THROW.all)) return;
-  inp.throw = d;
-  l.length = 0;
+  while (l[1] && l[1][0] < t - FEEL.quick * 1000) l.shift(); // the first is where it was when that time began
+  let far = 0;
+  for (const q of l) if (Math.abs(x - q[1]) > Math.abs(far)) far = x - q[1];
+  const way = Math.sign(far),
+    now = clamp((Math.abs(far) / ALL - none) / (1 - none), 0, 1) * way;
+  // a throw grows as the thumb goes, and each bit of it counts once
+  if (!now || now * stick.gave < 0) stick.gave = 0;
+  if (Math.abs(now) <= Math.abs(stick.gave)) return;
+  inp.throw += now - stick.gave;
+  stick.gave = now;
 };
 const SLACK = 0.07; // of its whole way to the side, before it steers
 const STILL = { after: 0.25, within: 0.22 }; // seconds, and how far of its whole way it may tremble
@@ -72,7 +80,7 @@ addEventListener('keydown', e => {
       inp.flick = { x: WAYS[k][0], y: WAYS[k][1] };
       flicked.keys.add(k);
     }
-    if (e.shiftKey && WAYS[k]?.[0]) inp.throw = WAYS[k][0];
+    if (e.shiftKey && WAYS[k]?.[0]) inp.throw += WAYS[k][0];
     if (k === 'b') act.hop();
     if (k === 'x') act.skis();
     if (k === 'c') act.nextCam();
@@ -149,7 +157,7 @@ const press = e => {
     }
   }
   if (e.pointerType !== 'mouse' && G.state === 'play' && !stick && !drag) {
-    stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, t: e.timeStamp, still: 0, way: [] };
+    stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, t: e.timeStamp, still: 0, way: [[e.timeStamp, 0]], gave: 0 };
     $('stick').style.cssText = `left:${e.clientX}px;top:${e.clientY}px;display:block`;
   } else {
     drag ??= { at: new Map() };

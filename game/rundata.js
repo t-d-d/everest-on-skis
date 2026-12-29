@@ -4,6 +4,7 @@ import { $ } from './dom.js';
 import { DAY } from './day.js';
 import { GL } from './render.js';
 import { HDR } from './hdr.js';
+import { moved } from './feel.js';
 import { howFast, stretches, inWords, time } from './howfast.js';
 
 const KEPT = 'runs',
@@ -47,6 +48,7 @@ export function keep() {
     smallest: h.smallest,
     hdr: !!HDR.live.value,
     help: [G.talk && 'radio', G.show && 'path'].filter(Boolean).join(' '),
+    feel: moved(),
     skied: Math.round(G.stats.dist),
     rescues: G.stats.falls,
     parts: stretches(),

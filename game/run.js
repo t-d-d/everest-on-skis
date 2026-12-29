@@ -125,6 +125,7 @@ export function game(dt) {
   G.skier.rocks.update(G.skier.p);
   if (!G.busy) for (let i = 0; i < n; i++) G.skier.step(dt / n, inp);
   inp.flick = null;
+  inp.throw = 0;
   surpriseStep(dt);
   scored();
   trackAdd();

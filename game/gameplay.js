@@ -3,8 +3,9 @@
 export const PLAY = {
   // A turn held on carries him up the hill, but never quite straight up it: so far past across it, rad (1.57 is straight up)
   round: { top: 1.05 },
-  // Pulled right back and slow, his skis go across the hill and he slips down it sideways at an even speed, instead of coming to a halt: from this far back, below this speed. The second of each is for staying in it. steep: from this many degrees. pace: m/s for each degree more, up to most. along: how fast he can move to either side as he does
-  slip: { back: [0.6, 0.4], under: [3.2, 6], steep: 12, pace: 0.09, most: 2.6, along: 2.6 },
+  // Pulled back and slow, his skis go across the hill and he slips down it sideways at an even speed, instead of coming to a halt. It comes on little by little: the further back, the slower and the steeper, the more of a side-slip and the less of a skid. back, under, steep: how far either side of the middle it begins and is whole, of the thumb's way, in m/s, and from and to which degrees. The middles are in feel.js.
+  // pace: m/s for each degree more than the first, up to most. along: how fast his weight, moved to one side, takes him that way, with his skis as they are: a falling leaf. dips: how far their tips or tails drop as he does, rad
+  slip: { back: 0.25, under: 2, steep: [9, 15], pace: 0.09, most: 2.6, along: 2.6, dips: 0.3 },
   // Setting off he turns by himself: to the way he should go, or until his skis run. rad/s
   start: { aim: 2.4, drop: 1.1 },
   // Up let go while he was pushing uphill: he sets his skis and stands, and does not slide back. And with up held while he slides back he digs in, m/s2

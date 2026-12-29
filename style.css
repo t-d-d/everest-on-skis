@@ -175,3 +175,5 @@ body[data-guide=own] .key { display: none; }
 #runs { margin: 4px 0 14px; } #copyruns { margin-top: 8px; } #runtext { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; font-size: 13px; }
 #sofar { margin: 4px 0 10px; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 8px; } #sofar div { flex-direction: column-reverse; justify-content: flex-end; gap: 0; } #sofar dt { font-size: 13px; } #sofar dd { font-size: 17px; }
 @media (max-height: 500px) { #pause h2 { font-size: 34px; } [data-state=pause] #pause { row-gap: 5px; } #sofar { margin: 0 0 4px; } }
+/* while the feel of it is tried out, see feel.js */
+#feel { grid-column: 1 / -1; font-size: 14px; } #feel summary { min-height: 44px; line-height: 44px; cursor: pointer; } #feel label { display: grid; } #feel span { display: flex; justify-content: space-between; gap: 12px; } #feel b { font-weight: 600; white-space: nowrap; } #menu #feel input, #feel input { width: 100%; height: 36px; margin: 0; accent-color: var(--red); touch-action: pan-y; }

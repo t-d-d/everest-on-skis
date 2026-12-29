@@ -38,7 +38,7 @@ export class Turns {
     return 1 + 0.45 * this.pace;
   }
   // steer: -1 to 1. off: how far to his right the fall line is, rad. free: he is skiing, on the snow, and not braking or pushing. passed: how far behind him the point is, m.
-  step(dt, { steer, off, speed, slope, exert, free, passed = 0, thrown = 0 }) {
+  step(dt, { steer, off, speed, slope, exert, free, passed = 0, thrown = 0, since = 0 }) {
     const ease = r => 1 - Math.exp(-dt * r);
     this.t += dt;
     this.pace = exert;
@@ -102,12 +102,12 @@ export class Turns {
       live = free || u < 0.5 ? 1 : 0;
     this.low += (live * (sink * 0.3 - rise * (0.26 - 0.08 * this.steep) + press * 0.2) - this.low) * ease(16);
     const hop = (u - 0.17) / 0.34;
-    this.lift = thrown
-      ? Math.sin(Math.min(1, thrown / 0.5) * Math.PI) * 0.14
-      : hop > 0 && hop < 1 && this.steep
-        ? Math.sin(hop * Math.PI) * 0.13 * this.steep
-        : 0;
-    this.lead = this.steep && !thrown ? this.side * 0.55 * this.steep * ss(0.17, 0.4, u) * (1 - ss(0.45, 1, u)) : 0;
+    // his weight thrown over lifts them by itself, the more the harder. thrown: how much of it, since: s ago
+    this.lift = Math.max(
+      thrown * Math.sin(Math.min(1, since / 0.5) * Math.PI) * 0.14,
+      hop > 0 && hop < 1 ? Math.sin(hop * Math.PI) * 0.13 * this.steep * (1 - thrown) : 0,
+    );
+    this.lead = this.side * 0.55 * this.steep * (1 - thrown) * ss(0.17, 0.4, u) * (1 - ss(0.45, 1, u));
   }
   end() {
     const i = this.side > 0 ? 1 : 0;

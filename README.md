@@ -74,7 +74,11 @@ How far the thumb is to the side is how far he tips his skis onto their edges, a
 
 None of this has a rule for steep ground or for ice. There is only so much the snow can hold, and on a steep slope most of that goes on keeping him on the hill, so forward there he comes round wide and very fast. Nor does anything brake him by itself: straight down a steep slope he goes faster and faster until something throws him. The air holds him back as real air does, and there is less of it the higher he is: 61% at 4,800 m, 39% at 8,850 m. To stop he has only what his skis scrape off across his way, against the pull of the hill: a few metres on easy ground, 40 m from 45 km/h at 35 degrees, and on anything steeper than about 40 not at all unless he is slow already. Deep snow stops him sooner, bare ice hardly holds him. The model is in `game/skier.js`. What was added to it to make a good game is kept apart, in `game/gameplay.js`, each rule with its reason.
 
-Throw the thumb quickly from one side right across to the other, and his weight goes over all at once: he goes light and his skis swing round. On a steep slope, slowly, that turns him in a metre or two. It is the same everywhere, so at speed it throws him over. With a keyboard, hold Shift and press the arrow.
+How far over the thumb is decides how he turns. How quickly it goes there throws his weight: the quicker, the more, and slowly none at all. His skis swing round by as much as he throws, he goes light, and he plants his pole. On a steep slope, slowly, a full throw turns him in a metre or two. It is the same everywhere, so at speed it throws him over. With a keyboard, hold Shift and press the arrow.
+
+Pulled back and slow, he side-slips with his skis across the hill. Move the thumb over gently and he drifts that way while he faces as he did, forwards or backwards: a falling leaf. Move it over quickly and the same shift of his weight swings his skis round to face the other way. There is no line between the two, nor between a skid and a side-slip.
+
+While this is being tried out, **Try the feel** in the settings and on the pause screen has a slider for each number in it, with the best guess in the middle (`game/feel.js`). The run data says which ones were moved.
 
 From every start you ski all the way down. When you pass a place you could have started from, you are told how hard it is from there. Stop when you like: **Pause** shows how far you have come, and from there you can carry on or choose another start.
 

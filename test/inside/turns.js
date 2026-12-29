@@ -124,7 +124,7 @@ export default async function (g) {
       const y = s.yaw;
       step(1, { steer: 1, ...q });
       const w = Math.abs(wrap(s.yaw - y)) / H;
-      if (w > 0.05 && s.speed > 0.3) least = Math.min(least, s.speed / w); // any slower and he steps
+      if (w > 0.05 && s.speed > 0.3 && s.slips < 0.1) least = Math.min(least, s.speed / w); // any slower and he steps, and in a side-slip his skis turn under him with no curve at all
     }
     return [least, s.speed];
   };
@@ -139,8 +139,8 @@ export default async function (g) {
         back = med(B.map(q => q[0])),
         slower = med(B.map(q => q[1])) < med(M.map(q => q[1]));
       say(
-        mid > 2.4 && ((back > 1.2 && back < mid * (v > 6 ? 1.1 : 1) && (v < 6 || slower)) || v < 1), // fast, the snow holds only so much, and what brakes him cannot turn him as well: there pulling back takes his speed off
-        `${n}, from ${v} m/s, his tightest curve is ${mid.toFixed(1)} m, and ${back.toFixed(1)} pulling back${slower ? ', slower' : ''}`,
+        mid > 2.4 && (((back === 99 || (back > 1.2 && back < mid * (v > 6 ? 1.1 : 1))) && (v < 6 || slower)) || v < 1), // fast, the snow holds only so much, and what brakes him cannot turn him as well: there pulling back takes his speed off
+        `${n}, from ${v} m/s, his tightest curve is ${mid.toFixed(1)} m, and ${back === 99 ? 'a side-slip' : back.toFixed(1)} pulling back${slower ? ', slower' : ''}`,
       );
     }
   for (const d of some(flat, 3)) {
