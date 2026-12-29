@@ -116,7 +116,7 @@ const standing = () => {
 let hT = 0;
 export function game(dt) {
   readInput(dt);
-  const n = Math.max(1, Math.ceil(dt / 0.0112));
+  const n = Math.max(1, Math.ceil(dt / 0.0056)); // 180 steps a second, on a fast phone or a slow one, so that he skis alike on both
   if (G.busy && G.skier.lost) {
     if (G.skier.rag) {
       for (let i = 0; i < n; i++) G.skier.ragStep(dt / n);

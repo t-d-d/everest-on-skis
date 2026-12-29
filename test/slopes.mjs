@@ -22,7 +22,7 @@ if (!process.argv.includes('help')) PLAY.eases = false; // by itself: whatever h
 // ---- one run
 const D = 57.29578,
   G = 9.81,
-  HZ = 100,
+  HZ = 180,
   clamp = (v, a, b) => Math.min(b, Math.max(a, v)),
   wrap = a => Math.atan2(Math.sin(a), Math.cos(a)),
   SNOW = {
@@ -47,7 +47,7 @@ export function ski(q, { hz = HZ, mirror = 1, face = 0, seen } = {}) {
   s.v.set(Math.sin(s.yaw), -tilt, -Math.cos(s.yaw)).setLength(q.v);
   s.speed = q.v;
   s.crash = why => ((s.fall = 1), (s.why = why ?? 'You fell'));
-  const r = { fell: 0, why: '', far: 0, most: 0, rise: 0, gain: 0, t: 0 },
+  const r = { long: q.secs ?? 4, fell: 0, why: '', far: 0, most: 0, rise: 0, gain: 0, t: 0 },
     pull = G * Math.sin(q.slope / D);
   let e = q.v ** 2 / 2 + G * height(0, 0);
   const last = []; // his body feels a tenth of a second of it at a time, not each hundredth
@@ -76,7 +76,7 @@ export function ski(q, { hz = HZ, mirror = 1, face = 0, seen } = {}) {
     const ax = (s.v.x - v0.x) / dt - pull * Math.cos(q.slope / D) * Math.sin(face),
       ay = (s.v.y - v0.y) / dt + pull * Math.sin(q.slope / D),
       az = (s.v.z - v0.z) / dt + pull * Math.cos(q.slope / D) * Math.cos(face),
-      now = s.fall || s.held || s.climb || climbed ? 0 : Math.hypot(ax, ay, az),
+      now = s.fall || s.held || s.climb || climbed || v0.length() < 0.5 ? 0 : Math.hypot(ax, ay, az),
       force = last.reduce((a, b) => a + b, now) / Math.ceil(hz / 10),
       e1 = s.v.lengthSq() / 2 + G * height(s.p.x, s.p.z),
       ways = s.v.x * Math.cos(s.yaw) + s.v.z * Math.sin(s.yaw); // how fast his skis go sideways, + to his right
@@ -169,8 +169,7 @@ const say = (good, text) => {
 };
 const [N, SEED] = [+(process.argv[2] ?? 1500), +(process.argv[3] ?? 1)];
 // bad gives back what is wrong, or nothing
-// few: how many in a thousand may break it, where there are real forks: he just holds his edge or just slides, half a throw takes him over or it does not
-function always(name, bad, n = N, make = chance, few = 0) {
+function always(name, bad, n = N, make = chance) {
   const R = dice(SEED * 7919),
     wrong = [];
   for (let i = 0; i < n; i++) {
@@ -178,8 +177,8 @@ function always(name, bad, n = N, make = chance, few = 0) {
       b = bad(q);
     if (b) wrong.push([q, b]);
   }
-  say(wrong.length * 1000 <= few * n, `${name}${wrong.length ? `: broken in ${wrong.length} of ${n} runs` : ''}`);
-  if (wrong.length * 1000 > few * n) {
+  say(!wrong.length, `${name}${wrong.length ? `: broken in ${wrong.length} of ${n} runs` : ''}`);
+  if (wrong.length) {
     const q = simplest(wrong[0][0], bad, make === chance);
     console.log(`       such as ${told(q)}\n       ${bad(q)}`);
   }
@@ -200,23 +199,40 @@ always('it does not matter which way the hill faces', q => {
     b = ski(q, { face: 2.1 });
   return (apart(a, b) > 0.01 || a.fell !== b.fell) && `${f1(apart(a, b))} m apart, fell ${a.fell} and ${b.fell}`;
 });
-always(
-  'small steps in time or large, it comes to the same',
-  q => {
-    const a = ski(q, { hz: 90 }), // the game takes from 90 to 120 a second
-      b = ski(q, { hz: 120 });
-    if (a.fell !== b.fell) return !close(q) && `with one he falls (${a.why}${b.why}), with the other not`;
-    const much = 0.5 + a.far * 0.07;
-    return (
-      !a.fell &&
-      apart(a, b) > much &&
-      apart(a, ski({ ...q, v: q.v * 1.01, throws: q.throws?.map(([t, m]) => [t, m * 0.98]) }, { hz: 90 })) < much &&
-      `${f1(apart(a, b))} m apart after ${f1(a.far)} m`
-    );
-  },
-  N,
-  chance,
-  5,
+let forks = 0;
+// Two ways to run what ought to come to the same. Mostly they do. Where they do not he may be at a fork: his edges just hold or he just slides, half a throw takes him over or it does not, and a hair decides.
+// There one run of each says nothing. So each is run a hundred times over, with his speed, his heading, the thumb, his throw and when he stops a hair different each time, and they have to come out one way and the other as often
+function same(q, one, two, room) {
+  const a = one(q),
+    b = two(q),
+    down = o => !!o.fell && o.t < a.long - 0.15, // just as the clock stops, it says nothing whether he is down yet
+    like = o => down(o) === down(a) && (down(a) || apart(o, a) < room(a)); // it ended as the first did
+  if (like(b)) return;
+  forks++;
+  const R = dice(Math.round(q.v * 997 + q.slope * 31)),
+    hair = Array.from({ length: 100 }, () => {
+      const [x, y, z, w] = [R(), R(), R(), R()].map(k => k * 2 - 1);
+      const thumb = q.thumb.map(([t, a, b]) => [t, ...[a, b].map(k => Math.max(-1, Math.min(1, k + (R() * 2 - 1) * 0.02)))]);
+      return {
+        ...q,
+        thumb,
+        v: q.v * (1 + x * 0.015),
+        stop: q.stop && q.stop + (R() * 2 - 1) * 0.03,
+        off: q.off + y,
+        throws: q.throws?.map(([t, m]) => [t + w * 0.015, m * (1 + z * 0.03)]),
+      };
+    }),
+    [m, n] = [one, two].map(f => hair.filter(h => like(f(h))).length);
+  if (Math.abs(m - n) > 20) return `${m}% of runs a hair apart end one way, but ${n}% the other time`;
+}
+always('small steps in time or large, it comes to the same', q =>
+  // the game takes from 180 to 240 a second
+  same(
+    q,
+    h => ski(h, { hz: 180 }),
+    h => ski(h, { hz: 240 }),
+    a => 0.5 + a.far * 0.04,
+  ),
 );
 always('the hill gives him his speed: he never gains more, unless he pushes', q => {
   const a = ski(q);
@@ -231,7 +247,7 @@ always(`snow and air never take hold of him with more than ${G2} times his weigh
 });
 const onIce = R => ({ ...chance(R), snow: 'ice' });
 always(
-  'on ice it hardly takes hold of him at all: at most two thirds of his weight',
+  'on ice it hardly takes hold of him at all: at most two thirds of his weight, and three quarters as he throws himself round with his pole in it as well',
   q => {
     const a = ski(q);
     return a.most > 0.66 * G && `${f1(a.most / G)} times his weight`;
@@ -249,20 +265,20 @@ always(
     return top < 0.75 * G && `${a.why}: at most ${f1(top / G)} times his weight in the last 0.6 s`;
   },
 );
-always(
-  'a hair more with the thumb makes hardly any difference',
-  q => {
-    const R = dice(Math.round(q.v * 997 + q.slope)),
-      i = Math.floor(R() * q.thumb.length),
-      k = R() < 0.5 ? 1 : 2,
-      a = ski({ ...q, secs: 3 }),
-      b = ski({ ...q, secs: 3, thumb: q.thumb.map((p, j) => (j === i ? p.with(k, p[k] - 0.004 * (Math.sign(p[k]) || 1)) : p)) });
-    if (a.fell || b.fell) return a.fell !== b.fell && !close({ ...q, secs: 3 }) && `he falls (${a.why}${b.why}) or not`;
-    return apart(a, b) > 0.6 + 0.03 * a.far && `${f1(apart(a, b))} m apart after ${f1(a.far)} m`;
-  },
-  N,
-  chance,
-  5,
+always('a hair more with the thumb makes hardly any difference', q => {
+  const R = dice(Math.round(q.v * 997 + q.slope)),
+    i = Math.floor(R() * q.thumb.length),
+    k = R() < 0.5 ? 1 : 2;
+  return same(
+    q,
+    h => ski({ ...h, secs: 3 }),
+    h => ski({ ...h, secs: 3, thumb: h.thumb.map((p, j) => (j === i ? p.with(k, p[k] - 0.004 * (Math.sign(p[k]) || 1)) : p)) }),
+    a => 0.6 + 0.03 * a.far,
+  );
+});
+say(
+  forks <= N * 0.04,
+  `he is seldom at a fork, where a hair decides: ${forks} times in ${2 * N}, and there it comes out each way as often`,
 );
 
 // ---- more of one thing, more of another

@@ -226,8 +226,10 @@ export class Skier {
   tipped(dt, vs) {
     this.strained = this.shoved(vs) / BODY.takes; // how near it is to that, 1 is all he can take
     const more = (this.strained - 1) * BODY.takes;
-    if (more > 0) this.past += (this.pastV += more * dt) * dt;
-    else {
+    if (more > 0) {
+      this.past += (this.pastV + (more * dt) / 2) * dt;
+      this.pastV += more * dt;
+    } else {
       this.pastV = 0;
       this.past *= Math.exp(-dt * BODY.back);
     }
@@ -261,11 +263,13 @@ export class Skier {
       load = this.n.y - THROW.falls * w.much * steep, // how much of his weight is on his skis: a steep hill carries less of it, and less still while he falls over them. The lighter they are, the less they rub as they swing
       k = w.more * (1 - Math.exp(-dt / THROW.in)),
       a = wrap(this.yaw + this.yo - down) * w.way;
+    const was = w.w;
     w.more -= k;
     w.w += k;
     // His edges held him against the hill. As far as he has let go of them, it pulls him over his skis: round to straight down, the harder the steeper it is, and past that it holds him back
     w.w -= w.way * THROW.hill * w.much * steep * G * Math.sin(a) * dt;
     w.w *= Math.exp(-dt * ((2 * load) / FEEL.takes + THROW.bites * ss(...THROW.bite, a) * (1 - ss(2, 2.3, a)) * ss(4, 12, this.slope)));
+    w.mean = (was + w.w) / 2; // over this step, so that long steps swing them as far as short ones
     if (this.air || inp.stop || (w.t > 0.15 && w.w * w.way < 0.25)) this.thrown = null;
   }
   across(down) {
@@ -676,6 +680,7 @@ export class Skier {
       turn = this.air > 0 ? 0.35 : 1;
     this.slipping = slip > 0.5;
     let turned = 0;
+    const faced = this.yaw;
     if (inp.stop) {
       this.yaw += this.yo;
       this.yo = 0;
@@ -692,7 +697,7 @@ export class Skier {
         // across the hill, on the side he is on, with the tips a little down as his weight goes forward along them, and the tails as it goes back
         lies = wrap(down + (Math.PI / 2) * (wrap(this.yaw - down) < 0 ? -1 : 1) - SLIP.dips * tip - this.yaw),
         holds = slip * Math.abs(Math.sin(this.yaw - down)); // his edges hold him there as far as his skis lie across it. Swung to point down it, they turn as they always do
-      turned = rate * (1 - holds) + (toss ? toss.w * turn : 0);
+      turned = rate * (1 - holds) + (toss ? toss.mean * turn : 0);
       this.yaw += (turned + clamp(lies * 5, -3.2, 3.2) * holds * (1 - light) * turn) * dt;
     }
     this.rate = turned;
@@ -796,13 +801,16 @@ export class Skier {
     const lie = inp.stop ? 1 : Math.sin(this.yaw - down),
       scraped = inp.stop ? 1 : slip * Math.abs(lie), // his skis scrape as far as they lie across the hill. Pointing down it, they run
       edge = 1.02 * this.bite() * Math.max(this.groove, 1 + (toss ? THROW.hold * toss.much : 0)),
-      shove = stopping ? Math.min(BODY.takes, this.shoved(vs)) : this.shoved(vs), // holding his skis flat enough to slide, he takes no more than he can stand
+      halfway = Math.max(0, Math.abs(vs) - (this.shoved(vs) * dt) / 2), // the snow slows them all the while, so what counts is how fast they go in the middle of this step
+      shove = stopping ? Math.min(BODY.takes, this.shoved(halfway)) : this.shoved(halfway), // holding his skis flat enough to slide, he takes no more than he can stand
       grip = Math.max(edge, shove) * dt,
       rub = this.scrape(Math.hypot(vf, vs), snow.deep) * dt;
     const slid = vs,
       came = vf;
     let [ef, es] = [vf, vs]; // on his edges
     es += clamp(-vs, -grip, grip);
+    // his edges push him straight across his skis all the while they turn, and not across where they point in the end: that would take speed off him that no snow took, and more on a slow phone
+    ef += ((es - vs) * wrap(this.yaw - faced) * n.y) / (1 - (n.x * Math.sin(this.yaw) - n.z * Math.cos(this.yaw)) ** 2) / 2;
     const l = Math.hypot(ef, es),
       c = twist && l ? Math.max(0, 1 - (rub * Math.abs(Math.sin(this.yo))) / l) : 1; // the further his skis are twisted across his way, the more they scrape
     ef *= c;
@@ -869,7 +877,7 @@ export class Skier {
         ? this.wash + dt * sl * (1 - slip) * ss(0.35, 0.85, Math.abs(vs) / (sp + 0.1)) * ss(5, 13, sp) * 1.8
         : Math.max(0, this.wash - dt * 1.5);
     if (this.wash > 1) return this.crash('Your skis slid out on the ice');
-    if (this.tipped(dt, stopping ? 0 : vs)) return this.crash('You caught an edge', sp > 14);
+    if (this.tipped(dt, stopping ? 0 : (slid + vs) / 2)) return this.crash('You caught an edge', sp > 14);
     if ((stopping || back > 0.2) && this.speed < 0.35 && (inp.stop || this.slope < 14)) {
       this.held = this.swing = true;
       this.comes = !!inp.stop;

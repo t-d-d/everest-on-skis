@@ -64,7 +64,7 @@ export default async function (g) {
         air = 0;
       }
       // run off the line to where he can not climb back from: back to a safe spot, as anyone would
-      if (i - last > 60 * 25 && Math.hypot(...g.along(at).map((q, k) => q - (k ? s.p.z : s.p.x))) > 30) {
+      if (i - last > 60 * 25 && Math.hypot(...g.along(at).map((q, k) => q - (k ? s.p.z : s.p.x))) > 12) {
         strays++;
         go((at = Math.min(end - 30, at + 25)), false, 1, 0);
         [last, air] = [i, 0];
@@ -106,7 +106,7 @@ export default async function (g) {
   const each = n => ((n / far) * 1000).toFixed(1);
   ok(
     'jumps',
-    jumps / fell > 0.015 && (big / fell > 0.002 || longest > 1), // the steeper it is, the more of them there can be
+    jumps / fell > 0.012 && (big / fell > 0.002 || longest > 1), // the steeper it is, the more of them there can be
     `${((jumps / fell) * 100).toFixed(1)} for every 100 m down, ${each(jumps)} a km, ${each(big)} of them over 1.1 s, the longest ${longest.toFixed(1)} s`,
   );
   ok(

@@ -77,7 +77,7 @@ export default async function (g) {
     }
     return f / Math.max(1, n);
   };
-  const F = [4, 7, 10, 14, 18].map(fell);
+  const F = [4, 7, 10, 14, 18, 22].map(fell);
   say(
     F[0] <= 0.1 && F[1] <= 0.2,
     `thrown at 14 and 25 km/h he stays on his feet: falls ${F.slice(0, 2)
@@ -85,8 +85,8 @@ export default async function (g) {
       .join(', ')}%`,
   );
   say(
-    F[2] <= F[3] && F[3] <= F[4] && F[4] >= 0.7, // the snow shoves harder the faster he goes
-    `at 36, 50 and 65 km/h he falls: ${F.slice(2)
+    F[2] <= F[3] && F[3] <= F[4] && F[4] <= F[5] && F[4] >= 0.4 && F[5] >= 0.8, // the snow shoves harder the faster he goes. On a gentle slope a throw takes him less far across, so there it takes more
+    `at 36, 50, 65 and 80 km/h he falls: ${F.slice(2)
       .map(q => Math.round(q * 100))
       .join(', ')}%`,
   );
