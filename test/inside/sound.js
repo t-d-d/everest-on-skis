@@ -32,8 +32,7 @@ export default async function (g) {
   const base = {
       gust: 0.5,
       speed: 0,
-      slip: 0,
-      edge: 0,
+      scrapes: 0,
       air: false,
       rock: 0,
       alt: 8700,
@@ -78,8 +77,8 @@ export default async function (g) {
   };
   await say('standing', 4500, { held: true });
   await say('skiing', 3000, { speed: 12 });
-  await say('turns', 4000, t => ({ speed: 14, slip: t % 2 < 0.7 ? 4 : 0, edge: t % 2 < 0.7 ? 1.5 : 0 }));
-  await say('hard stop', 2500, t => ({ stop: true, speed: Math.max(0, 14 - t * 8), slip: t < 1.6 ? 6 : 0, edge: t < 1.6 ? 3 : 0 }));
+  await say('turns', 4000, t => ({ speed: 14, scrapes: t % 2 < 0.7 ? 0.9 : 0 }));
+  await say('hard stop', 2500, t => ({ stop: true, speed: Math.max(0, 14 - t * 8), scrapes: t < 1.6 ? 1 : 0 }));
   await say('over rock', 2500, { speed: 6, rock: 1 }, [
     [200, 'stone', 0.5],
     [600, 'chatter', 0.6],
@@ -89,7 +88,7 @@ export default async function (g) {
     [1200, 'creak', 0.35],
     [1900, 'creak', 0.75],
   ]);
-  await say('crust that breaks', 3000, { speed: 9, soft: 0.6, slip: 2 }, [
+  await say('crust that breaks', 3000, { speed: 9, soft: 0.6, scrapes: 0.4 }, [
     [200, 'crust', 0.9],
     [900, 'plate', 0.7],
     [1300, 'plate', 0.7],

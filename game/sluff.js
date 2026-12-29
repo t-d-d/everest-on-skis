@@ -6,12 +6,14 @@ import { G } from './state.js';
 import { height } from './core.js';
 import { clamp, ss } from './math.js';
 import { flakes } from './snowfall.js';
+import { fills } from './moved.js';
 
 const { gravity: FALLS, dust: DUST } = MOUNTAIN.world;
 const N = 1500,
   LOOSE = Math.tan(31 / 57.3), // from here on some of it keeps going; dry snow comes to rest on anything gentler
   RUNS = Math.tan(45 / 57.3), // here all of it does
   ROUGH = [0.5, 0.72], // how hard the snow under them holds the grains
+  MOST = 460, // of them a second
   AIR = 0.03, // and the air, which gives them a top speed
   E = 0.8;
 let seed = 7;
@@ -73,9 +75,7 @@ export function sluffStep(dt) {
     steep = ss(LOOSE, RUNS, tan),
     r = () => chance() - 0.5;
   if (steep > 0 && !s.air && !s.held && s.speed > 0.4) {
-    const scrape = s.fall ? s.speed * 0.8 : Math.abs(s.slip) * 0.9 + s.edge * 0.5 + (Math.abs(s.lean) * 0.12 + 0.1) * Math.min(12, s.speed),
-      loose = (0.3 + s.soft) * (1 - 0.9 * s.slick) * (1 - s.stony);
-    let c = Math.floor(Math.min(420, scrape * loose * steep * 130) * dt + chance());
+    let c = Math.floor(MOST * fills(s.moved.much, 0.09) * steep * (1 - s.stony) * dt + chance());
     const q = 1 / Math.hypot(s.n.x, s.n.z);
     while (c-- > 0) {
       const i = (S.i = (S.i + 1) % N),

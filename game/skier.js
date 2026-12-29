@@ -11,6 +11,7 @@ import { Turns } from './turns.js';
 import { PLAY } from './gameplay.js';
 import { FEEL } from './feel.js';
 import { packed } from './pack.js';
+import { moved, ploughed, NONE } from './moved.js';
 import { asks } from './control.js';
 import { swap, walk, feet, swing, carry } from './walk.js';
 // This file is the model: the hill, the snow, the skis, and what a body can do on them. The same everywhere: steep, ice and slow should come out of the sums, not have cases of their own. A few limits in here still do (how steep he can climb, where pushing with his poles ends) and are to be looked at.
@@ -65,6 +66,7 @@ export class Skier {
     this.lost = null;
     this.rock = 0;
     this.slip = 0;
+    this.moved = NONE;
     this.speed = 0;
     this.slope = 0;
     this.edge = 0;
@@ -476,6 +478,7 @@ export class Skier {
     this.soft = at(c, u);
   }
   step(dt, inp) {
+    this.moved = NONE; // what his skis do to the snow, for as long as they are on it
     this.clock = (this.clock || 0) + dt;
     this.trick.step(dt, inp.hold);
     // slow, pushing or stopping, he comes round to face forwards
@@ -849,6 +852,16 @@ export class Skier {
           (f.y > 0.02 ? Math.max(1.0, 3.1 - f.y * 3) : 2.3) * (1 - sl * 0.5) * (1 - ss(2.6, 4.8, vf)) * beat) *
         dt;
     v.copy(f).multiplyScalar(vf).addScaledVector(s, vs);
+    {
+      const [c, q] = [Math.cos(this.yo), Math.sin(this.yo)]; // his skis are turned off the way he faces by that much
+      this.moved = moved({
+        along: vf * c + vs * q,
+        across: vs * c - vf * q,
+        press: Math.hypot(n.y, Math.hypot(vf - came, vs - slid) / dt / G),
+        sink: this.sink,
+        slick: sl,
+      });
+    }
     this.slip = vs - Math.sin(this.yo) * vf * 0.22;
     this.edge = lerp(Math.abs(slid) + back * Math.min(6, Math.abs(vf)) * 0.2, Math.abs(ds) + Math.abs(vs), scraped);
     const oy = p.y;
@@ -1140,6 +1153,7 @@ export class Skier {
     }
     this.speed = v.length();
     this.edge = touch ? Math.min(2.5, this.speed * 0.4) : 0;
+    if (touch) this.moved = ploughed(this.speed, this.soft, this.slick);
     this.exert = Math.min(1, this.exert + dt * 0.15);
     const t = wrap(Math.atan2(n.x, -n.z) + (this.small * Math.PI) / 2 - this.yaw);
     this.yaw = wrap(this.yaw + clamp(t * 4, -3, 3) * dt * Math.min(1, this.speed));
@@ -1206,6 +1220,7 @@ export class Skier {
     r.step(dt);
     this.exert = 1;
     this.edge = r.touch ? 1.5 : 0;
+    if (r.touch) this.moved = ploughed(this.speed, this.soft, this.slick);
     this.shake *= Math.exp(-dt * 7);
     if (r.touch) this.yaw = Math.atan2(this.v.x, -this.v.z);
     for (const [k, f] of r.fx) {

@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 import { V3, scene, cam } from './render.js';
 import { U } from './light.js';
-import { MOUNTAIN } from './day.js';
+import { MOUNTAIN, SET } from './day.js';
 import { G } from './state.js';
 import { clamp, ss } from './math.js';
 import { TR } from './track.js';
 import { T } from './core.js';
+import { fills } from './moved.js';
 
 const v3 = new V3();
 const { gravity: FALLS, air: THICK, dust: DUST } = MOUNTAIN.world; // thick air holds the powder up; where there is next to none it flies in long arcs
@@ -15,6 +16,8 @@ const GLINT = MOUNTAIN.halo
   ? `float mu=max(dot(normalize(p-cameraPosition),uSun),0.); a*=.2+${(MOUNTAIN.halo * 9).toFixed(1)}*pow(.5+.5*sin(uTime*(1.5+4.*position.y)+position.x*400.),30.)*(.12+pow(mu,5.));`
   : '';
 export let flakes, spray;
+const MOST = 680, // grains a second, at the most
+  HEAVY = SET.soft.heavy;
 const SP = { n: 1100, i: 0, c: [], p: [], v: [], l: [] };
 export function particles() {
   const n = 2600,
@@ -133,23 +136,23 @@ export function throwUp(p, v, wide) {
 }
 export function sprayStep(dt) {
   if (T.corn) overhang(T.corn, dt);
-  const s = G.skier;
+  const s = G.skier,
+    m = s.moved;
   let k = 0;
-  if (!s.held && !s.air)
-    k = (Math.abs(s.slip) * 0.9 + s.edge * 0.5 + Math.abs(s.lean) * s.speed * 0.04) * s.speed * dt * 4.5 + s.speed * dt * 0.8;
+  if (!s.held && !s.air) k = MOST * fills(m.much, 0.12) * dt;
   const puff = s.puff > 2;
   if (s.puff) {
-    k += s.puff * 5;
+    k += s.puff * 13;
     s.puff = 0;
   }
   const so = s.air ? 0 : s.soft * ss(0.8, 5, s.speed);
-  k *= (1 - 0.8 * s.stony) * (1 + so * 1.1) * (1 - 0.88 * s.slick);
+  k *= 1 - 0.8 * s.stony;
   if (s.fall)
-    k = s.rag ? (s.rag.touch ? k + 3 + s.speed * 0.25 : k * 0) : Math.min(9, s.speed * 0.9) + (s.thump === true && k > 20 ? 18 : 0);
-  k = Math.min(s.fall || s.thump === true || puff ? 44 : (420 + 260 * so) * dt, k * 2.6);
-  /* a plume, but never so thick that it hides him */ const side = Math.sign(Math.abs(s.slip) > 0.4 ? s.slip : s.lean) || 1,
-    rx = Math.cos(s.yaw),
-    rz = Math.sin(s.yaw);
+    k = s.rag ? (s.rag.touch ? k + 8 + s.speed * 0.65 : k * 0) : Math.min(23, s.speed * 2.3) + (s.thump === true && k > 52 ? 18 : 0);
+  k = Math.min(s.fall || s.thump === true || puff ? 44 : MOST * dt, k);
+  /* a plume, but never so thick that it hides him */ const ski = s.yaw + s.yo, // it goes off their side, the way they are pushed
+    rx = Math.cos(ski),
+    rz = Math.sin(ski);
   let c = Math.floor(k + Math.random());
   while (c-- > 0) {
     const i = (SP.i = (SP.i + 1) % SP.n),
@@ -157,21 +160,21 @@ export function sprayStep(dt) {
     SP.c[i] = 0;
     SP.p[i]
       .copy(s.p)
-      .add(new V3(Math.sin(s.yaw) * a * 1.5 + (Math.random() - 0.5) * 0.3, 0.05, -Math.cos(s.yaw) * a * 1.5 + (Math.random() - 0.5) * 0.3));
+      .add(new V3(Math.sin(ski) * a * 1.5 + (Math.random() - 0.5) * 0.3, 0.05, -Math.cos(ski) * a * 1.5 + (Math.random() - 0.5) * 0.3));
     SP.v[i]
       .copy(s.v)
       .multiplyScalar(0.2 + Math.random() * 0.5)
       .addScaledVector(s.n, 0.5 + Math.random() * (1 + s.speed * 0.12));
-    const out = side * Math.random() * Math.min(3.2, 0.4 + Math.abs(s.slip) * 0.5 + Math.abs(s.lean) * s.speed * 0.14);
+    const out = (m.side || Math.sign(Math.random() - 0.5)) * Math.random() * Math.min(4, 0.4 + m.across * 0.55);
     SP.v[i].x += rx * out;
     SP.v[i].z += rz * out;
     SP.l[i] = 0.7 + Math.random() * 0.3;
     if (so > 0.1 && !s.fall) {
       const r = Math.random();
-      if (r < so * 0.3) {
+      if (r < so * HEAVY * 0.1) {
         SP.c[i] = SP.new = 2;
         SP.v[i].addScaledVector(s.n, r * 5);
-      } /* clods */ else SP.l[i] += so * 0.5;
+      } /* clods */ else SP.l[i] += (so * 1.5) / HEAVY; // the lighter it is, the longer it hangs
     }
   }
   for (let c = s.chips || 0; c-- > 0;) {

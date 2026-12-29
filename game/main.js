@@ -6,6 +6,7 @@ import { hdrInit } from './hdr.js';
 import { sky, U, sunStep, lights, shadowInit, skyInit, lampsInit, shadowGround, torch } from './light.js';
 import { windStep, plumes, wispInit } from './wind.js';
 import { flakesStep, flakes, particles } from './snowfall.js';
+import { fills } from './moved.js';
 import { sluff, sluffStep } from './sluff.js';
 import { picture, resize, pictureInit, cloudShape, rt } from './picture.js';
 import { terr, terrain, live, settle, chunks, groundLook, groundMaps } from './tiles.js';
@@ -133,8 +134,7 @@ function frame(dt) {
     hush: MOUNTAIN.quiet,
     hard: s.air || s.fall ? 0 : MOUNTAIN.ridges * (1 - s.soft),
     speed: G.state === 'play' ? s.speed : 0,
-    slip: s.slip,
-    edge: Math.min(3, s.edge),
+    scrapes: Math.max(fills(s.moved.scrapes, 0.04), s.slick * Math.min(1, s.moved.across / 5)), // ice he hardly marks, and it is loud
     air: s.air > 0.05,
     rock: s.stony,
     soft: s.air || s.fall ? 0 : s.soft,

@@ -250,7 +250,7 @@ always(
   'on ice it hardly takes hold of him at all: at most two thirds of his weight, and three quarters as he throws himself round with his pole in it as well',
   q => {
     const a = ski(q);
-    return a.most > 0.66 * G && `${f1(a.most / G)} times his weight`;
+    return a.most > (q.throws?.length ? 0.75 : 0.67) * G && `${f1(a.most / G)} times his weight`;
   },
   Math.round(N / 3),
   onIce,
@@ -415,6 +415,109 @@ say(
   ![6, 10, 15, 20, 25].some(v => ski({ slope: 25, snow: 'ice', v, off: 0, thumb: [], secs: 4 }).fell),
   'straight down over ice he stays up',
 );
+
+// ---- the snow his skis move: his track, the spray, the snow that slides away and the sound all go by it
+console.log('\nthe snow his skis move');
+// how fast his skis go sideways, + to their right, along the slope and not on the map: on a steep one those are far from the same
+const sideways = s => {
+  const { n, v } = s,
+    [x, z] = [Math.sin(s.yaw), -Math.cos(s.yaw)],
+    k = n.x * x + n.z * z,
+    f = [x - n.x * k, -n.y * k, z - n.z * k],
+    l = Math.hypot(...f),
+    r = [f[1] * n.z - f[2] * n.y, f[2] * n.x - f[0] * n.z, f[0] * n.y - f[1] * n.x], // to the right of the way he faces
+    along = (v.x * f[0] + v.y * f[1] + v.z * f[2]) / l,
+    across = (v.x * r[0] + v.y * r[1] + v.z * r[2]) / l;
+  return across * Math.cos(s.yo) - along * Math.sin(s.yo);
+};
+always(
+  'none in the air or standing still, never less than none, and it goes to the side he slides to',
+  q => {
+    let bad = '',
+      before = false; // was he already standing or in the air as this step began?
+    ski(q, {
+      seen: ({ s, inp }) => {
+        const m = s.moved,
+          off = sideways(s);
+        if (!Object.values(m).every(Number.isFinite) || m.much < 0 || m.scrapes > m.much + 1e-9) bad ||= `${JSON.stringify(m)}`;
+        if (before && (s.held || s.air) && m.much) bad ||= `${m.much} m3 a second as he stands or flies`;
+        if (
+          !s.fall &&
+          !s.held &&
+          m.much &&
+          Math.abs(off) > 0.3 + s.speed * 0.02 /* he turns a little within the step */ &&
+          m.side !== Math.sign(off)
+        )
+          bad ||= `he slides ${f1(off)} m/s to his right, and it goes to ${m.side}`;
+        before = !!(s.held || s.air);
+      },
+    });
+    return bad;
+  },
+  Math.round(N / 3),
+);
+always(
+  'left and right alike',
+  q => {
+    const sum = mirror => {
+      let all = 0,
+        side = 0;
+      ski(q, { mirror, seen: ({ s }) => ((all += s.moved.much), (side += mirror * s.moved.side * s.moved.much)) });
+      return [all, side];
+    };
+    const [a, b] = [sum(1), sum(-1)];
+    return a.some((k, i) => Math.abs(k - b[i]) > 1e-3 * (1 + Math.abs(k))) && `${a} and ${b}`;
+  },
+  Math.round(N / 5),
+);
+// litres for each metre he goes, once he is on his way
+const litres = q => {
+  let much = 0,
+    far = 0;
+  ski(
+    { slope: 20, v: 10, off: 0, thumb: [], secs: 2.5, ...q },
+    {
+      seen: ({ t, s }) => {
+        if (t < 0.6 || s.held || s.fall) return;
+        much += s.moved.much / HZ;
+        far += s.speed / HZ;
+      },
+    },
+  );
+  return far ? (1000 * much) / far : 0;
+};
+const HARD = [
+    [0, 0, 0],
+    [0.4, 0.9, 1],
+    [3, 0.9, 1],
+  ], // a skid, right back
+  CARVE = [
+    [0, 0, 0],
+    [0.4, 0.6, -0.6],
+    [3, 0.6, -0.6],
+  ],
+  each = f => Object.fromEntries(Object.keys(SNOW).map(k => [k, f(k)])),
+  carved = each(snow => litres({ snow, thumb: CARVE })),
+  skids = each(snow => litres({ snow, thumb: HARD })),
+  told2 = o =>
+    Object.entries(o)
+      .map(([k, v]) => `${k} ${v.toFixed(2)}`)
+      .join(', ');
+console.log(`     litres a metre in a carve: ${told2(carved)}\n     and in a skid: ${told2(skids)}`);
+say(skids.firm > carved.firm * 4, 'a skid moves several times what a carve does on firm snow');
+say(skids.ice < skids.firm * 0.2, 'ice gives next to none');
+say(skids.deep > skids.powder && skids.powder > skids.firm && carved.deep > carved.firm * 3, 'the deeper the snow, the more');
+{
+  const by = [4, 8, 12, 16].map(v => {
+    let top = 0;
+    ski(
+      { slope: 20, snow: 'firm', v, off: 0, thumb: HARD, secs: 2 },
+      { seen: ({ s }) => (top = Math.max(top, s.fall ? 0 : s.moved.much)) },
+    );
+    return 1000 * top;
+  });
+  say(rising(by) < 0, `the faster he skids, the more: ${list(by, ' litres a second at most')}`);
+}
 
 console.log(failed ? `\n${failed} rules broken` : '\nall rules hold');
 process.exit(failed ? 1 : 0);

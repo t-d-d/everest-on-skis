@@ -25,7 +25,7 @@ async function places() {
 // Runs in the page. A track across the slope there, as his skis would leave it
 async function ski({ at, N }) {
   const { lay, layEnd, TR } = await import('/game/track.js'), { floor, normal } = await import('/game/core.js'), l = Math.hypot(N[0], N[2]) || 1, fx = -N[2] / l, fz = N[0] / l; layEnd();
-  for (let s = -9; s < 9; s += 0.4) { const x = at[0] + fx * s, z = at[2] + fz * s; lay({ x, y: floor(x, z), z }, normal(x, z), fx, fz, 0.15, 0.16, 0); } TR.show();
+  for (let s = -9; s < 9; s += 0.4) { const x = at[0] + fx * s, z = at[2] + fz * s; lay({ x, y: floor(x, z), z }, normal(x, z), fx, fz, { lies: 0.15, deep: 0.16 }, 0); } TR.show();
 }
 // Runs in the page. Takes the picture and scores it
 async function look({ at, N, d }) {

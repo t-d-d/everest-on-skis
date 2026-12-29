@@ -76,6 +76,7 @@ None of this has a rule for steep ground or for ice. There is only so much the s
 It is one model for every kind of snow, in three parts that are kept apart:
 
 - **The skiing**, in `game/skier.js`. The snow is a few numbers (`game/pack.js`): how deep he sinks in, how heavy it is to push aside, how much an edge can hold, how much it rubs. From those comes how hard it pushes on his skis, and he falls when that is more than his body can take, when his edges let go on ice, or when his tips catch under broken crust. It knows nothing of thumbs, or of what is fair in a game.
+- **The snow he moves**, in `game/moved.js`: how wide a strip his skis go over, how deep they cut it, how much snow that is and which way it goes. His track, the spray, the snow that slides away below him on steep ground and the scraping sound all go by it. A carve leaves two thin lines, a skid a scraped band with a bank along its outside, deep snow a trench, and ice only scratches.
 - **What he tries to do**, in `game/control.js`: from the thumb to how far he tips his skis, how hard he twists them and how he throws his weight. Help for the player goes in here, as something he does himself. There is one so far: he feels it when the snow begins to push harder than he can stand, and lets his skis run a little, so the turn comes out wider. If he has thrown his weight over, he can not. `eases: false` in `game/gameplay.js` turns it off, and the skiing is tested without it.
 - **What was added to make a good game**, in `game/gameplay.js`, each rule with its reason.
 

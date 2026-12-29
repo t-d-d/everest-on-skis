@@ -1,6 +1,7 @@
 // How steep the slope is shows. The view hangs on the level, so a steep slope drops away lower in the picture than a gentle one; sitting, he looks straight out; the phone tipped down stays looking down. And the snow he scrapes loose runs away below him, but only where it is steep
 import { go } from './helpers.js';
 import { height } from '/game/core.js';
+import { moved } from '/game/moved.js';
 import { running, still } from '/game/sluff.js';
 
 export default async function (g) {
@@ -83,7 +84,7 @@ export default async function (g) {
         s.held = i > 45;
         s.air = 0;
         s.speed = i > 45 ? 0 : 4;
-        s.slip = 3;
+        s.moved = moved({ along: 2.6, across: 3, press: 1, sink: s.sink, slick: s.slick });
         g.sluffStep(1 / 30);
         const live = [...S.l.keys()].filter(k => S.l[k] > 0);
         most = Math.max(most, live.length);
@@ -94,7 +95,6 @@ export default async function (g) {
             if (Math.abs(S.y[k] - height(S.x[k], S.z[k], 1)) > 0.7) off++;
           }
       }
-      s.slip = 0;
       return { most, out, slope, loose, off: off / Math.max(1, on) };
     };
   const gentle = flat && scrape(flat.d);

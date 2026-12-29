@@ -404,7 +404,8 @@ export class Sound {
   }
   update(o) {
     // hush: how still the air is on this mountain. hard: how hard and rough the snow is under his skis
-    // {speed, slip, edge, air, rock, high (how hard the wind howls up here), exert, cloud, held, reveal, inside, ice, stop, breath, near}
+    // scrapes: how much snow he scrapes off with them, 0 to 1
+    // {speed, scrapes, air, rock, high (how hard the wind howls up here), exert, cloud, held, reveal, inside, ice, stop, breath, near}
     if (!this.on || this.c.state !== 'running') return;
     const c = this.c,
       t = c.currentTime,
@@ -415,7 +416,7 @@ export class Sound {
       v = Math.min(1, o.speed / 24),
       on = o.air || o.held ? 0 : 1,
       snow = on * (1 - o.rock * 0.8),
-      sl = on * Math.min(1, Math.abs(o.slip) / 5 + o.edge * 0.1),
+      sl = on * o.scrapes,
       B = this.bed;
     if (B) {
       const w = (0.2 + 0.5 * hi) * (0.55 + 0.9 * gust) * loud + 0.8 * v;

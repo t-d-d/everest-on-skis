@@ -197,7 +197,14 @@ export function arrived(d, s = G.skier) {
     }
     const y = floor(x, z),
       soft = softAt(x, z);
-    lay({ x, y, z }, floorNormal(x, z, 1.3, y), vx / v, vz / v, 0.55 * ss(6, 2, left) * ss(0.6, 1.6, left), soft * DEEP * 0.5, 0);
+    lay(
+      { x, y, z },
+      floorNormal(x, z, 1.3, y),
+      vx / v,
+      vz / v,
+      { lies: 0.55 * ss(6, 2, left) * ss(0.6, 1.6, left), deep: soft * DEEP * 0.5 },
+      0,
+    );
   }
   layEnd();
   TR.show();
