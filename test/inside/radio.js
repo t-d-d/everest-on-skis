@@ -51,15 +51,19 @@ export default async function (g) {
     }
     return { voice: dB(v / n), rest: dB(b / n) };
   };
+  const tell = () => {
+    const x = R.direction(g.skier);
+    R.say([x.c, x.dist], true);
+  };
   const out = { buf: !!R.buf, failed: !!R.failed, first: await run2(5000, 0) };
   R.stop();
   out.quiet = await run2(2500, 0);
-  R.again(g.skier);
+  tell();
   out.still = await run2(3500, 0);
   R.stop();
   await run2(1500, 22);
   out.fastQuiet = await run2(2000, 22);
-  R.again(g.skier);
+  tell();
   out.fast = await run2(3500, 22);
   out.pass = [out.first, out.still, out.fast].every(x => x.voice > x.rest + 8);
   return out;

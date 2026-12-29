@@ -129,8 +129,6 @@ export default async function (g) {
     `${off} m off: it reads "${text('place')}" and "${text('line')}", the radio says ${said.length ? said.join() : 'nothing'}`,
     off > 150 && text('place') === 'Off piste' && !text('line') && !said.length,
   );
-  g.radio.again(s);
-  say(`asked, it says ${said.join() || 'nothing'}`, said.length);
   g.radio.say = speak;
   return o.join('\n') + (o.some(l => l.startsWith('BAD')) ? '\nFAILED' : '');
 }

@@ -166,7 +166,7 @@ export default async function (g) {
   find(q => q.slope > 6 && q.slope < 14 && q.stony < 0.05 && gentle(q), true);
   const shown = () => getComputedStyle(document.getElementById('bskis')).display !== 'none';
   step(60, { ' ': 1 });
-  const words = () => document.getElementById('bskis').textContent.trim();
+  const words = () => document.getElementById('bskis').getAttribute('aria-label');
   say('a button while he stands: ' + words(), shown() && words() === 'Skis off');
   document.getElementById('bskis').click();
   step(60);
