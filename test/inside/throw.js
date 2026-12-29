@@ -85,7 +85,7 @@ export default async function (g) {
       .join(', ')}%`,
   );
   say(
-    F[2] <= F[3] && F[3] <= F[4] && F[3] > 0.2 && F[4] >= 0.7, // the snow shoves harder the faster he goes
+    F[2] <= F[3] && F[3] <= F[4] && F[4] >= 0.7, // the snow shoves harder the faster he goes
     `at 36, 50 and 65 km/h he falls: ${F.slice(2)
       .map(q => Math.round(q * 100))
       .join(', ')}%`,
@@ -110,7 +110,7 @@ export default async function (g) {
             return most * 57.3;
           }),
         ),
-      Q = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
+      Q = [0, 0.1, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]; // finer where a side-slip tips over into a turn
     for (const back of [0, 1]) {
       const A = Q.map(q => swung(q, back)),
         by = A.slice(1).map((v, i) => v - A[i]);

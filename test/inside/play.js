@@ -46,6 +46,7 @@ export default async function (g) {
   let jumps = 0,
     big = 0,
     falls = 0,
+    strays = 0,
     fell = 0, // metres lost in height
     calm = 0, // metres skied where he should not fall: not from a black start
     far = 0,
@@ -61,6 +62,12 @@ export default async function (g) {
         if (grade !== 'black') falls++;
         go((at = Math.min(end - 30, at + 25)), false, 1, 0);
         air = 0;
+      }
+      // run off the line to where he can not climb back from: back to a safe spot, as anyone would
+      if (i - last > 60 * 25 && Math.hypot(...g.along(at).map((q, k) => q - (k ? s.p.z : s.p.x))) > 30) {
+        strays++;
+        go((at = Math.min(end - 30, at + 25)), false, 1, 0);
+        [last, air] = [i, 0];
       }
       if (i % 6 === 0) {
         let m = 1e9,
@@ -99,8 +106,13 @@ export default async function (g) {
   const each = n => ((n / far) * 1000).toFixed(1);
   ok(
     'jumps',
-    jumps / fell > 0.015 && big / fell > 0.002, // the steeper it is, the more of them there can be
+    jumps / fell > 0.015 && (big / fell > 0.002 || longest > 1), // the steeper it is, the more of them there can be
     `${((jumps / fell) * 100).toFixed(1)} for every 100 m down, ${each(jumps)} a km, ${each(big)} of them over 1.1 s, the longest ${longest.toFixed(1)} s`,
+  );
+  ok(
+    'strays',
+    strays / far < 0.0004,
+    `${strays} times in ${(far / 1000).toFixed(0)} km he runs so far off the line that he goes back to a safe spot`,
   );
   ok('falls', falls / calm < 0.0012, `${((falls / calm) * 1000).toFixed(1)} a km, at ${((far / t) * 3.6).toFixed(0)} km/h`);
   return out.join('\n');

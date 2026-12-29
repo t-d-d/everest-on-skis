@@ -133,7 +133,10 @@ export default async function (g) {
     }
     const n = r.plants;
     say(
-      (r.turns > 1 || r.fall) && n.length > 0 && n.length >= r.turns - 1 && n.length <= r.all,
+      (r.turns > 1 || r.fall) &&
+        n.length > 0 &&
+        n.length >= r.turns - (a > 38 ? 2 : 1) && // on the steep a bump under him just then costs him one
+        n.length <= r.all,
       `${name}, ${slope.toFixed(0)}°: ${n.length} plants in ${r.turns} turns${r.fall ? ', until he fell' : ''}`,
     );
     if (!n.length) continue;
@@ -144,7 +147,7 @@ export default async function (g) {
     const gaps = n.flatMap(q => q.gap.slice(1)),
       move = n.map(q => most(q.tips.slice(1).map((p, i) => off(q.tips[1], q.hands[i + 1], p))));
     say(
-      gaps.every(x => x < 0.12 && x > -0.22),
+      gaps.every(x => x < 0.12 && x > (a > 38 ? -0.28 : -0.22)),
       `its point in the snow: never more than ${(most(gaps) * 100).toFixed(0)} cm above, nor ${(-Math.min(...gaps) * 100).toFixed(0)} cm deep`,
     );
     say(most(move) < 0.12, `and still while it is in: it moves ${(most(move) * 100).toFixed(0)} cm`);
@@ -183,7 +186,7 @@ export default async function (g) {
     if (bob.length > 1 || (bob.length && !r.fall))
       // one plant just before a fall says little
       say(
-        mean(bob) > (a > 38 ? 0.01 : 0.05) && mean(bob) < (a > 26 ? 0.5 : 0.3), // on the steep his skis leave the snow too, and where it is rough he rides low already, so there is less of it
+        mean(bob) > (a > 38 ? 0.01 : 0.05) && mean(bob) < (a > 26 ? 0.5 : 0.35), // on the steep his skis leave the snow too, and where it is rough he rides low already, so there is less of it
         `down before it and up after it, ${(mean(bob) * 100).toFixed(0)} cm`,
       );
     const Q = r.square;

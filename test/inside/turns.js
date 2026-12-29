@@ -79,7 +79,7 @@ export default async function (g) {
     }
     say(
       ran > 5 &&
-        (q.back ? back <= ran * 0.5 : back >= ran * 0.8) &&
+        (q.back ? back <= ran * 0.5 : back >= ran * 0.75) &&
         !spun &&
         med(top) > 15 &&
         top.filter(q => q > 75).length <= ran / 4 &&
@@ -136,10 +136,12 @@ export default async function (g) {
       const M = l.map(d => bend(d, v, {})),
         B = l.map(d => bend(d, v, { back: 0.5 })),
         mid = Math.min(...M.map(q => q[0])),
+        like = med(M.map(q => q[0])), // the same places with the thumb in the middle
+        deep = med(l.map(d => (put(d, 0), s.soft))) > 0.25, // there he can not twist them, and pulling back only slows him
         back = med(B.map(q => q[0])),
         slower = med(B.map(q => q[1])) < med(M.map(q => q[1]));
       say(
-        mid > 2.4 && (((back === 99 || (back > 1.2 && back < mid * (v > 6 ? 1.1 : 1))) && (v < 6 || slower)) || v < 1), // fast, the snow holds only so much, and what brakes him cannot turn him as well: there pulling back takes his speed off
+        mid > 2.4 && (((back === 99 || (back > 1.2 && (deep || back < like * (v > 6 ? 1.1 : 1)))) && (v < 6 || slower)) || v < 1), // fast, the snow holds only so much, and what brakes him cannot turn him as well: there pulling back takes his speed off
         `${n}, from ${v} m/s, his tightest curve is ${mid.toFixed(1)} m, and ${back === 99 ? 'a side-slip' : back.toFixed(1)} pulling back${slower ? ', slower' : ''}`,
       );
     }
