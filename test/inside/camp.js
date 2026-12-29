@@ -38,8 +38,7 @@ export default async function (g) {
     base = {
       gust: 0.5,
       speed: 0,
-      slip: 0,
-      edge: 0,
+      scrapes: 0,
       air: false,
       rock: 0,
       high: 0.2,

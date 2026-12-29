@@ -33,8 +33,7 @@ export default async function (g) {
       last = t;
       S.update({
         speed,
-        slip: speed ? 2 : 0,
-        edge: 1,
+        scrapes: speed ? 0.5 : 0,
         air: false,
         rock: 0,
         alt: 8800,
