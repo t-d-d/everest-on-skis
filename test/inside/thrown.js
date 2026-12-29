@@ -1,4 +1,4 @@
-// A bad fall: he slides and tumbles down the snow, and nothing throws him. The ground only takes speed from him, he never rises far above the slope he was lying on (where it drops away he does fly), and he does not slide like a plank either
+// A bad fall: he slides and tumbles down the snow, and nothing throws him. The ground only takes speed from him, he never rises far above the way he was going (where the slope drops away he does fly on, and falls), and he does not slide like a plank either
 import { face } from './helpers.js';
 import { floor } from '/game/core.js';
 import { MOUNTAIN } from '/game/day.js';
@@ -58,7 +58,8 @@ export default async function (g) {
           from = s.p.clone();
         let e = energy(P),
           up = null,
-          left = null; // where he last touched the snow, and which way it faced
+          left = null, // where he last touched the snow, and which way he had been going a moment before
+          way = [];
         for (let t = 0; t < 9 && s.rag && !s.lost; t += H) {
           s.step(H, g.inp);
           s.fx.length = 0;
@@ -69,18 +70,24 @@ export default async function (g) {
           e = e1;
           if (up) r.turn += up.angleTo(back) / (2 * Math.PI) / N;
           up = back;
-          if (!left || !P.every(q => (q.p.y - floor(q.p.x, q.p.z, q.p.y)) * s.n.y - q.r > 0.15)) left = { p: s.p.clone(), n: s.n.clone() };
+          if (!left || !P.every(q => (q.p.y - floor(q.p.x, q.p.z, q.p.y)) * s.n.y - q.r > 0.15))
+            left = { p: s.p.clone(), v: way[0] ?? s.v.clone() };
           else {
             r.air += H;
-            r.rise = Math.max(r.rise, s.p.clone().sub(left.p).dot(left.n));
+            const q = s.p.clone().sub(left.p),
+              v = left.v,
+              flat = Math.hypot(v.x, v.z);
+            r.rise = Math.max(r.rise, (q.y * flat - Math.hypot(q.x, q.z) * v.y) / v.length());
           }
+          way.push(s.v.clone());
+          if (way.length > 25) way.shift();
         }
         r.far += from.distanceTo(s.p) / N;
         r.hurt += rag.hurt.size / N;
         tried++;
       }
       const air = r.air / r.t,
-        text = `${where} at ${sp} m/s: off the snow ${pct(air)} of the time, ${r.rise.toFixed(1)} m above it at most, over ${r.turn.toFixed(1)} times in ${r.far.toFixed(0)} m, ${r.hurt.toFixed(1)} hurt`;
+        text = `${where} at ${sp} m/s: off the snow ${pct(air)} of the time, ${r.rise.toFixed(1)} m above the way he was going at most, over ${r.turn.toFixed(1)} times in ${r.far.toFixed(0)} m, ${r.hurt.toFixed(1)} hurt`;
       say(
         r.gain / r.t < 0.5 && r.rise < 4 && (sp < 15 || r.turn > 0.4),
         text + (r.gain / r.t < 0.5 ? '' : `, and pushed on by ${(r.gain / r.t).toFixed(1)} J/kg every second`),

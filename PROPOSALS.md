@@ -71,4 +71,4 @@ Ideas from the testers. At most one is built an hour, on the test version (`next
 - 29 December, 10:08: started, and finished at 10:51, asked for by the owner: with HDR on, the sun glinting on ice no longer glares. It keeps its ripples, and only the sun itself is still dazzling
 - 29 December, 12:05: started, and finished at 12:55, asked for by the owner: from far off, ice in the sun has a soft sheen and no longer glints like wet plastic
 - 29 December, 12:40: started, and finished at 13:43, asked for by the owner: close by, the glint on ice is broken up by bumps and dull patches, and wind crust is no longer one even white
-- 29 December, 13:29: started, asked for by the owner: in a bad fall he slides and tumbles down the snow, and nothing throws him into the air
+- 29 December, 13:29: started, and finished at 14:25, asked for by the owner: in a bad fall he slides and tumbles down the snow, and nothing throws him into the air
