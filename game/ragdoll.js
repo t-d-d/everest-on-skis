@@ -159,8 +159,8 @@ const basis = (x, y) => {
   return new Q4().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, new V3().crossVectors(X, Y)));
 };
 
-// How he slides, and what the ground gives back. cloth: his clothes on snow (measured on ski suits, 0.38 to 0.40), ice: on ice, stone: on rock. deep: what ploughing through soft snow adds: most to what goes first, for the rest of him follows in the groove, and that is what swings him round and tips him over. dig: a hand, a knee or a boot that comes down hard digs in for a moment, and he goes over it. back: how much of a knock throws him back, from snow and from rock. lumps: how high they are, m, on ordinary snow
-const SLIDE = { cloth: 0.4, ice: 0.18, stone: 0.65, deep: 0.4, dig: 0.9, back: [0.06, 0.2], lumps: 0.15 };
+// How he slides, and what the ground gives back. cloth: his clothes on snow (measured on ski suits, 0.38 to 0.40), ice: on ice, stone: on rock. deep: what ploughing through soft snow adds: most to what goes first, for the rest of him follows in the groove, and that is what swings him round and tips him over. dig: a hand, a knee or a boot that comes down hard digs in for a moment, and he goes over it. back: how much of a knock throws him back, from snow and from rock. lumps: how high they are, m, on ordinary snow vault: how fast it may lift him, off snow and off rock, m/s
+const SLIDE = { cloth: 0.4, ice: 0.18, stone: 0.65, deep: 0.4, dig: 0.9, back: [0.06, 0.2], lumps: 0.15, vault: [1.8, 3] };
 // The snow under him is never smooth: how much higher or lower it is here, m, and how well it holds him, 0.5 to 1.5. The same spot is always the same
 const lump = (x, z, b) => (vn(x / 1.1 + 7, z / 1.1) + 0.4 * vn(x / 0.45, z / 0.45 + 3) - 0.7) * SLIDE.lumps * b,
   patch = (x, z) => 0.5 + vn(x / 1.6 + 19, z / 1.6);
@@ -489,6 +489,11 @@ export class Ragdoll {
     if (over > 0) {
       const k = Math.sqrt(Math.max(0, 1 - over / (this.moving + 1e-6)));
       for (const a of P) a.v.multiplyScalar(k);
+    }
+    // an arm or a leg that digs in turns him over. It does not carry him off the slope like a pole: the snow gives way first
+    if (load) {
+      const lift = P.reduce((v, a) => v + a.v.dot(n) / a.w, 0) / W - Math.max(cv.dot(n), SLIDE.vault[+stony]);
+      if (lift > 0) for (const a of P) a.v.addScaledVector(n, -lift);
     }
     if (best > 2.4 && this.hitT < 0) {
       this.hitT = 0.13;

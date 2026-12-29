@@ -1,4 +1,4 @@
-// A bad fall: he slides and tumbles down the snow, and nothing throws him. The ground only takes speed from him, he never rises far above the way he was going (where the slope drops away he does fly on, and falls), and he does not slide like a plank either
+// A bad fall: he slides and tumbles down the snow, and nothing throws him. The ground only takes speed from him, he never rises far above both the slope he left and the way he was going (where the ground drops away he does fly on, and falls), and he does not slide like a plank either
 import { face } from './helpers.js';
 import { floor } from '/game/core.js';
 import { MOUNTAIN } from '/game/day.js';
@@ -71,13 +71,13 @@ export default async function (g) {
           if (up) r.turn += up.angleTo(back) / (2 * Math.PI) / N;
           up = back;
           if (!left || !P.every(q => (q.p.y - floor(q.p.x, q.p.z, q.p.y)) * s.n.y - q.r > 0.15))
-            left = { p: s.p.clone(), v: way[0] ?? s.v.clone() };
+            left = { p: s.p.clone(), v: way[0] ?? s.v.clone(), n: s.n.clone() };
           else {
             r.air += H;
             const q = s.p.clone().sub(left.p),
               v = left.v,
               flat = Math.hypot(v.x, v.z);
-            r.rise = Math.max(r.rise, (q.y * flat - Math.hypot(q.x, q.z) * v.y) / v.length());
+            r.rise = Math.max(r.rise, Math.min(q.dot(left.n), (q.y * flat - Math.hypot(q.x, q.z) * v.y) / v.length())); // over a lip he is soon above the slope he left, and out of a hollow above the way he came: thrown, he is above both
           }
           way.push(s.v.clone());
           if (way.length > 25) way.shift();
@@ -87,9 +87,9 @@ export default async function (g) {
         tried++;
       }
       const air = r.air / r.t,
-        text = `${where} at ${sp} m/s: off the snow ${pct(air)} of the time, ${r.rise.toFixed(1)} m above the way he was going at most, over ${r.turn.toFixed(1)} times in ${r.far.toFixed(0)} m, ${r.hurt.toFixed(1)} hurt`;
+        text = `${where} at ${sp} m/s: off the snow ${pct(air)} of the time, ${r.rise.toFixed(1)} m above slope and way at most, over ${r.turn.toFixed(1)} times in ${r.far.toFixed(0)} m, ${r.hurt.toFixed(1)} hurt`;
       say(
-        r.gain / r.t < 0.5 && r.rise < 4 && (sp < 15 || r.turn > 0.4),
+        r.gain / r.t < 0.5 && r.rise < 2.5 && (sp < 15 || r.turn > 0.4),
         text + (r.gain / r.t < 0.5 ? '' : `, and pushed on by ${(r.gain / r.t).toFixed(1)} J/kg every second`),
       );
     }

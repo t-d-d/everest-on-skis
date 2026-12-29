@@ -93,16 +93,18 @@ export default async function (g) {
   const bank = g.bank;
   g.bank = 1;
   g.bankT = 1;
+  g.look(0, -0.7); // up into it
   for (let i = 0; i < 40; i++) g.frame(1e-3);
   const c = look(0.75, true),
     d = look(0.75),
     e = look(0.75, true),
-    top = p => p.l.subarray(((p.h * 0.7) | 0) * p.w), // the upper part of it, where there is no ground near
+    top = p => p.l.subarray(((p.h * 0.7) | 0) * p.w), // the upper part of it, where there is only cloud
     differ = (p, q) => top(p).reduce((s, v, i) => s + (Math.abs(v - top(q)[i]) > 4), 0) / top(p).length;
   say(
     differ(c, d) < differ(c, e) + 0.002,
     `in cloud: ${(100 * differ(c, d)).toFixed(2)}% of the sky differs with it, ${(100 * differ(c, e)).toFixed(2)}% between two without`,
   );
+  g.look(0, 0);
   g.bank = bank;
   return o.join('\n');
 }

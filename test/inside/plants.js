@@ -22,6 +22,9 @@ export default async function (g) {
     }
     return null;
   };
+  let turns = 0, // those due a plant
+    due = null, // since when, until it is in
+    flew = false;
   // ski for so many seconds, steering by the clock, and note what his poles do
   const ski = (d, secs, steer, keys = {}, v = 6) => {
     go(d, false, 1, 0);
@@ -43,6 +46,11 @@ export default async function (g) {
       if (s.fall || s.lost) break;
       s.pose(false);
       s.g.updateMatrixWorld(true);
+      if (due !== null) {
+        flew ||= s.air > 0.02;
+        if (flew && !s.turns.down && t - due > 0.6) turns--; // he left the snow before it could go in
+        if (s.turns.down || t - due > 0.6) due = null;
+      }
       const T = s.turns,
         up = new V(0, 1, 0).transformDirection(s.g.matrixWorld);
       high.push([t, s.hip.getWorldPosition(new V()).sub(s.p).dot(up), s.fold > 0.12 || !!s.air]);
@@ -86,16 +94,22 @@ export default async function (g) {
     mean = a => a.reduce((x, y) => x + y, 0) / a.length;
   // from side to side across the fall line, as people ski
   let to = 1,
-    turns = 0, // those due a plant
     all = 0;
   const linked = t => {
     const a = wrap(s.yaw - Math.atan2(s.n.x, -s.n.z));
     if (!t) turns = +(a < 0.35); // no plant is due where he sets off by turning away from the fall line,
-    if (!t) to = all = 1;
+    if (!t) {
+      to = all = 1;
+      due = null;
+    }
     if (a * to > 1) {
       to = -to;
       all++;
-      if (t < 6.2 && s.turns.t > 0.55 && s.slope > 6 && !s.air) turns++; // nor where the time runs out on it, right after another, on the flat or off the snow
+      if (t < 6.2 && s.turns.t > 0.55 && s.slope > 6 && !s.air) {
+        turns++;
+        due = t;
+        flew = false;
+      } // nor where the time runs out on it, right after another, on the flat or off the snow
     }
     return to;
   };
@@ -109,13 +123,13 @@ export default async function (g) {
       o.push(`     no ${name} here`);
       continue;
     }
-    // where he falls before he has turned a few times it says nothing about his poles, so he tries elsewhere: he goes by the longest
+    // where he falls, or takes off, before he has turned a few times it says nothing about his poles, so he tries elsewhere: he goes by the longest
     let r, slope;
     for (let i = 0, most = -1; i < 4 && d !== null; i++, d = find(d + 90, a, b)) {
       const at = s.slope,
         q = ski(d, 7, linked, { arrowup: a > 26 ? 0 : 1 }, a > 38 ? 3.5 : 6);
       if (turns > most) [r, slope, most] = [Object.assign(q, { turns, all }), at, turns];
-      if (!q.fall) break;
+      if (!q.fall && turns > 1) break;
     }
     const n = r.plants;
     say(
