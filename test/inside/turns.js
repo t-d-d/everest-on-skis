@@ -1,4 +1,4 @@
-// A turn that is held on to the end: past straight across the hill he runs up it as far as his speed takes him, and then slides away backwards. He does not spin on with no speed.
+// A turn that is held on to the end: past straight across the hill he runs up it as far as his speed takes him, over the top if it is enough, and then slides away backwards. He does not spin on with no speed.
 // Hands off, he goes on as he is, so he keeps sliding: nothing is done for him. Stop is what brings him across the hill, to stand. On gentle ground he can ski in circles
 import { go } from './helpers.js';
 
@@ -82,7 +82,6 @@ export default async function (g) {
         (q.back ? back <= ran * 0.5 : back >= ran * 0.75) &&
         !spun &&
         med(top) > 15 &&
-        top.filter(q => q > 75).length <= ran / 4 &&
         stands >= ran * 0.9 &&
         (q.back || slides >= back * 0.9),
       `${n}: up to ${med(top).toFixed(0)} degrees up the hill (at most ${Math.max(...top).toFixed(0)}), then backwards ${back} of ${ran}, spins with no speed ${spun}. Hands off he slides on ${slides}, and Stop stands him across the hill ${stands}, in ${med(gone).toFixed(1)} m`,
@@ -154,7 +153,7 @@ export default async function (g) {
     const w = Math.abs(wrap(s.yaw - y)) * D;
     say(w > 15 && w < 45 && s.p.x === x && s.steps, `standing, a second of hard right steps him round ${w.toFixed(0)} degrees`);
   }
-  // the same when he has only just run out, on the snow or on bare rock: he is never stuck with a turn held
+  // the same when he has only just run out, on the snow or on bare rock: he is never stuck with a turn down the hill held. Up it he does not get far, as his skis run back
   let stuck = 0,
     tried = 0;
   for (let d = 60; d < g.T.line.len - 200; d += g.T.line.len / 90) {
@@ -167,7 +166,7 @@ export default async function (g) {
     const y = s.yaw,
       x = s.p.x,
       z = s.p.z;
-    step(200, { steer: tried % 2 ? 1 : -1 });
+    step(200, { steer: -Math.sign(wrap(s.yaw - Math.atan2(s.n.x, -s.n.z))) });
     if (Math.abs(wrap(s.yaw - y)) < 0.3 && Math.hypot(s.p.x - x, s.p.z - z) < 1) stuck++;
   }
   say(tried > 3 && !stuck, `run out with a turn held, he steps on round: stuck ${stuck} of ${tried}`);

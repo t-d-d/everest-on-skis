@@ -98,7 +98,7 @@ Where the soft snow is thin the wind has made a crust: a thin hard skin, smooth 
 
 The snow on the summit ridge hangs out over the east side. It holds him near the ridge, but further out it cracks, and then breaks off and takes him with it. Some stretches are weaker than others.
 
-To climb, turn to face uphill and hold ↑. He walks on gentle ground, side-steps on slopes up to about 40°, and cannot climb anything steeper.
+To climb, hold ↑ and turn uphill. Standing on a hill, his skis run back if he only turns them up it, and he can not turn round by way of straight up: he goes round by the downhill side. With enough speed he carries a turn right over the top. He walks on gentle ground, side-steps on slopes up to about 40°, and cannot climb anything steeper.
 
 Where skis are no use, he walks. Stop, then tap **Skis off**, or press **X**: his skis go on his back. Up walks and sideways turns, as on skis, and when you let go he stands. On foot he can cross rock and climb slopes of up to about 50°. On anything steeper he starts to slip: turn back at once, or he falls. **Skis on** puts them on again. It works on every mountain. He walks a little faster than people do, so it never takes long.
 

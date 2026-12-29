@@ -519,5 +519,98 @@ say(skids.deep > skids.powder && skids.powder > skids.firm && carved.deep > carv
   say(rising(by) < 0, `the faster he skids, the more: ${list(by, ' litres a second at most')}`);
 }
 
+// ---- on a hill nobody turns round by way of straight up it: the skis would run back from under him. He goes round by the downhill side
+console.log('\nturning up the hill');
+{
+  const from = q => wrap(q); // face is 0, so straight down is 0 and straight up is 180 degrees
+  let n = 0,
+    over = 0,
+    whip = 0,
+    round = 0;
+  const seen = [];
+  // from 20 degrees: on 14 his poles still push him up the hill at 4 m/s, far too fast, and that carries him over. When that is put right, start from 14
+  for (const slope of [20, 24, 28, 35, 40])
+    for (const snow of ['firm', 'powder', 'ice'])
+      for (let k = 0; k < 16; k++) {
+        const side = k % 2 ? 1 : -1,
+          off = side * (95 + ((k * 37) % 80)),
+          // all the ways a thumb goes that wants him past the top: hard up the hill, with forward to climb now and then, let go, and pressed again
+          thumb = t => {
+            const q = Math.floor(t / (0.5 + (k % 4) * 0.25)) + k;
+            return [q % 5 === 4 ? 0 : side, [0, -1, 0.3, -0.5, 0][q % 5]];
+          };
+        let was = null,
+          crossed = 0,
+          past = [];
+        ski(
+          { slope, snow, v: 0.05, off, thumb, secs: 8 },
+          {
+            seen: ({ s }) => {
+              const f = from(s.yaw + s.yo),
+                g = from(s.yaw);
+              if (was && !s.air && !s.fall && s.speed < 1.5) {
+                if ((was[0] * f < 0 && Math.abs(f) > 1.8) || (was[1] * g < 0 && Math.abs(g) > 1.8)) crossed++;
+                past = s.held ? [...past, f].slice(-HZ / 5) : [];
+                if (past.length === HZ / 5) whip = Math.max(whip, Math.abs(wrap(f - past[0])) * 5 * D); // over a fifth of a second
+              }
+              was = [f, g];
+            },
+          },
+        );
+        n++;
+        if (crossed) (over++, seen.push(`${slope}° ${snow} from ${off}°`));
+      }
+  say(
+    !over,
+    `slow or standing, whatever the thumb does, he never turns past straight up: ${over} of ${n} did${over ? ': ' + seen.slice(0, 4).join(', ') : ''}`,
+  );
+  say(whip < 130, `standing, his skis never whip round: at most ${whip.toFixed(0)}° a second`);
+  // with enough speed he carries a turn right over the top, and the faster he comes the further round he gets. A carved turn, as a skidded one spends his speed
+  const reach = (slope, v) => {
+    let far = 0,
+      sum = 0,
+      was = 0;
+    ski(
+      { slope, snow: 'firm', v, off: 0, thumb: [[0, 1, -1]], secs: 6 },
+      {
+        seen: ({ s }) => {
+          if (s.speed < 2.5) return void (sum = -1e9); // from there on he steps
+          sum += wrap(s.yaw - was);
+          was = s.yaw;
+          far = Math.max(far, sum * D);
+        },
+      },
+    );
+    return far;
+  };
+  for (const slope of [15, 25]) {
+    const l = [4, 7, 10, 14].map(v => reach(slope, v));
+    say(
+      l[2] > 200 && l[0] < l[2] - 60,
+      `${slope}°: at 14, 25, 36 and 50 km/h, thumb held over from straight down, he gets round to ${l.map(q => q.toFixed(0)).join(', ')}°. 180 is straight up`,
+    );
+  }
+  // facing up the hill and not stepping, his skis run back
+  for (const slope of [15, 25, 35]) {
+    let back = 0;
+    ski({ slope, snow: 'firm', v: 0.05, off: 140, thumb: [], secs: 2 }, { seen: ({ s }) => (back = Math.min(back, s.along())) });
+    say(back < -1, `${slope}°: put facing up the hill, hands off, he runs back, in 2 s at ${(-back * 3.6).toFixed(0)} km/h`);
+  }
+  // and by the downhill side he can
+  for (const side of [1, -1]) {
+    let least = 180;
+    ski(
+      { slope: 25, snow: 'firm', v: 0.05, off: side * 170, thumb: [[0, -side, 0]], secs: 6 },
+      { seen: ({ s }) => (least = Math.min(least, side * from(s.yaw + s.yo) * D)) },
+    );
+    round += least < -20;
+  }
+  say(round === 2, `the other way, by the downhill side, he comes right round: ${round} of 2`);
+  // on nearly flat ground he steps round as he likes
+  let flat = 0;
+  ski({ slope: 3, snow: 'firm', v: 0.05, off: 150, thumb: [[0, 1, 0]], secs: 4 }, { seen: ({ s }) => (flat ||= from(s.yaw) < -1.8) });
+  say(flat, 'on nearly flat ground he steps right round');
+}
+
 console.log(failed ? `\n${failed} rules broken` : '\nall rules hold');
 process.exit(failed ? 1 : 0);

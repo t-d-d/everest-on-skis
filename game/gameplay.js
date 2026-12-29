@@ -1,8 +1,6 @@
 // What is there to make a good game of it, and is not how skiing works. Each rule is here with its reason, and skier.js reads it from here by name, so that what is left in there is the snow, the skis and what a body can do.
 // A new rule belongs here if the skiing would be truer without it. Before adding one, see whether the physics does not give it already
 export const PLAY = {
-  // A turn held on carries him up the hill, but never quite straight up it: so far past across it, rad (1.57 is straight up)
-  round: { top: 1.05 },
   // Pulled back and slow, his skis go across the hill and he slips down it sideways at an even speed, instead of coming to a halt. It comes on little by little: the further back, the slower and the steeper, the more of a side-slip and the less of a skid. back, under, steep: how far either side of the middle it begins and is whole, of the thumb's way, in m/s, and from and to which degrees. The middles are in feel.js.
   // pace: m/s for each degree more than the first, up to most. along: how fast his weight, moved to one side, takes him that way, with his skis as they are: a falling leaf. dips: how far their tips or tails drop as he does, rad
   slip: { back: 0.25, under: 2, steep: [9, 15], pace: 0.09, most: 2.6, along: 2.6, dips: 0.5 },

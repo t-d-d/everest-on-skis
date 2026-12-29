@@ -61,7 +61,7 @@ export default async function (g) {
       exert: +s.exert.toFixed(2),
     });
   }
-  // the way a player does it: ski, stop, sit, turn uphill, climb, pause, climb again, then ski off
+  // the way a player does it: ski, stop, sit, turn uphill as he climbs, pause, climb again, then ski off
   {
     const a = g.along(2000),
       b = g.along(2014);
@@ -76,7 +76,7 @@ export default async function (g) {
     let i = 0;
     const dn = () => Math.abs(Math.atan2(Math.sin(s.yaw - Math.atan2(s.n.x, -s.n.z)), Math.cos(s.yaw - Math.atan2(s.n.x, -s.n.z))));
     const dir = Math.sin(s.yaw - Math.atan2(s.n.x, -s.n.z)) > 0 ? 'arrowright' : 'arrowleft';
-    while (dn() < 2.8 && i++ < 150) step({ [dir]: 1 });
+    while (dn() < 2.8 && i++ < 150) step({ [dir]: 1, arrowup: 1 }); // up as well: only turned up the hill, his skis run back
     r.turnSecs = +(i * 0.033).toFixed(1);
     let y = s.p.y;
     go(300, { arrowup: 1 });
