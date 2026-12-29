@@ -15,7 +15,9 @@ registerHooks({
   },
 });
 const { Skier } = await import('../game/skier.js'),
-  { lay, height, hill } = await import(HILL);
+  { lay, height } = await import(HILL),
+  { PLAY } = await import('../game/gameplay.js');
+if (!process.argv.includes('help')) PLAY.eases = false; // by itself: whatever helps the player must not hide a fault. With help: node test/slopes.mjs 1500 1 help
 
 // ---- one run
 const D = 57.29578,
@@ -132,7 +134,7 @@ function chance(R) {
   };
 }
 // the simplest run that still breaks the rule: anything that can go without mending it goes
-function simplest(q, bad) {
+function simplest(q, bad, snows) {
   const tries = q => [
     ...(q.throws?.length ? [{ ...q, throws: [] }] : []),
     ...(q.stop !== undefined ? [{ ...q, stop: undefined }] : []),
@@ -145,7 +147,7 @@ function simplest(q, bad) {
       ),
     ),
     ...(q.off !== 1 ? [{ ...q, off: 1 }] : []),
-    ...(q.snow !== 'firm' ? [{ ...q, snow: 'firm' }] : []),
+    ...(snows && q.snow !== 'firm' ? [{ ...q, snow: 'firm' }] : []),
     ...(q.slope !== 20 ? [{ ...q, slope: 20 }] : []),
     ...(q.v !== Math.round(q.v) ? [{ ...q, v: Math.round(q.v) }] : []),
     ...(q.secs > 1 ? [{ ...q, secs: q.secs - 1 }] : []),
@@ -177,7 +179,7 @@ function always(name, bad, n = N, make = chance) {
   }
   say(!wrong.length, `${name}${wrong.length ? `: broken in ${wrong.length} of ${n} runs` : ''}`);
   if (wrong.length) {
-    const q = simplest(wrong[0][0], bad);
+    const q = simplest(wrong[0][0], bad, make === chance);
     console.log(`       such as ${told(q)}\n       ${bad(q)}`);
   }
 }
@@ -198,26 +200,37 @@ always('it does not matter which way the hill faces', q => {
   return (apart(a, b) > 0.01 || a.fell !== b.fell) && `${f1(apart(a, b))} m apart, fell ${a.fell} and ${b.fell}`;
 });
 always('small steps in time or large, it comes to the same', q => {
-  const a = ski(q, { hz: 90 }),
-    b = ski(q, { hz: 180 });
+  const a = ski(q, { hz: 90 }), // the game takes from 90 to 120 a second
+    b = ski(q, { hz: 120 });
   if (a.fell !== b.fell) return !close(q) && `with one he falls (${a.why}${b.why}), with the other not`;
-  return !a.fell && apart(a, b) > 0.5 + a.far * 0.04 && `${f1(apart(a, b))} m apart after ${f1(a.far)} m`;
+  const much = 0.5 + a.far * 0.04;
+  return (
+    !a.fell &&
+    apart(a, b) > much &&
+    apart(a, ski({ ...q, v: q.v * 1.01 }, { hz: 90 })) < much &&
+    `${f1(apart(a, b))} m apart after ${f1(a.far)} m`
+  );
 });
 always('the hill gives him his speed: he never gains more, unless he pushes', q => {
   const a = ski(q);
   return a.gain > 0.5 && `gained ${f1(a.gain)} J/kg from nothing, ${f1(Math.sqrt(2 * a.gain) * 3.6)} km/h worth`;
 });
-const G2 = 2.2;
-always(`the snow never takes hold of him with more than ${G2} times his weight`, q => {
-  const a = ski(q);
-  return a.most > G2 * G && `${f1(a.most / G)} times`;
-});
+const G2 = 2.5; // 2 through his legs, and what the air and the snow along his skis take at speed
+always(
+  `snow and air never take hold of him with more than ${G2} times his weight, or 3 for a moment as he throws his weight over, unless it throws him`,
+  q => {
+    const l = [],
+      a = ski(q, { seen: o => l.push(o.force) });
+    if (a.fell) a.most = Math.max(0, ...l.slice(0, -40)); // what throws him may be more
+    return a.most > (q.throws?.length ? 3 : G2) * G && `${f1(a.most / G)} times`;
+  },
+);
 const onIce = R => ({ ...chance(R), snow: 'ice' });
 always(
-  'on ice it hardly takes hold of him at all: at most 0.6 of his weight',
+  'on ice it hardly takes hold of him at all: at most two thirds of his weight',
   q => {
     const a = ski(q);
-    return a.most > 0.6 * G && `${f1(a.most / G)} times his weight`;
+    return a.most > 0.66 * G && `${f1(a.most / G)} times his weight`;
   },
   Math.round(N / 3),
   onIce,

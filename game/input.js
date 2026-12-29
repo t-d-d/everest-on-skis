@@ -401,11 +401,12 @@ export function readInput(dt = 0) {
     if (stick.dy < -0.45) u = 1;
     b = clamp((stick.dy - 0.25) / 0.75, 0, 1);
   }
-  inp.steer += (s - inp.steer) * 0.16;
+  const soon = k => 1 - (1 - k) ** (dt * 60); // as quick on a slow phone as on a fast one
+  inp.steer += (s - inp.steer) * soon(0.16);
   if (Math.abs(inp.steer) < 0.01) inp.steer = 0;
   if (b || inp.stop) tuck = 0;
   inp.go = !!u || tuck > 0;
-  inp.back += (b - inp.back) * (b > inp.back ? 0.1 : 0.25);
+  inp.back += (b - inp.back) * soon(b > inp.back ? 0.1 : 0.25);
   if (inp.back < 0.02) inp.back = 0;
   inp.stop = !!K[' '] || stop;
 }

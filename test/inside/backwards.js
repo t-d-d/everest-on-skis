@@ -56,6 +56,7 @@ export default async function (g) {
     for (const k of ['arrowleft', 'arrowright']) {
       start(back);
       sim(0.6, { arrowup: 1 });
+      s.v.setLength(8); // as fast both ways
       const y = Math.atan2(s.v.x, -s.v.z);
       sim(0.7, { arrowup: 1, [k]: 1 });
       const q = ahead(),

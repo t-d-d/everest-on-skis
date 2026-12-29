@@ -28,6 +28,7 @@ export default async function (g) {
   // how he goes with the thumb held there for most of a second, once it has settled
   const turn = (v, q) => {
     const R = [],
+      at = {}, // where, and how tight there
       skid = [],
       gain = [],
       lean = [];
@@ -56,20 +57,23 @@ export default async function (g) {
       }
       if (n < 30) continue;
       const r = len / Math.max(1e-3, Math.abs(round));
-      R.push(r);
+      R.push((at[d] = r));
       skid.push(off / n);
       gain.push((s.speed - v) * 3.6);
       lean.push(Math.abs(s.lean) * D - Math.atan((s.speed * s.speed) / r / 9.81) * D);
     }
-    return { r: med(R), skid: med(skid), gain: med(gain), lean: med(lean), n: R.length };
+    return { at, r: med(R), skid: med(skid), gain: med(gain), lean: med(lean), n: R.length };
   };
   for (const v of [8, 13, 18]) {
     const F = [0.1, 0.25, 0.5, 0.75, 1].map(steer => turn(v, { steer, go: true })),
       M = turn(v, { steer: 1, go: false }),
       B = turn(v, { steer: 1, go: false, back: 0.7 }),
       t = F.map(q => q.r.toFixed(0)).join(', ');
+    // a bump throws him into the air here and there: only the places where he stayed on the snow each time can be compared
+    const all = spots.filter(d => F.every(q => q.at[d]));
+    for (const q of F) q.r = med(all.map(d => q.at[d]));
     say(
-      F[0].n > 1 && F.every((q, i) => !i || q.r < F[i - 1].r * 0.9),
+      all.length > 1 && F.every((q, i) => !i || q.r < F[i - 1].r * 0.9),
       `${(v * 3.6).toFixed(0)} km/h, forward, the thumb a little to all the way over: curves of ${t} m`,
     );
     say(

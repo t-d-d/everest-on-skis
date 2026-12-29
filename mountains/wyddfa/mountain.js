@@ -59,7 +59,7 @@ export default {
   woods: { on: 'snowdonranger' }, // but those that stand in the valley are there one by one
   flags: [0xf2f2ee, 0x1f8a48, 0xc8202a], // white, green and red, as the flag of Wales
   settings: {
-    soft: { patches: [0.35, 0.22], tips: { lean: 0.5, brake: 0.4, run: 0.45 } },
+    soft: { patches: [0.35, 0.22], heavy: 1.5 },
     speed: { chatter: 13, hop: 23, wild: 42 },
   },
   phrases: { steep: 'It steepens below you. Pick your line.', roll: 'Rollover below. Hop off the edge of it, if you like.' },

@@ -171,17 +171,20 @@ export default async function (g) {
   say(tried > 3 && !stuck, `run out with a turn held, he steps on round: stuck ${stuck} of ${tried}`);
   // right down, one way and then the other: he drifts across the hill and back, tails first
   let leaf = 0;
+  let could = 0; // any flatter he can not slide down sideways
   for (const d of S) {
     put(d, 7);
     step(230, { steer: 1, back: 1 });
     let m = 0;
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 34; i++) {
       step(10, { steer: -1, back: 1 });
       m = Math.min(m, along());
     }
+    if (s.slope < 15) continue;
+    could++;
     if (m < -1.2) leaf++;
   }
-  say(leaf >= S.length * 0.7, `a side-slip still goes both ways: ${leaf} of ${S.length}`);
+  say(could > 3 && leaf >= could * 0.85, `a side-slip still goes both ways: ${leaf} of ${could}`);
   for (const d of some(flat, 3)) {
     put(d, 5);
     let a = 0,

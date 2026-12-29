@@ -24,8 +24,8 @@ export const KINDS = {
     'M2.5 8h7l2 3.5L10 15M21.5 8h-7l-1 3M10 15l4.5 1.5L13 20M2.5 8v8.5L7 20M21.5 8v7l-3 5',
   ],
   soft: DUST
-    ? ['Deep dust', 'Sit back, turn early', 'Dust', 'M2.5 19c2-5 4-7 6.5-7s3 2 5 2 3-4 5-4 2.5 3 2.5 9zM6 7h.1M11 5h.1M16 6h.1M9 9h.1']
-    : ['Soft snow', 'Sit back, turn early', 'Soft', 'M2.5 19c2-5 4-7 6.5-7s3 2 5 2 3-4 5-4 2.5 3 2.5 9zM6 7h.1M11 5h.1M16 6h.1M9 9h.1'],
+    ? ['Deep dust', 'Smooth, round turns', 'Dust', 'M2.5 19c2-5 4-7 6.5-7s3 2 5 2 3-4 5-4 2.5 3 2.5 9zM6 7h.1M11 5h.1M16 6h.1M9 9h.1']
+    : ['Soft snow', 'Smooth, round turns', 'Soft', 'M2.5 19c2-5 4-7 6.5-7s3 2 5 2 3-4 5-4 2.5 3 2.5 9zM6 7h.1M11 5h.1M16 6h.1M9 9h.1'],
   firm: ['', '', 'Firm', 'M7 3v18M10.5 3v18M14 3v18M17.5 3v18'],
 };
 const WORST = ['crevasse', 'rock', 'ice', 'crust', 'soft'],

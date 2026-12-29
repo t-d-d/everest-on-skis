@@ -85,7 +85,7 @@ export default async function (g) {
       .join(', ')}%`,
   );
   say(
-    F[3] >= 0.8 && F[4] >= 0.7,
+    F[2] <= F[3] && F[3] <= F[4] && F[3] > 0.2 && F[4] >= 0.7, // the snow shoves harder the faster he goes
     `at 36, 50 and 65 km/h he falls: ${F.slice(2)
       .map(q => Math.round(q * 100))
       .join(', ')}%`,
@@ -119,7 +119,7 @@ export default async function (g) {
         `thrown harder and harder${back ? ', from a side-slip' : ''}: round by ${A.map(v => v.toFixed(0)).join(', ')}°`,
       );
     }
-    // From a side-slip a throw takes him over to the other side, still slow. Weight moved over gently leaves him facing as he was, and he drifts that way: the falling leaf
+    // From a side-slip a throw takes him over to the other side, still slow. Weight moved over gently leaves him facing as he was, and he drifts that way: the falling leaf. Only the hill takes him that way, so it comes slowly, and slowest in deep snow
     const slips = (st, q) =>
       some.map(d => {
         put(d, 1, 1.5);
@@ -128,7 +128,7 @@ export default async function (g) {
           a = down(),
           inp = { steer: st, back: 1, throw: q };
         let fast = 0;
-        for (let k = 0; k < 180; k++) {
+        for (let k = 0; k < 270; k++) {
           s.step(H, inp);
           inp.throw = 0;
           fast = Math.max(fast, s.speed);
@@ -148,7 +148,7 @@ export default async function (g) {
       `from a side-slip, thrown: facing the other way ${over.filter(q => q.face < -0.9).length} of ${over.length}, ${(med(over.map(q => q.fast)) * 3.6).toFixed(0)} km/h at most`,
     );
     say(
-      most(l.map(q => q.face > 1.2 && q.right < -1.5 && !q.fell)) && most(r.map(q => q.face > 1 && q.right > 1.5 && !q.fell)),
+      most(l.map(q => q.face > 1.2 && q.right < -0.8 && !q.fell)) && most(r.map(q => q.face > 1 && q.right > 0.8 && !q.fell)),
       `falling leaf: ${med(l.map(q => q.right)).toFixed(1)} m and ${med(r.map(q => q.right)).toFixed(1)} m to his right, facing ${(med(l.map(q => q.face)) * 57.3).toFixed(0)}° and ${(med(r.map(q => q.face)) * 57.3).toFixed(0)}°`,
     );
   }

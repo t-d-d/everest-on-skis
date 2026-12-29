@@ -53,7 +53,9 @@ export default async function (g) {
     },
     K = { steer: 0, go: false, back: 0, stop: false },
     med = a => a.sort((x, y) => x - y)[a.length >> 1],
-    f1 = x => (x === undefined ? '-' : x.toFixed(1));
+    f1 = x => (x === undefined ? '-' : x.toFixed(1)),
+    say = (good, t) => o.push((good ? '' : 'FAILED ') + t),
+    stops = {};
   const flat = spots(5, 9, 10),
     spm = spots(16, 26, 12),
     mid = spm,
@@ -100,6 +102,7 @@ export default async function (g) {
         }
         h.push(s.fall ? 999 : d);
       }
+      stops[n + nm2] = med(h);
       o.push(
         `${n} ${nm2}: 5 s straight down with Go: ${f1(med(r))} km/h; Stop from 43 km/h takes ${f1(med(h))} m, fell ${h.filter(x => x > 900).length}`,
       );
@@ -129,40 +132,19 @@ export default async function (g) {
       }
       o.push(`${n} full steer for 1 s at 32 km/h turns him ${f1(med(r))} deg`);
     }
-    for (const [v, mid] of [
-      [7, spm],
-      [10, spm],
-      [10, steep],
-      [13, spm],
-    ]) {
-      let fell = 0,
-        tt = [],
-        saved = 0,
-        back = 0;
-      for (const p of mid) {
-        const go = ease => {
+    // full turns from side to side, his weight never thrown: he may come round wide, but it does not trip him, in deep snow no more than on firm
+    for (const go of [true, false]) {
+      const why = [];
+      let n1 = 0;
+      for (const v of [7, 10, 13, 15])
+        for (const p of mid) {
           at(p, v);
-          let i = 0;
-          for (; i < 250 && !s.fall && !s.lost; i++) {
-            const e = (ease && s.dive > 0.45) || s.eased;
-            if (ease && s.dive > 0.45) s.eased = 1;
-            s.step(0.01, { ...K, steer: Math.sin(i / 90) > 0 ? 1 : -1, go: !e, back: e && ease > 1 ? 0.35 : 0 });
-          }
-          const f = !!s.fall;
-          s.eased = 0;
-          return [f, i / 100, s.why];
-        };
-        const a = go(0);
-        if (a[0]) {
-          fell++;
-          tt.push(a[1]);
+          for (let i = 0; i < 250 && !s.fall && !s.lost; i++) s.step(0.01, { ...K, steer: Math.sin(i / 90) > 0 ? 1 : -1, go });
+          n1++;
+          if (s.fall) why.push(s.why);
         }
-        if (!go(1)[0]) saved++;
-        if (!go(2)[0]) back++;
-      }
-      o.push(
-        `${n} Go held through a turn at ${(v * 3.6).toFixed(0)} km/h${mid === steep ? ' on steep ground' : ''}: goes over ${fell}/${mid.length} after ${f1(med(tt))} s; lets go when half under: stays up ${saved}/${mid.length}; pulls back a little: ${back}/${mid.length}`,
-      );
+      const trips = why.filter(w => /edge/.test(w)).length;
+      say(trips <= n1 * 0.03, `${n} full turns ${go ? 'on his edges' : 'in the middle'} at 25 to 54 km/h: tripped ${trips} of ${n1}`);
     }
     {
       let f = 0,
@@ -176,12 +158,15 @@ export default async function (g) {
       o.push(`${n} Go held straight for 3 s from 40 km/h: fell ${f}/${mid.length}, now ${f1(med(w))} km/h`);
     }
   }
+  for (const q of ['20 deg', '35 deg'])
+    say(stops['DEEP' + q] < stops['FIRM' + q] && stops['DEEP' + q] > 3.5, `deep snow stops him sooner than firm, but never dead, on ${q}`);
   // from firm into deep, over 10, 25 and 50 m
   for (const wide of [10, 25, 50]) {
-    const r = [];
+    const r = [],
+      whys = [];
+    let tripped = 0;
     for (const kmh of [20, 30, 40, 50, 60, 70]) {
-      const t = [0, 0, 0],
-        pk = [];
+      const t = [0, 0];
       for (const p of mid) {
         at(p, 1);
         const y = down(),
@@ -194,30 +179,29 @@ export default async function (g) {
             const q = ((i + 0.5) * 8 - 8192 - p[0]) * fx + ((j + 0.5) * 8 - 8192 - p[1]) * fz;
             nm[(j * 2048 + i) * 4 + 3] = 128 + 127 * 0.8 * Math.max(0, Math.min(1, (q - 20) / wide));
           }
-        [{}, { go: true }, { react: 1 }].forEach((m, w) => {
+        [{}, { go: true }].forEach((m, w) => {
           at(p, kmh / 3.6);
-          let top = 0;
           for (let i = 0; i < 900 && !s.fall && !s.lost; i++) {
             const q = (s.p.x - p[0]) * fx + (s.p.z - p[1]) * fz;
-            if (q > 25 + wide) break;
+            if (q > 25 + wide || s.slope > 50) break; // a cliff beyond is another matter
             if (q < 18) {
               s.v.setLength(kmh / 3.6);
               s.speed = kmh / 3.6;
             }
-            if (m.react && s.dive > 0.15 && !s.eased) s.eased = i + 1;
-            const slow = m.react && s.eased && i > s.eased + 35;
-            s.step(0.01, { ...K, go: !!m.go, back: slow ? 0.4 : 0 });
-            top = Math.max(top, s.dive);
+            s.step(0.01, { ...K, ...m });
           }
-          s.eased = 0;
-          if (s.fall) t[w]++;
-          if (!w) pk.push(s.fall ? 1 : top);
+          if (s.fall && !/rock/i.test(s.why ?? '')) {
+            t[w]++;
+            whys.push(s.why ?? '?');
+          }
         });
       }
-      r.push(`${kmh}: ${t.join('/')} (${med(pk).toFixed(2)})`);
+      r.push(`${kmh}: ${t.join('/')}`);
+      tripped += whys.filter(w => /edge|crust/.test(w)).length;
     }
-    o.push(
-      `into deep snow over ${wide} m, falls out of ${mid.length} at km/h, hands off/Go held/pulls back .35 s after he feels it (tips under): ${r.join('  ')}`,
+    say(
+      !tripped,
+      `straight into deep snow over ${wide} m, falls out of ${mid.length} at km/h, hands off/a little forward: ${r.join('  ')} ${[...new Set(whys)]}`,
     );
   }
   for (let k = 0; k < 4194304; k++) nm[k * 4 + 3] = keep[k];
