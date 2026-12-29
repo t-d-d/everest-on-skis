@@ -172,6 +172,7 @@ Or one part:
 | `node test/look.js sheets/` | Nothing by itself: it puts every kind of ground on a sheet for each descent, to be looked at. See below |
 | `node test/home.js` | The front page, that every mountain has its own page, name, icon and picture, and that old links still work |
 | `node test/touch.js`, `playing.js`, `back.js`, `menu.js`, `map.js`, `settings.js`, `switch.js`, `install.js`, `opening.js`, `fresh.js`, `hdr.js`, `crisp.js`, `speedtest.js`, `rundata.js` | Real touches and clicks: skiing and looking around on phones, the buttons, going back, the start screen, the map, the settings, changing descent, the home screen button and the edges of an iPhone, the opening flight, that an update leaves no old files behind, the HDR trial, the sharpening of a smaller picture, the speed test, and the figures of the last runs |
+| `node test/slopes.mjs` | The skiing by itself, without a browser: thousands of random runs on plain, made-up slopes, against rules that hold for any skier on any snow, such as that he never gains more speed than the hill gives him. Some still fail, and are what the skiing is to be mended by |
 | `node test/view.mjs` | Where the view points in turns, traverses and climbs |
 
 The first line of each script in `test/inside/` says what it checks.
