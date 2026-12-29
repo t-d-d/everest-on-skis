@@ -29,10 +29,18 @@ export class Centre {
   }
 }
 
+// How far down he looks, in radians. It hangs on the level and not on the hill, so steep ground drops away out of the bottom of the picture as it does for a real skier, and gentle ground fills it.
+// usual: on the flat. fall: how steep the ground falls away that way, less than 0 uphill. half: from the middle of the picture to its bottom edge. sits: he has sat down, and looks straight out over the valley
+export const lookDown = (usual, fall, half, sits) => {
+  const down = fall < 0 ? usual + fall * 0.75 : Math.max(usual, fall - half * 0.5); // the snow ahead of him always has the lowest quarter
+  return down * (1 - sits);
+};
+
 // The phone turns his head: turn it left or right, or tip it up or down, and he looks that way. Turning it like a steering wheel does nothing, because people do that without meaning to when they steer.
 // Straight ahead is however the phone has been held. A glance and back ends exactly straight. If it is held there, his head comes back to the front by itself, and that way of holding it is the new straight ahead;
-// the old one is remembered for a while, so taking the phone back to it does not make him look the wrong way. Slow turning, as when someone walks about or shifts in a seat, is let through.
-export const HEAD = { x: 1.22, up: 0.8, down: 0.7, gain: 1.7, dead: 0.05, hold: 2, holdStill: 6, slow: 0.2, keep: 10 };
+// Up and down is another matter: he looks as far down as the phone is tipped, for as long as it is held so, because how steep a slope is only shows from the level. Level is how it was held as he set off.
+// The old straight ahead is remembered for a while, so taking the phone back to it does not make him look the wrong way. Slow turning, as when someone walks about or shifts in a seat, is let through.
+export const HEAD = { x: 1.22, up: 0.8, down: 0.7, gain: 1.7, tip: 1.5, dead: 0.05, hold: 2, holdStill: 6, slow: 0.2, keep: 10 };
 const quat = (a, b, g) => {
   const r = Math.PI / 360,
     [x, y, z] = [b * r, g * r, a * r],
@@ -45,12 +53,13 @@ export class Tilt {
   on = true;
   seen = false;
   rx = 0;
-  ry = 0;
+  #tip = 0; // how far down the back of the phone points, by its weight
+  #level = null;
   #q = null;
   #t = 0;
-  #a = [0, 0];
-  #b = [0, 0];
-  #was = [0, 0];
+  #a = 0;
+  #b = 0;
+  #was = 0;
   #fast = 0;
   #held = 0;
   #kept = 0;
@@ -59,6 +68,8 @@ export class Tilt {
   read(a, b, g, turned, t) {
     if (a === null || b === null || g === null || a === undefined) return;
     this.seen = true;
+    this.#tip = Math.asin(clamp(Math.cos((b * Math.PI) / 180) * Math.cos((g * Math.PI) / 180), -1, 1));
+    this.#level ??= this.#tip;
     const q = quat(a, b, g),
       p = this.#q,
       gap = t - this.#t;
@@ -77,61 +88,48 @@ export class Tilt {
     if (Math.hypot(x, y) > 0.6) return; // a jump, not a hand
     const c = Math.cos((turned * Math.PI) / 180),
       s = Math.sin((turned * Math.PI) / 180);
-    this.rx -= x * s + y * c;
-    this.ry -= x * c - y * s; // about the upright of the picture, and about its width
+    this.rx -= x * s + y * c; // about the upright of the picture
   }
   zero() {
-    this.x = this.y = this.rx = this.ry = this.#fast = this.#held = this.#kept = this.#home = 0;
-    this.#a = [0, 0];
-    this.#b = [0, 0];
-    this.#was = [0, 0];
+    this.x = this.y = this.rx = this.#a = this.#b = this.#was = this.#fast = this.#held = this.#kept = this.#home = 0;
+    this.#level = null;
   }
   step(dt, moving) {
-    const r = [this.rx, this.ry],
-      a = this.#a,
-      b = this.#b,
-      w = this.#was;
-    const v = [0, 1].map(i => (r[i] - w[i]) * ease(dt, 0.1));
-    w[0] += v[0];
-    w[1] += v[1];
-    this.#fast += (Math.hypot(...v) / Math.max(dt, 0.004) - this.#fast) * ease(dt, 0.12); // how fast it is really turning, without the shake of a hand
-    const off = i => (r[i] < a[i] ? r[i] - a[i] : r[i] > b[i] ? r[i] - b[i] : 0),
-      o = Math.hypot(off(0), off(1)),
-      slow = this.#fast < HEAD.slow;
-    if (slow && o < 0.14 && !this.#held)
-      for (const i of [0, 1]) {
-        const d = off(i) * ease(dt, 0.35);
-        if (!this.#kept || d > 0) b[i] += d;
-        if (!this.#kept || d < 0) a[i] += d;
-      }
+    const r = this.rx,
+      v = (r - this.#was) * ease(dt, 0.1);
+    this.#was += v;
+    this.#fast += (Math.abs(v) / Math.max(dt, 0.004) - this.#fast) * ease(dt, 0.12); // how fast it is really turning, without the shake of a hand
+    const off = () => (r < this.#a ? r - this.#a : r > this.#b ? r - this.#b : 0),
+      o = Math.abs(off());
+    if (this.#fast < HEAD.slow && o < 0.14 && !this.#held) {
+      const d = off() * ease(dt, 0.35);
+      if (!this.#kept || d > 0) this.#b += d;
+      if (!this.#kept || d < 0) this.#a += d;
+    }
     // how long he has been looking away. It counts slowly while the phone is still being moved about
     this.#held = o > (this.#held ? HEAD.dead : 0.14) ? this.#held + dt * (this.#fast < 0.5 ? 1 : 0.3) : 0;
     if (this.#held > (moving ? HEAD.hold : HEAD.holdStill)) {
-      for (const i of [0, 1]) {
-        if (r[i] > b[i]) {
-          b[i] = r[i];
-          a[i] = Math.max(a[i], b[i] - 1.1);
-        } else if (r[i] < a[i]) {
-          a[i] = r[i];
-          b[i] = Math.min(b[i], a[i] + 1.1);
-        }
+      if (r > this.#b) {
+        this.#b = r;
+        this.#a = Math.max(this.#a, r - 1.1);
+      } else if (r < this.#a) {
+        this.#a = r;
+        this.#b = Math.min(this.#b, r + 1.1);
       }
       this.#held = 0;
       this.#kept = HEAD.keep;
       this.#home = 1.4;
-    } else if ((this.#kept && !(this.#kept = Math.max(0, this.#kept - dt))) || !this.#kept)
-      for (const i of [0, 1]) {
-        const c = clamp(r[i], a[i], b[i]),
-          k = ease(dt, 0.8);
-        a[i] += (c - a[i]) * k;
-        b[i] += (c - b[i]) * k;
-      } // forget the old way of holding it
+    } else if ((this.#kept && !(this.#kept = Math.max(0, this.#kept - dt))) || !this.#kept) {
+      const c = clamp(r, this.#a, this.#b),
+        k = ease(dt, 0.8);
+      this.#a += (c - this.#a) * k;
+      this.#b += (c - this.#b) * k;
+    } // forget the old way of holding it
     this.#home = Math.max(0, this.#home - dt);
-    const e = ease(dt, this.#home ? 0.4 : 0.07),
-      one = (v, m) => (this.on ? m * Math.tanh((Math.sign(v) * Math.max(0, Math.abs(v) - HEAD.dead) * HEAD.gain) / m) : 0),
-      y = off(1);
-    this.x += (one(off(0), HEAD.x) - this.x) * e;
-    this.y += (one(y, y < 0 ? HEAD.up : HEAD.down) - this.y) * e;
+    const one = (v, m, gain) => (this.on ? m * Math.tanh((Math.sign(v) * Math.max(0, Math.abs(v) - HEAD.dead) * gain) / m) : 0),
+      y = this.#tip - (this.#level ?? this.#tip);
+    this.x += (one(off(), HEAD.x, HEAD.gain) - this.x) * ease(dt, this.#home ? 0.4 : 0.07);
+    this.y += (one(y, y < 0 ? HEAD.up : HEAD.down, HEAD.tip) - this.y) * ease(dt, 0.1);
   }
 }
 

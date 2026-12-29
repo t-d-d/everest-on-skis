@@ -3,7 +3,7 @@ import { V3, cam, setFov } from './render.js';
 import { G, drone, tilt, centre } from './state.js';
 import { PLACES } from './places.js';
 import { progress, along, base, height, T, floor } from './core.js';
-import { Course } from './view.js';
+import { Course, lookDown } from './view.js';
 import { ss, wrap, clamp } from './math.js';
 import { $ } from './dom.js';
 import { toast } from './hud.js';
@@ -26,7 +26,7 @@ let falling = false,
   camInit = true,
   roll = 0;
 const eye = new V3(); // his eyes, from his feet, with the jolts taken out
-let nodding = 0,
+let nodding = 0, // how far down he looks
   away = 0,
   spinning = false;
 // go straight to its place, with no easing
@@ -129,8 +129,7 @@ export function camera(dt) {
     look.t += dt;
     if (look.t > 2.5 && s.speed > 1.5) {
       const k = Math.exp(-dt * 1.4);
-      look.x *= k;
-      look.y *= k;
+      look.x *= k; // up and down stays where the player put it
     }
   }
   const LX = look.x + tilt.x,
@@ -146,10 +145,25 @@ export function camera(dt) {
   away += ((flip ? 1 : 0) - away) * (camInit ? 1 : 1 - Math.exp(-dt * 7));
   s.eyes = mine;
   s.inside.value = +mine;
-  s.gaze = [fly ? lookYaw : Y, clamp(Math.atan(Math.sin(Y) * gx - Math.cos(Y) * gz) * 0.55, -0.6, 0.3) - (fly ? 0 : LY * 0.85)];
+  const rests = ss(0, 1, Math.max(s.sit, s.brace)); // he sits, and looks straight out
+  s.gaze = [
+    fly ? lookYaw : Y,
+    clamp(Math.atan(Math.sin(Y) * gx - Math.cos(Y) * gz) * 0.55 * (1 - rests), -0.6, 0.3) - (fly ? 0 : LY * 0.85),
+  ];
   /* down the slope ahead of him, and wherever the player looks */ const z = G.zoom || 1,
     dirv = y => new V3(Math.sin(y), 0, -Math.cos(y)),
     tan = dir => -(dir.x * n.x + dir.z * n.z) / n.y;
+  // how far down each camera looks: by the level, not by the hill
+  const falls = Math.atan(Math.cos(Y) * gz - Math.sin(Y) * gx),
+    nod = usual => {
+      const to = lookDown(usual, falls, cam.fov * 0.00873, s.fall ? 0 : rests);
+      return (nodding += (to - nodding) * (camInit ? 1 : 1 - Math.exp(-dt * 3)));
+    },
+    aim = (f, down) =>
+      at
+        .copy(want)
+        .addScaledVector(f, 6 * Math.cos(down))
+        .add(new V3(0, -6 * Math.sin(down), 0));
   let want = new V3(),
     at = new V3(),
     fov = 62,
@@ -187,17 +201,17 @@ export function camera(dt) {
     s.pose(false);
     const e = s.head.matrixWorld.elements,
       f = dirv(Y),
-      g = tan(dirv(lookYaw)),
       k = camInit ? 1 : 1 - Math.exp(-dt * 40);
     eye.lerp(new V3(e[12], e[13], e[14]).lerp(s.headPos(), Math.min(1, away)).sub(p), k); // in a trick it is let go, and does not turn over with him
     const hp = eye.clone().add(p);
+    // it goes round his head as he looks up and down, so his helmet stays where it is in the picture for that as well
+    const down = clamp(nod(0.48) + LY, -1.3, 1.45),
+      a = clamp(down + 0.5, -0.2, 1.7);
     want
       .copy(hp)
-      .addScaledVector(f, -0.5 - 2.2 * away)
-      .add(new V3(0, 0.74 + 0.25 * away, 0)); // room for him to turn in
-    at.copy(hp)
-      .addScaledVector(f, 6)
-      .add(new V3(0, clamp(g, -1.1, 0.4) * 3.6 - 2.5 - LY * 6, 0));
+      .addScaledVector(f, -0.89 * Math.cos(a) - 2.2 * away)
+      .add(new V3(0, 0.89 * Math.sin(a) + 0.25 * away, 0)); // room for him to turn in
+    aim(f, down);
     {
       const o = s.v
         .clone()
@@ -208,21 +222,16 @@ export function camera(dt) {
     }
     /* a little behind at speed, and it turns with his head */ fov = 96;
     lag = 30;
-    minH = 1;
+    minH = 0.4;
   } else if (mine) {
     // What he sees himself. His hands, poles and skis are where they really are. It rides on his head without the jolts, and the horizon stays nearly level, as people get sick otherwise
     s.pose(false);
     const e = s.head.matrixWorld.elements,
-      ahead = clamp(Math.atan(Math.sin(Y) * gx - Math.cos(Y) * gz), -0.9, 0.35) * 0.7 - (cam.aspect < 1 ? 0.34 : 0.4), // his ski tips are just in the picture
       k = camInit ? 1 : 1 - Math.exp(-dt * 11),
       f = dirv(Y);
     eye.lerp(new V3(e[12] - p.x + f.x * 0.05, e[13] - p.y + 0.03, e[14] - p.z + f.z * 0.05), k);
-    nodding += (ahead - nodding) * (camInit ? 1 : 1 - Math.exp(-dt * 3.5));
-    const up = clamp(nodding - LY, -1.35, 1.2);
     want.copy(p).add(eye);
-    at.copy(want)
-      .addScaledVector(f, 6 * Math.cos(up))
-      .add(new V3(0, 6 * Math.sin(up), 0));
+    aim(f, clamp(nod(0.57) + LY, -1.2, 1.35)); // on gentle ground his ski tips are just in the picture
     fov = 84;
     lag = 0;
     minH = 0.3;
@@ -234,9 +243,14 @@ export function camera(dt) {
       .copy(p)
       .addScaledVector(f, -D)
       .add(new V3(0, -g * D * 0.72 + 2.5 + far * 0.12 + LY * 4 + s.flex * 0.8, 0));
-    at.copy(p)
-      .addScaledVector(f, 5)
-      .add(new V3(0, clamp(g, -1, 0.5) * (far ? 2 : 4) + 1.1 + far * 0.15 + s.flex * 0.8, 0));
+    if (far)
+      at.copy(p)
+        .addScaledVector(f, 5)
+        .add(new V3(0, clamp(g, -1, 0.5) * 2 + 1.1 + far * 0.15 + s.flex * 0.8, 0));
+    else {
+      const him = Math.atan2(want.y - p.y - 1, D);
+      aim(f, clamp(Math.max(nod(0.32), him - cam.fov * 0.00873 * 0.62) + LY * 0.6, -0.9, 1.4)); // he stays in the picture
+    }
     /* it goes with his body, not with every bump under his skis */ fov = 60 + s.speed * 0.35;
     lag = 9;
   } else {

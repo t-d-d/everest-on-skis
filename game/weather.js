@@ -29,7 +29,7 @@ export function weather(dt) {
   G.reveal = clamp((G.reveal || 0.4) + dt * (o > G.bank && G.bank < 0.5 ? 0.22 : -0.02), 0.15, 1);
   clouds.uniforms.uBank.value = G.bank;
   clouds.uniforms.uBankY.value = G.by || HIGH;
-  clouds.uniforms.uDark.value = G.top || 0;
+  clouds.uniforms.uDark.value = (G.top || 0) * ss(0.4, 0.8, WX.ridge); // only thick cloud is dark: the sun shines through broken cloud
   const c = clouds.uniforms,
     o2 = afar();
   c.uSeaOut.value = WX.sea[G.morning ? 1 : 0];

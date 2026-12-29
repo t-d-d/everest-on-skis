@@ -6,6 +6,7 @@ import { hdrInit } from './hdr.js';
 import { sky, U, sunStep, lights, shadowInit, skyInit, lampsInit, shadowGround, torch } from './light.js';
 import { windStep, plumes, wispInit } from './wind.js';
 import { flakesStep, flakes, particles } from './snowfall.js';
+import { sluff, sluffStep } from './sluff.js';
 import { picture, resize, pictureInit, cloudShape, rt } from './picture.js';
 import { terr, terrain, live, settle, chunks, groundLook, groundMaps } from './tiles.js';
 import { MOUNTAIN } from './day.js';
@@ -182,6 +183,7 @@ Object.assign(G, {
   pace: Q,
   clock,
   weather,
+  sluffStep,
   lights,
   tiles: () => live,
   windStep,
@@ -276,6 +278,7 @@ async function boot() {
   skier.rocks = new Boulders(scene);
   skier.place(PLACES[0].x, PLACES[0].z, 0);
   particles();
+  sluff();
   trackInit();
   troddenInit();
   printsInit();

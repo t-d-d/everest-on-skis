@@ -72,3 +72,4 @@ Ideas from the testers. At most one is built an hour, on the test version (`next
 - 29 December, 12:05: started, and finished at 12:55, asked for by the owner: from far off, ice in the sun has a soft sheen and no longer glints like wet plastic
 - 29 December, 12:40: started, and finished at 13:43, asked for by the owner: close by, the glint on ice is broken up by bumps and dull patches, and wind crust is no longer one even white
 - 29 December, 13:29: started, and finished at 14:25, asked for by the owner: in a bad fall he slides and tumbles down the snow, and nothing throws him into the air
+- 29 December, 14:20: started, asked for by the owner: how steep the slope is shows. The view stays level and the slope drops away under it, tipping the phone down looks down for as long as it is held there, and on steep ground the snow he scrapes loose runs away below him

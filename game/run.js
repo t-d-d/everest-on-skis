@@ -10,6 +10,7 @@ import { homeOff, finish, lost, hint, abseil, night, newWay } from './flow.js';
 import { on, turned } from './pistes.js';
 import { pisteShow } from './forks.js';
 import { sprayStep } from './snowfall.js';
+import { sluffStep } from './sluff.js';
 import { trackAdd } from './track.js';
 import { printStep } from './prints.js';
 import { progress, T, hudAlt } from './core.js';
@@ -111,6 +112,7 @@ export function game(dt) {
     if (G.skier.rag) {
       for (let i = 0; i < n; i++) G.skier.ragStep(dt / n);
       sprayStep(dt);
+      sluffStep(dt);
       noises();
     }
     return;
@@ -128,6 +130,7 @@ export function game(dt) {
   trackAdd();
   printStep();
   sprayStep(dt);
+  sluffStep(dt);
   const s = G.stats;
   if (!G.skier.held) {
     s.t0 += dt;
