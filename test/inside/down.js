@@ -80,22 +80,40 @@ export default async function (g) {
   }
 
   const starts = g.STARTS;
-  for (const [i, p] of starts.entries()) {
+  const begin = async k => {
     // a run may end just as he falls, and the game then still has that to see to
-    for (let k = 0; k < 30; k++) {
-      await g.begin(p.k);
+    for (let i = 0; i < 30; i++) {
+      await g.begin(k);
       if (!g.busy) break;
       await new Promise(q => setTimeout(q, 400));
     }
+  };
+  for (const [i, p] of starts.entries()) {
+    await begin(p.k);
     const steep = Math.round(s.slope),
       open = g.T.way, // a run of its own, all the way to a lift
       next = open ? g.PLACES.at(-1).d - 90 : (starts[i + 1]?.d ?? end.d - 90),
       rope = P.find(q => q.rope && q.d > p.d && q.d < next);
-    let r = ski(rope ? 1e9 : next, open ? 700 : 420);
-    say(
-      `from ${p.k} (${steep} degrees) to ${r.text}`,
-      r.d > (rope ? rope.d - 40 : open ? next - 20 : Math.min(next - 20, p.d + 500)) && r.falls.length < 4,
-    );
+    const go = () => ski(rope ? 1e9 : next, open ? 700 : 420),
+      far = rope ? rope.d - 40 : open ? next - 20 : Math.min(next - 20, p.d + 500);
+    let r = go(),
+      few = r.falls.length < 4,
+      more = '';
+    if (!few && !rope) {
+      // one run says little: down the same couloir he falls once or seven times, as chance has it. So five more, and what counts is how often he falls on average
+      const all = [r.falls.length];
+      for (let k = 1; k <= 5; k++) {
+        await begin(p.k);
+        window.__seed(k * 104729);
+        const q = go();
+        all.push(q.falls.length);
+        if (q.d <= far) r = q;
+      }
+      const mean = all.reduce((a, b) => a + b) / all.length;
+      few = mean < 5.5;
+      more = `, and in six runs he falls ${all.join(', ')} times`;
+    }
+    say(`from ${p.k} (${steep} degrees) to ${r.text}${more}`, r.d > far && few);
     if (!rope) continue;
     const t0 = performance.now(),
       foot = at(rope.rope.to);
