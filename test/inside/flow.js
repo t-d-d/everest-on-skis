@@ -24,9 +24,6 @@ export default async function (g) {
   await tick(2);
   await sleep(4200);
   L.push(['rescued', g.skier.lost, g.stats.falls, g.busy]);
-  g.radio.again(g.skier);
-  await tick(5);
-  L.push(['again', document.getElementById('cap').textContent]);
   g.scout();
   L.push(['scout', g.state]);
   g.state = 'play';

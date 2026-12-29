@@ -241,28 +241,28 @@ export function homeOff() {
   }
   G.arr = 0;
 }
-// how it went: all of it at the bottom, and on the pause screen the main things so far, in one row
-function figures(where, all) {
+// how it went, at the bottom
+function figures() {
   const s = G.stats,
     m = Math.floor(s.t0 / 60),
     trick = G.skier.trick,
     rows = [
       ['Descent', Math.max(0, Math.round(hudAlt(s.top) - hudAlt(G.skier.p.y))).toLocaleString('en-GB') + ' m'],
       ['Skied', (s.dist / 1000).toFixed(1) + ' km'],
-      ['Time on skis', m + ' min' + (all ? ` ${Math.floor(s.t0 % 60)} s` : '')],
+      ['Time on skis', `${m} min ${Math.floor(s.t0 % 60)} s`],
       ['Top speed', Math.round(s.max * 3.6) + ' km/h'],
+      ['Rescues', s.falls],
     ];
-  if (all) rows.push(['Rescues', s.falls]);
-  if (all && trick.total) rows.push(['Tricks', trick.total.toLocaleString('en-GB') + (trick.best > 1 ? `, best run ×${trick.best}` : '')]);
-  if (all) rows.push([G.from.way ? 'Furthest from a piste' : 'Furthest from his line', Math.round(s.off) + ' m']);
-  $(where).innerHTML = rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+  if (trick.total) rows.push(['Tricks', trick.total.toLocaleString('en-GB') + (trick.best > 1 ? `, best run ×${trick.best}` : '')]);
+  rows.push([G.from.way ? 'Furthest from a piste' : 'Furthest from his line', Math.round(s.off) + ' m']);
+  $('stats').innerHTML = rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
 }
 export function finish() {
   mapHome();
   G.state = 'done';
   mine();
   $('end').textContent = END.done ?? DAY.done;
-  figures('stats', true);
+  figures();
   hud();
 }
 export function map(on) {
@@ -284,7 +284,6 @@ export function pause(on) {
   radio.stop();
   tilt.zero();
   G.state = on ? 'pause' : 'play';
-  if (on) figures('sofar');
   on ? snd.pause(true) : snd.on && snd.again();
   hud();
 } // going on makes a new way out for the sound, so a pause cures any silence

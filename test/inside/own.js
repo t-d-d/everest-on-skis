@@ -26,7 +26,6 @@ export default async function (g, { M = 'own' }) {
       wands: g.wandM[0].visible,
       boots: g.boots.visible,
       lineText: document.getElementById('line').textContent,
-      sayAgain: vis('bradio'),
       scoutBtn: vis('bscout'),
     };
     g.map(true);

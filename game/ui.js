@@ -100,6 +100,11 @@ const click = (i, f) =>
 function screens() {
   click('bcam', nextCam);
   click('bmap', () => map(G.state !== 'map'));
+  click('pset', () => {
+    const open = $('psets').hidden;
+    $('psets').hidden = !open;
+    $('pset').setAttribute('aria-expanded', open);
+  });
   click('bscout', scout);
   click('bskis', skis);
   click('bpause', () => pause(true));
@@ -117,7 +122,6 @@ function screens() {
     pause(false);
     recover();
   });
-  click('bradio', () => radio.again(G.skier));
   // what a new player does not need is folded away
   click('bset', () => {
     const open = $('set').hidden;

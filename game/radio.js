@@ -192,12 +192,6 @@ export class Radio {
     const dist = L > 170 ? 'd200' : L > 85 ? 'd100' : L > 48 ? 'd60' : 'd30';
     return { c, dist, off: pr.off, d: pr.d };
   }
-  again(s) {
-    const x = this.direction(s);
-    this.say(x.off > 170 ? ['off2', x.c, x.dist] : [x.c, x.dist], true);
-    this.last = this.t;
-    this.cls = x.c.replace('dn2', 'dn');
-  }
   ready(k) {
     return (this.cool[k] || 0) < this.t;
   }

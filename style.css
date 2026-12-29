@@ -34,7 +34,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opa
 @media(max-width:700px){[data-state=menu]::before,[data-state=done]::before,[data-state=pause]::before{background:linear-gradient(0deg,rgba(5,20,50,.93),rgba(5,20,50,.72) 65%,rgba(5,20,50,.1))}[data-state=menu] #labels{opacity:0}#picks button{white-space:nowrap}#picks i{font-size:13px}}
 #keys{left:auto;right:20px;bottom:20px;transform:none;width:auto;max-width:min(560px,calc(100vw - 320px));text-align:right;justify-content:flex-end}
 @media(max-width:700px){#keys{left:20px;right:20px;bottom:104px;max-width:none;text-align:left;font-size:14px}.touch #keys{bottom:150px;text-align:center}}
-body:not([data-guide~=radio]) :is(#bradio, .kr), body[data-guide=own] :is(#bscout, .kf) { display: none; }
+body[data-guide=own] :is(#bscout, .kf) { display: none; }
 body[data-guide=own] .key { display: none; }
 @media (max-width: 700px) {
   #picks { margin: 12px 0 10px; }
@@ -47,11 +47,12 @@ body[data-guide=own] .key { display: none; }
 .seg span::before { content: ""; box-sizing: border-box; flex: none; width: 20px; height: 20px; border-radius: 4px; border: 2px solid currentColor; }
 .seg input:checked + span::before { border: 0; background: var(--red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='M4 10.5l4 4 8-9'/%3E%3C/svg%3E"); }
 [data-state=pause] #pause { max-height: calc(var(--high) - 24px); overflow-y: auto; scrollbar-width: none; }
-#pause fieldset { margin: 10px 0 0; }
+#pause fieldset { margin: 10px 0 0; } #psets:not([hidden]) { display: grid; gap: 8px; }
+/* the pause is also for looking at the mountains: dark only under the words, until the settings are open */ [data-state=pause]:has(#psets[hidden])::before { background: linear-gradient(0deg, rgba(5, 20, 50, .5), rgba(5, 20, 50, .22) 50%, transparent 75%) !important; }
 @media (max-width: 700px), (max-height: 500px) { .seg { font-size: 16px; } [data-state=pause] #pause { bottom: 16px; } }
 @media (max-height: 500px) and (min-width: 560px) {
   [data-state=pause] #pause { grid-template-columns: 1fr 1fr; column-gap: 28px; width: min(820px, calc(100vw - 2 * max(4vw, 16px))); }
-  #pause > :is(h2, p, button) { grid-column: 1; } #pause fieldset { grid-column: 2; grid-row: 1 / 4; margin: 0; } #pause .opts { grid-column: 2; grid-row: 4 / 6; align-content: start; }
+  #pause > :is(h2, p, button) { grid-column: 1; } #psets { grid-column: 2; grid-row: 1 / 8; align-content: start; } #pause fieldset { margin: 0; }
 }
 [hidden] { display: none !important; }
 /* starts: name, then height and how hard it is, marked like a ski run */
@@ -74,40 +75,41 @@ body[data-guide=own] .key { display: none; }
 #which { grid-template-columns: repeat(2, 1fr); margin: 0 0 8px; } 
 #which input:checked + span { background: rgba(7, 26, 58, .85); box-shadow: inset 0 0 0 1.5px #f6f9fc; } #which span { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 50px; padding: 6px 12px; } #which span::before { display: none; } #which b { display: flex; align-items: center; gap: 7px; } .stage { font-style: normal; font-weight: 600; font-size: 11px; line-height: 16px; padding: 0 5px; border-radius: 3px; background: #ffd23f; color: #071a3a; } #which i { font-style: normal; font-size: 13px; opacity: .9; }
 /* while skiing: what he reads is at the top, what he presses is at the bottom, where hands cover the screen */
-:is([data-state=play], [data-state=scout]) #hud { display: block; position: fixed; left: max(16px, var(--l)); right: calc(62px + max(10px, var(--r))); top: max(10px, var(--t)); pointer-events: none; text-shadow: 0 1px 3px rgba(4, 14, 34, .6), 0 1px 14px rgba(4, 14, 34, .6); }
+[data-state=play] #hud { display: block; position: fixed; left: max(16px, var(--l)); right: calc(62px + max(10px, var(--r))); top: max(10px, var(--t)); pointer-events: none; text-shadow: 0 1px 3px rgba(4, 14, 34, .6), 0 1px 14px rgba(4, 14, 34, .6); }
 :is([data-state=play], [data-state=scout])::before { opacity: 1; background: linear-gradient(180deg, rgba(5, 20, 50, .42), rgba(5, 20, 50, .18) 70px, transparent 140px); }
 #nums { display: flex; gap: 20px; align-items: baseline; } #nums span { display: inline-flex; align-items: baseline; gap: 6px; } #nums b { font: italic 400 46px/1 var(--serif); font-variant-numeric: tabular-nums lining-nums; } #nums i { font-style: normal; font-size: 14px; }
+/* each has its place, wide enough for the largest, so that nothing moves as the numbers change */ #spd { width: 1.68em; text-align: right; } #slope { width: 1.54em; text-align: right; } #nums b { display: inline-block; white-space: nowrap; }
+/* standing still, there is only the mountain to look at */ #nums { transition: opacity .5s; } [data-still] #nums { opacity: 0; }
 #wedge { width: 30px; height: 26px; margin-left: -2px; fill: rgba(246, 249, 252, .4); stroke: currentColor; stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgba(4, 14, 34, .5)); }
 #where { display: flex; gap: 12px; align-items: baseline; font-size: 15px; white-space: nowrap; margin-top: 2px; } #altw { font-variant-numeric: tabular-nums; } #line { font-size: 14px; }
-:is([data-state=play], [data-state=scout]) #bpause { display: grid; place-items: center; position: fixed; top: max(10px, var(--t)); right: max(10px, var(--r)); width: 48px; height: 48px; padding: 0; }
-:is([data-state=play], [data-state=scout]) #btns { display: flex; gap: 6px; position: fixed; left: max(12px, var(--l)); bottom: max(12px, var(--b)); }
-#btns button { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 14px; font-size: 15px; white-space: nowrap; touch-action: none; }
+[data-state=play][data-still] #bpause { display: grid; place-items: center; position: fixed; top: max(10px, var(--t)); right: max(10px, var(--r)); width: 48px; height: 48px; padding: 0; }
+[data-state=play] #btns { display: flex; gap: 6px; position: fixed; left: max(12px, var(--l)); bottom: max(12px, var(--b)); }
+#btns button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; touch-action: none; }
 #btns svg, #bpause svg { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.touch :is(#bmap, #bradio) { width: 48px; justify-content: center; } .touch :is(#bmap, #bradio) span { display: none; }
-#btns #bscout { position: absolute; left: 0; bottom: 54px; } body:not([data-still]) #bscout { display: none; } /* it only works when he stands */
-#btns #bskis { position: absolute; left: 0; bottom: 108px; } #btns #bskis[hidden], [data-state=scout] #bskis, [data-foot] #bhop { display: none !important; }
+/* the camera's is always there. The rest come when he stands, around it, so that it never moves */ body:not([data-still]) :is(#bmap, #bscout) { display: none; } :is(#bmap, #bscout, #bskis, #bpause) { animation: come .3s; } @keyframes come { from { opacity: 0; } }
+#btns #bskis[hidden], [data-foot] #bhop, #bskis g:last-of-type, [data-foot] #bskis g:first-of-type { display: none !important; } [data-foot] #bskis g:last-of-type { display: block !important; }
 #keys .walk, [data-foot] #keys > p:not(.walk) { display: none; } [data-foot] #keys > .walk { display: block; }
 /* what the radio says, then notes about the place, one under the other */
 #say { position: fixed; z-index: 2; left: max(16px, var(--l)); right: max(16px, var(--r)); top: calc(100px + max(10px, var(--t))); pointer-events: none; } #cap, #note { position: static; transform: none; } #cap { margin: 0 auto 10px; } #cap:not(.on) { position: absolute; left: 50%; transform: translateX(-50%); } .touch #cap { font-size: 16px; }
 .touch #keys { left: 16px; right: 16px; bottom: calc(166px + max(12px, var(--b))); max-width: none; text-align: center; font-size: 14px; } .touch:has(#note.on) #keys { visibility: hidden; }
-@media (min-width: 560px) { #cap { position: fixed !important; top: max(12px, var(--t)); left: calc(230px + max(16px, var(--l))) !important; right: calc(62px + max(10px, var(--r))); margin: 0 auto; transform: none !important; max-width: min(620px, calc(100vw - 292px - max(16px, var(--l)) - max(10px, var(--r)))); } }
+@media (min-width: 560px) { #cap { position: fixed !important; top: max(12px, var(--t)); left: calc(250px + max(16px, var(--l))) !important; right: calc(62px + max(10px, var(--r))); margin: 0 auto; transform: none !important; max-width: min(620px, calc(100vw - 312px - max(16px, var(--l)) - max(10px, var(--r)))); } }
 @media (min-width: 1000px) { #cap { left: 290px !important; right: 290px; max-width: min(620px, calc(100vw - 580px)); } }
-@media (max-width: 340px) { #nums b { font-size: 38px; } #nums { gap: 14px; } :is([data-state=play], [data-state=scout]) #btns { gap: 4px; left: 8px; } #btns button { padding: 0 10px; gap: 6px; } }
+@media (max-width: 340px) { #nums b { font-size: 38px; } #nums { gap: 14px; } }
 @media (max-width: 380px) { .touch #cap { font-size: 15px; } #note h2 { font-size: 26px; } }
 @media (min-width: 560px) and (max-width: 660px) { .touch #cap { font-size: 14px; padding: 6px 12px; } }
 #toast { top: 32%; }
 /* the camera button: a picture of the view he has, and a dot for each of the four, in the order the button goes through them (game/cameras.js) */
-#btns #bcam { position: relative; width: 56px; padding: 0 0 10px; justify-content: center; gap: 0; } #bcam svg { width: 27px; height: 27px; } #bcam g { display: none; }
+#btns #bcam { position: relative; width: 56px; padding: 0 0 10px; } #bcam svg { width: 27px; height: 27px; } #bcam g { display: none; }
 #bcam[data-v="0"] g:nth-child(1), #bcam[data-v="1"] g:nth-child(2), #bcam[data-v="2"] g:nth-child(3), #bcam[data-v="3"] g:nth-child(4) { display: inline; }
 #bcam i { position: absolute; bottom: 5px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: currentColor; opacity: .38; } #bcam i:nth-of-type(1) { transform: translateX(-13.5px); } #bcam i:nth-of-type(2) { transform: translateX(-4.5px); } #bcam i:nth-of-type(3) { transform: translateX(4.5px); } #bcam i:nth-of-type(4) { transform: translateX(13.5px); }
 #bcam[data-v="0"] i:nth-of-type(1), #bcam[data-v="3"] i:nth-of-type(2), #bcam[data-v="1"] i:nth-of-type(3), #bcam[data-v="2"] i:nth-of-type(4) { opacity: 1; }
 /* on a phone the buttons are in the middle: his thumbs are at the two sides */
-.touch:is([data-state=play], [data-state=scout]) #btns { left: 50%; transform: translateX(-50%); } .touch #btns :is(#bscout, #bskis) { left: 50%; transform: translateX(-50%); }
-@media (max-width: 340px) { .touch #btns button { height: 44px; } .touch :is(#bmap, #bradio) { width: 44px; } .touch #btns #bcam { width: 50px; } .touch:is([data-state=play], [data-state=scout]) #btns { gap: 3px; } .touch #keys { font-size: 13px; bottom: calc(162px + max(12px, var(--b))); } }
+.touch[data-state=play] #btns { left: calc(50% - 28px); } .touch #btns :is(#bmap, #bskis) { position: absolute; } .touch #btns #bmap { right: calc(100% + 6px); } .touch #btns #bscout { position: absolute; left: calc(100% + 6px); } .touch #btns #bskis { left: 4px; bottom: 54px; }
+@media (max-width: 340px) { .touch #btns button { height: 44px; } .touch #btns button:not(#bcam) { width: 44px; } .touch #btns #bcam { width: 50px; } .touch[data-state=play] #btns { left: calc(50% - 25px); } .touch #keys { font-size: 13px; bottom: calc(162px + max(12px, var(--b))); } }
 /* sideways there is room just inside each thumb, which leaves the snow in front of him clear */
 @media (orientation: landscape) and (min-width: 560px) {
-  .touch:is([data-state=play], [data-state=scout]) #btns { left: clamp(100px, 16vw, 170px); right: max(clamp(112px, 14.5vw, 150px), 98px + var(--r)); transform: none; pointer-events: none; } .touch #btns button { pointer-events: auto; } .touch #bmap { margin-left: auto; }
-  .touch #btns :is(#bscout, #bskis) { left: 62px; bottom: 0; transform: none; } .touch #btns #bskis { left: auto; right: 0; bottom: 54px; } .touch #keys { left: max(16px, var(--l)); right: auto; top: calc(102px + max(10px, var(--t))); bottom: auto; width: min(330px, 46vw); text-align: left; } /* in the corner, like the notes */
+  .touch[data-state=play] #btns { left: clamp(100px, 16vw, 170px); } .touch #btns :is(#bmap, #bscout, #bskis) { position: static; }
+  .touch #keys { left: max(16px, var(--l)); right: auto; top: calc(102px + max(10px, var(--t))); bottom: auto; width: min(330px, 46vw); text-align: left; } /* in the corner, like the notes */
 }
 @media (max-width: 420px), (max-height: 500px) { #which span { padding: 6px 8px; } #which i { font-size: 12px; } }
 @media (max-height: 500px) { #which span { min-height: 36px; padding: 2px 8px; gap: 0; } #which b, #which i { line-height: 1.2; } #which { row-gap: 8px; } }
@@ -166,14 +168,14 @@ body[data-guide=own] .key { display: none; }
 @media (max-width: 389px) { #nums #snow { padding: 0 5px; } #nums #snow span { display: none; } } /* no room for the name */
 [data-state=play] #sign.on ~ :is(#cap, #note) { display: none; } /* one thing to read at a time */
 @media (min-width: 560px) { /* sideways the middle of the top is for the sign, so the badge goes under his height */
-  #sign { position: fixed; top: max(8px, var(--t)); left: calc(230px + max(16px, var(--l))); right: calc(62px + max(10px, var(--r))); max-width: calc(100vw - 292px - max(16px, var(--l)) - max(10px, var(--r))); }
+  #sign { position: fixed; top: max(8px, var(--t)); left: calc(250px + max(16px, var(--l))); right: calc(62px + max(10px, var(--r))); max-width: calc(100vw - 312px - max(16px, var(--l)) - max(10px, var(--r))); }
   #nums #snow { position: absolute; left: 0; top: 73px; height: 24px; } #line { margin-top: 1px; } #line:not(:empty) { padding-left: 38px; } #hud:has(#line:not(:empty)) #nums #snow { padding: 0 5px; } #hud:has(#line:not(:empty)) #nums #snow span { display: none; }
 }
 @media (min-width: 1000px) { #sign { left: 290px; right: 290px; max-width: none; } }
 @media (min-width: 560px) and (max-width: 700px) { #sign { gap: 8px; padding: 5px 12px 5px 8px; } #sign svg { width: 32px; height: 32px; } #sign b { font-size: 21px; } #sign i { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { #sign.on, #sign.on:is(.rock, .crevasse) { animation: none; } }
 #runs { margin: 4px 0 14px; } #copyruns { margin-top: 8px; } #runtext { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; font-size: 13px; }
-#sofar { margin: 4px 0 10px; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 8px; } #sofar div { flex-direction: column-reverse; justify-content: flex-end; gap: 0; } #sofar dt { font-size: 13px; } #sofar dd { font-size: 17px; }
-@media (max-height: 500px) { #pause h2 { font-size: 34px; } [data-state=pause] #pause { row-gap: 5px; } #sofar { margin: 0 0 4px; } }
+
+@media (max-height: 500px) { #pause h2 { font-size: 34px; } [data-state=pause] #pause { row-gap: 5px; } }
 /* while the feel of it is tried out, see feel.js */
 #feel { grid-column: 1 / -1; font-size: 14px; } #feel summary { min-height: 44px; line-height: 44px; cursor: pointer; } #feel label { display: grid; } #feel span { display: flex; justify-content: space-between; gap: 12px; } #feel b { font-weight: 600; white-space: nowrap; } #menu #feel input, #feel input { width: 100%; height: 36px; margin: 0; accent-color: var(--red); touch-action: pan-y; }

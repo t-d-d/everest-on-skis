@@ -15,7 +15,7 @@ import { iceAt, height, along, progress, T } from './core.js';
 import { radio, snd } from './voice.js';
 import { pace, game, hop, skis, flying } from './run.js';
 import { camera, setCam, nextCam, nthCam, snap, shotList, HEAD, GOGGLES } from './cameras.js';
-import { scoutCam, shotCam, shot, SHOT, scout, shotSkip } from './shots.js';
+import { scoutCam, scoutEnd, shotCam, shot, SHOT, scout, shotSkip } from './shots.js';
 import { opening, flyCam, flySkip, flight } from './fly.js';
 import { overview, labels, zoomBy, mapZoom, mapSlide } from './overview.js';
 import { weather } from './weather.js';
@@ -102,7 +102,9 @@ function frame(dt) {
   else if (G.state === 'intro')
     shotCam(G.manual ? dt : Math.min(0.25, G.raw || dt)); /* true time, so a slow phone does not get a slow shot */
   else if (G.state === 'fly' || G.state === 'wait') flyCam(G.manual ? dt : Math.min(0.25, G.raw || dt));
-  else if (G.state !== 'pause') overview(dt);
+  else if (G.state === 'pause') {
+    if (G.skier.speed < 0.8) camera(dt); // you can look round. If he was moving, the picture stands still as well
+  } else overview(dt);
   const ran = G.crew.step(dt, G.skier, cam.position, U.uSun.value, G.state === 'play' && !G.busy);
   for (const v of G.crew.claps.splice(0)) if (v > 0.02 && G.state !== 'pause') snd.clap(v);
   if (ran && G.state === 'play' && !G.skier.fall && !G.skier.lost) G.skier.crash(ran);
@@ -239,6 +241,7 @@ Object.assign(act, {
   flying,
   hurry,
   scout,
+  back: scoutEnd,
   map,
   pause,
   recover,
@@ -246,7 +249,6 @@ Object.assign(act, {
   mapZoom,
   mapSlide,
   skip: () => (G.state === 'fly' ? flySkip() : shotSkip()),
-  again: () => radio.again(G.skier),
 });
 async function boot() {
   let got = 0;

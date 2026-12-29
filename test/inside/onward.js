@@ -51,13 +51,12 @@ export default async function (g) {
   g.K.arrowup = 0;
   while (g.busy) await wait(30);
   $('bpause').click();
-  const now = $('sofar').innerText.replace(/\s+/g, ' ');
-  ok(g.state === 'pause' && /^Descent \d+ m Skied [\d.]+ km Time on skis \d+ min Top speed \d+ km\/h$/.test(now), `paused: ${now}`);
+  ok(g.state === 'pause' && !/\d/.test($('pause').innerText), `paused, with no figures: ${$('pause').innerText.replace(/\s+/g, ' ')}`);
   $('resume').click();
   g.finish();
   const then = $('stats').innerText.replace(/\s+/g, ' ');
   ok(
-    /Descent.*Skied.*Time on skis 0 min [1-9]\d* s.*Top speed [1-9].*Rescues.*Furthest/.test(then) && !/-0/.test(now + then),
+    /Descent.*Skied.*Time on skis 0 min [1-9]\d* s.*Top speed [1-9].*Rescues.*Furthest/.test(then) && !/-0/.test(then),
     `at the bottom, ${$('end').textContent}: ${then}`,
   );
   ok($('done').querySelectorAll('button').length === 2, 'and two buttons: again, or another start');

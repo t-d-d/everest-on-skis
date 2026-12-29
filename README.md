@@ -43,12 +43,11 @@ Then go to http://localhost:8000, or straight to a mountain, such as http://loca
 | B | Small hop, on the Brévent and Yr Wyddfa |
 | B held and an arrow, in the air | A trick, on the same two: sideways spins him, up or down flips him, two at once do both. Hold it to go round again |
 | C, or 1 to 4 | Camera: head cam, goggles, follow, drone |
-| R | Radio: say again |
-| F | Scout with the drone (when stopped) |
-| M | Full route map |
+| F | Standing still: the drone flies ahead, all the way down. Any key, or a tap, comes back |
+| M | Standing still: the map |
 | Backspace | Go back to a safe spot |
 | H | Hide the display |
-| Esc / P | Pause |
+| Esc, or P standing still | Pause |
 
 Drag to look around and scroll to zoom. On the map, use + and −, scroll, or pinch; two fingers together slide it. On a touch screen, put a thumb anywhere and drag to ski: up to go, sideways to steer, down to slow. Put it down and hold it still, and he stops. That works only with a fresh press: once the thumb has moved it only steers, until you lift it. With no thumb down he skis on the way he is going. The view hangs on the level and not on the hill, so a steep slope drops away below him, and when he sits he looks straight out. Turn the phone to look to the side, and he soon looks ahead again. Tip it flatter to look down the slope, and he keeps looking there for as long as you hold it so; level is how you held it as you set off, or as you came back from a pause. Or drag with two fingers (with the drone, two fingers move it, and moving the phone does nothing). **Move phone to look** in the settings turns that off.
 
@@ -80,7 +79,7 @@ Pulled back and slow, he side-slips with his skis across the hill. Move the thum
 
 While this is being tried out, **Try the feel** in the settings and on the pause screen has a slider for each number in it, with the best guess in the middle (`game/feel.js`). The run data says which ones were moved.
 
-From every start you ski all the way down. When you pass a place you could have started from, you are told how hard it is from there. Stop when you like: **Pause** shows how far you have come, and from there you can carry on or choose another start.
+From every start you ski all the way down. When you pass a place you could have started from, you are told how hard it is from there. Stop when you like. While he stands still the speed and slope go, and the buttons come: the map, the drone, his skis and **Pause**, from where you can look round, change the settings, carry on or choose another start.
 
 He only stands still with his skis across the hill, or where it is nearly flat. Point them down a slope and he goes.
 

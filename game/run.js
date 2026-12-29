@@ -102,7 +102,16 @@ const kit = () => {
     t = s.foot ? 'Skis on' : 'Skis off';
   document.body.toggleAttribute('data-foot', s.foot);
   b.hidden = !(s.foot || s.held) || !!s.fall || !!G.home || !!G.arr;
-  if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
+  if (b.title !== t) b.setAttribute('aria-label', (b.title = t));
+};
+// Standing still, he has the buttons for all that takes your eyes off the snow: the map, the drone, his skis, and the pause. While he moves there is only the camera's
+let moved = 0; // when he last did
+const standing = () => {
+  const s = G.skier,
+    t = performance.now(),
+    down = s.fall || s.lost || G.busy;
+  if (down || (!s.held && s.speed > 0.3)) moved = t;
+  document.body.toggleAttribute('data-still', !down && (s.held || t - moved > 600)); // stuck, he stands too
 };
 let hT = 0;
 export function game(dt) {
@@ -173,13 +182,10 @@ export function game(dt) {
       h = l * Math.tan(a);
     $('wedge').firstChild.setAttribute('d', `M2 ${(24.5 - h).toFixed(1)}V24.5H${(2 + l).toFixed(1)}Z`);
   }
-  /* a small picture of how steep it is */ document.body.toggleAttribute('data-still', !!G.skier.held || G.skier.speed < 0.8);
+  standing();
   kit();
   if (T.way) pisteShow(p.off < (on(p.d).p.shown ? 140 : 60) ? on(p.d).p : null);
   else $('place').textContent = near.n;
-  const hh = Math.floor(G.hours),
-    mm = Math.floor((G.hours - hh) * 60);
-  $('now').textContent = `${$('place').textContent}, ${$('alt').textContent} m, ${hh}:${String(mm).padStart(2, '0')}`;
   if (ROPE && !G.busy && !G.skier.taken && !G.skier.fall && !G.skier.lost && Math.hypot(ROPE.x - G.skier.p.x, ROPE.z - G.skier.p.z) < 260) {
     const a = progress(G.skier.p.x, G.skier.p.z),
       f = place(ROPE.rope.to);

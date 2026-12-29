@@ -88,6 +88,21 @@ export function setCam(i) {
 }
 let rest = 0; // how long he has stood still since he last skied or stepped round, s
 let rise = 0; // how far the drone is held up off the snow, m
+let aside = 0; // how far the picture is turned, so that he does not stand behind the buttons
+// Paused, on a wide screen, he stands in the middle of the room they leave
+const UP = new V3(0, 1, 0);
+function sideways(dt, paused) {
+  let to = 0;
+  if (paused && innerWidth > innerHeight) {
+    const free = ($('resume').getBoundingClientRect().right + innerWidth) / innerWidth - 1, // where that is, from -1 to 1
+      th = Math.tan(cam.fov * 0.00873) * cam.aspect;
+    cam.updateMatrixWorld();
+    const him = G.skier.p.clone().addScaledVector(UP, 1).applyMatrix4(cam.matrixWorldInverse);
+    if (him.z < -0.3 && Math.abs(him.x / him.z) < th) to = clamp(Math.atan(free * th) - Math.atan(-him.x / him.z), 0, 0.9);
+  }
+  aside += (to - aside) * (1 - Math.exp(-dt * 6));
+  if (aside > 0.001) cam.rotateOnWorldAxis(UP, aside);
+}
 export function camera(dt) {
   const s = G.skier,
     p = s.p,
@@ -322,4 +337,5 @@ export function camera(dt) {
     cam.rotateZ((Math.random() - 0.5) * k);
   }
   setFov(fov, mine ? 0.1 : 0.25); // his own arms are close to his eyes
+  sideways(dt, G.state === 'pause' && !mine);
 }

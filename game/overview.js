@@ -123,7 +123,7 @@ const names = () => {
   ];
 };
 export function labels() {
-  const on = G.state === 'menu' || G.state === 'map' || G.state === 'done';
+  const on = G.state === 'menu' || G.state === 'map' || G.state === 'scout' || G.state === 'done';
   lab.style.display = on ? '' : 'none';
   if (!on) return;
   const L = [

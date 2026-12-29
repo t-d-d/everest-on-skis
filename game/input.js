@@ -6,7 +6,7 @@ import { clamp } from './math.js';
 import { toast } from './hud.js';
 import { FEEL } from './feel.js';
 
-export const act = {}; // { nextCam, nthCam, hurry, hop, skis, flying, scout, map, pause, recover, skip, again, zoomBy, mapZoom, mapSlide }
+export const act = {}; // { nextCam, nthCam, hurry, hop, skis, flying, scout, map, pause, recover, skip, back, zoomBy, mapZoom, mapSlide }
 export const K = {};
 export const inp = { steer: 0, go: false, back: 0, stop: false, throw: 0, flick: null, hold: false }; // throw: how much of his weight he has thrown over since the last step, to his right (1 is all of it) or left. flick, hold: a trick, see tricks.js
 export const look = { x: 0, y: 0, t: 9 }; // how far the player has turned the view, and how long ago
@@ -66,6 +66,8 @@ const flickStep = e => {
   Object.assign(flicked, { from: a, x, y });
 };
 let tuck = 0; // seconds for which he goes on as he took off, after a trick, whatever the thumb is doing
+// for what he does only standing still. Escape, and back twice on a phone, pause at any time: somebody may be at the door
+const still = () => document.body.hasAttribute('data-still') || void toast('Stop first');
 addEventListener('keydown', e => {
   if (e.target.closest?.('input')) return;
   const k = e.key.toLowerCase();
@@ -87,12 +89,12 @@ addEventListener('keydown', e => {
     if (k >= '1' && k <= '4') act.nthCam(+k - 1);
     if (k === ' ' || k === 'enter') act.hurry();
     if (k === 'f') act.scout();
-    if (k === 'm') act.map(true);
-    if (k === 'r') act.again();
+    if (k === 'm') still() && act.map(true);
     if (k === 'backspace') act.recover();
     if (k === 'h') document.body.classList.toggle('clean');
-    if (k === 'escape' || k === 'p') act.pause(true);
-  } else if (G.state === 'map') {
+    if (k === 'escape' || (k === 'p' && still())) act.pause(true);
+  } else if (G.state === 'scout') act.back();
+  else if (G.state === 'map') {
     if (k === '+' || k === '=') act.zoomBy(-0.55);
     if (k === '-') act.zoomBy(0.55);
     if (k === 'm' || k === 'escape') act.map(false);
@@ -130,7 +132,10 @@ export const pinchStep = () => {
   act.mapSlide(q[1] - pinch[1], q[2] - pinch[2]);
   pinch = q;
 }; // once a frame, when both fingers have reported
-addEventListener('pointerup', () => act.skip());
+addEventListener('pointerup', () => {
+  act.skip();
+  if (G.state === 'scout') act.back();
+});
 // a tap on the picture, begun once he is down, skips the rest of a fall. A finger that was already there, or that stays, does not
 {
   let tap = null;
@@ -326,7 +331,10 @@ addEventListener('popstate', () => {
   } else if (G.state === 'map') {
     act.map(false);
     guard();
-  } else if (G.state === 'play' || G.state === 'scout') {
+  } else if (G.state === 'scout') {
+    act.back();
+    guard();
+  } else if (G.state === 'play') {
     if (twice) {
       act.pause(true);
       toast('Back again to leave');
