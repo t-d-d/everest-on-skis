@@ -70,3 +70,4 @@ Ideas from the testers. At most one is built an hour, on the test version (`next
 - 28 December, 23:58: started, and finished at 00:41, asked for by the owner: a tap skips a fall also once he has reached the bottom, as the hint says
 - 29 December, 10:08: started, and finished at 10:51, asked for by the owner: with HDR on, the sun glinting on ice no longer glares. It keeps its ripples, and only the sun itself is still dazzling
 - 29 December, 12:05: started, asked for by the owner: from far off, ice in the sun has a soft sheen and no longer glints like wet plastic
+- 29 December, 12:40: started, asked for by the owner: close by, the glint on ice is broken up by bumps and dull patches, and wind crust is no longer one even white
