@@ -79,17 +79,16 @@ for (const [f, want] of Object.entries(pages()))
   if (!fs.existsSync(at(f)) || read(f) !== want) bad.push(`${f} is not what the mountains say now. Run node tools/pages.mjs`);
 // what nobody on a mountain would say to a skier. How the controls work is for the screen to show, never for the crew
 const GAME = new RegExp(
-    '\\b(' +
-      [
-        'thumbs?|fingers?|tap(s|ped|ping)?|swip(e|es|ed|ing)|drag(s|ged|ging)?|press(es|ed|ing)?|pinch|scroll|click(s|ed|ing)?', // what his hands do
-        'buttons?|keys?|keyboard|arrows?|space ?bar|joystick|mouse|controls?|touch ?screen', // on what
-        'screen|phone|menu|settings|icons?|captions?|badge', // what is on the screen
-        'game|players?|score|respawn|checkpoint|dots', // and that it is a game at all
-      ].join('|') +
-      ')\\b',
-    'i',
-  ),
-  STILL = { 'brevent.bellin': 'dots' }; // said before there was this rule. To go when it is next recorded
+  '\\b(' +
+    [
+      'thumbs?|fingers?|tap(s|ped|ping)?|swip(e|es|ed|ing)|drag(s|ged|ging)?|press(es|ed|ing)?|pinch|scroll|click(s|ed|ing)?', // what his hands do
+      'buttons?|keys?|keyboard|arrows?|space ?bar|joystick|mouse|controls?|touch ?screen', // on what
+      'screen|phone|menu|settings|icons?|captions?|badge', // what is on the screen
+      'game|players?|score|respawn|checkpoint|dots', // and that it is a game at all
+    ].join('|') +
+    ')\\b',
+  'i',
+);
 for (const [words, wrong] of [
   ['Thumb up to go.', true],
   ['Press and hold to stop.', true],
@@ -103,8 +102,7 @@ const general = json('assets', 'radio.json'),
   phrases = json('tools', 'phrases.json'),
   same = (ix, k, words, from) => {
     const [said] = words.match(GAME) ?? [];
-    if (said && STILL[k] !== said)
-      bad.push(`${from}: in ${k} the radio says "${said}". The crew never talk about the controls or the game`);
+    if (said) bad.push(`${from}: in ${k} the radio says "${said}". The crew never talk about the controls or the game`);
     if (!ix[k]) bad.push(`${from}: nothing recorded for ${k}. Run tools/say.py`);
     else if (ix[k][2] !== words) bad.push(`${from}: ${k} was recorded with other words. Run tools/say.py`);
   };
@@ -137,7 +135,7 @@ for (const m of MOUNTAINS) {
       if (!a || !b || Math.hypot(a.at(-1)[0] - b[0][0], a.at(-1)[1] - b[0][1]) > 2)
         bad.push(`${home}: ${k} does not begin where ${p.k} ends`);
     }
-    if ((p.grade === 'off') !== p.shown > 0) bad.push(`${home}: ${p.k} needs both the grade off and shown, or neither`);
+    if (p.shown && p.grade !== 'off') bad.push(`${home}: ${p.k} is shown only part of the way, and is marked`);
     if (p.next.length > 2) bad.push(`${home}: more than two ways on from ${p.k}`);
   }
   for (const d of m.descents) {

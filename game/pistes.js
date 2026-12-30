@@ -8,7 +8,9 @@ const AHEAD = 260, // metres before a fork that its other branch is shown
   PAST = 70; // and how far beyond it, if he has not taken it
 export const SURE = 60; // metres down a way that nobody marks, before it is taken to be his
 
-// Some of the pieces are no pistes, but known ways down that nobody marks. They have `shown`: the metres to where he drops in. The way is drawn that far, and has no poles or signs
+// Some of the pieces are no pistes, but known ways down that nobody marks: no poles and no signs. The way is drawn all along them, or with `shown` only for so many metres, to where he drops in
+export const wild = p => p.grade === 'off';
+export const NEAR = p => (wild(p) ? 140 : 60); // metres to the side within which he is still on it
 export const piece = k => T.pistes.find(p => p.k === k);
 const first = ks => {
   const c = ks.map(piece);
@@ -28,7 +30,7 @@ export function take(ks) {
   measure(T.line);
   T.way = c.map((p, i) => ({ p, d: T.line.d[at[i]] }));
 }
-export const marked = () => T.pistes.filter(p => !p.shown);
+export const marked = () => T.pistes.filter(p => !wild(p));
 // the piece d metres down his way
 export const on = d => T.way.findLast(w => w.d <= d + 0.01) ?? T.way[0];
 // where he has come to. Gives the piece he has turned into, if it is not on his way
@@ -40,7 +42,7 @@ export function turned(x, z) {
   for (const p of T.pistes) {
     if (T.way.some(w => w.p === p)) continue;
     const o = progress(x, z, p);
-    if (o.off < m && o.d > (p.shown ? SURE : 8)) {
+    if (o.off < m && o.d > (wild(p) ? SURE : 8)) {
       m = o.off;
       to = p;
     }
