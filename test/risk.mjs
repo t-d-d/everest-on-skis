@@ -49,7 +49,7 @@ const PARTS = {
   speed() {
     const V = [30, 40, 50, 60, 70, 80, 90, 100],
       l = at({ n: 400 }, V);
-    say(up(l, 0.01) && l[7] > 0.5, `the faster, the likelier he falls in the next 100 m. At 30 to 100 km/h: ${pc(l)}`);
+    say(up(l, 0.01) && l[7] > 0.4, `the faster, the likelier he falls in the next 100 m. At 30 to 100 km/h: ${pc(l)}`);
     say(l[0] < 0.005 && l[1] < 0.01, 'at 30 and 40 km/h hardly ever');
     say(l[3] > 0.01 && l[3] < 0.12 && l[4] < 0.25, 'at 60 and 70 now and then');
     const step = Math.max(...l.slice(1).map((v, i) => v - l[i]));

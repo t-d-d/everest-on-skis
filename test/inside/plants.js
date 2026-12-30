@@ -230,7 +230,7 @@ export default async function (g) {
       same = a.distanceTo(way(true)),
       off = a.distanceTo(way(false));
     say(
-      off <= same * 2 + 1e-6,
+      off <= Math.max(0.03, same * 2), // the stones knock him by luck, so not to the millimetre
       `he goes just where he went without it: ${off.toFixed(4)} m apart, and two runs without it ${same.toFixed(4)} m`,
     );
   }

@@ -1,5 +1,6 @@
 // How hard he presses on the snow and what his legs do about it, on made-up hollows, crests and bumps, against sums done on paper. Takes a few seconds: node test/press.mjs
 import { ski, G, D, clamp, PLAY } from './ski.mjs';
+import { MOUNTAIN } from '../game/day.js';
 PLAY.eases = false;
 let failed = 0;
 const say = (good, text) => {
@@ -136,6 +137,42 @@ const bend = R => d => (d < 10 ? 0 : (d - 10) ** 2 / 2 / R),
     into.every((v, i) => !i || v >= into[i - 1]) && into[3] > into[0] + 0.2,
     `the sharper the bottom of a slope, the more it throws him: ${into.map(f).join(', ')} of what he can stand`,
   );
+}
+// ---- he jumps
+{
+  MOUNTAIN.freestyle = true;
+  const up = (shape, at, kmh = 45, snow = {}) => {
+      let done = false,
+        most = 0;
+      ski(
+        { slope: 20, snow: { shape, ...snow }, v: kmh / 3.6, secs: 4.5 },
+        {
+          seen: ({ s }) => {
+            if (!done && -s.p.z > at) done = s.hop();
+            most = Math.max(most, s.air);
+          },
+        },
+      );
+      return most;
+    },
+    bump = d => (d < 20 || d > 36 ? 0 : 0.3 * (1 - Math.cos(((d - 20) * 6.2832) / 16))), // 60 cm high, its top at 28 m
+    edge = d => -Math.max(0, d - 40) * 0.18;
+  const flat = [10, 25, 45, 65].map(k => up(() => 0, 20, k));
+  say(
+    Math.min(...flat) > 0.2 && Math.max(...flat) < 0.5,
+    `on even snow it is a small one, at any speed: ${flat.map(f).join(', ')} s in the air`,
+  );
+  for (const [what, shape, at] of [
+    ['a bump', bump, 28],
+    ['an edge', edge, 40],
+  ]) {
+    const l = [-3.5, 0, 4].map(o => up(shape, at + o));
+    say(
+      up(shape, 1e9) < 0.05 && l[0] > flat[2] * 2 && l[0] > l[1] && l[1] > l[2],
+      `off ${what}, just before it, on it and past it: ${l.map(f).join(', ')} s. If he does not jump he stays on the snow`,
+    );
+  }
+  MOUNTAIN.freestyle = false;
 }
 // ---- and what it does to a turn
 {

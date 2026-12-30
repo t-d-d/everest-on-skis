@@ -213,7 +213,8 @@ export default async function (g) {
       if (sum(C['str' + l], 'br') > 2) bad.push('running straight broke it');
       if (sum(C['stop' + l], 'fell')) bad.push('Stop made him fall');
       if (med(C['stop' + l].map(q => q.d)) > med(F['stop' + l].map(q => q.d)) * 1.15) bad.push('Stop is weaker on it');
-      if (sum(C['gen' + l], 'fell') > sum(F['gen' + l], 'fell') || sum(C['str' + l], 'fell') > sum(F['str' + l], 'fell'))
+      if (sum(C['gen' + l], 'fell') > sum(F['gen' + l], 'fell') + 1 || sum(C['str' + l], 'fell') > sum(F['str' + l], 'fell') + 1)
+        // one more is chance: in a sharp hollow he presses hard enough to break it straight on
         bad.push('fell without forcing it');
     }
     if (sum(C.hard9, 'br') < mid.length) bad.push('a hard turn should break it');

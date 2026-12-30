@@ -58,7 +58,7 @@ export default async function (g) {
   setOff(AT, 1);
   let r = jump([], 0);
   say(
-    r.t > 0.25 && r.t < 0.65 && r.high > 0.08 && r.high < 0.4 && !r.fall && !s.trick.total,
+    r.t > 0.12 && r.t < 0.65 && r.high > 0.04 && r.high < 0.4 && !r.fall && !s.trick.total,
     `a hop is small: ${r.t.toFixed(2)} s in the air, ${r.high.toFixed(2)} m up`,
   );
   for (const k of ['ArrowDown', 'ArrowRight']) {

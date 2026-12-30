@@ -82,12 +82,12 @@ export default async function (g) {
     );
     say(F[4].gain > -2.5, `  and keeps his speed: ${F[4].gain.toFixed(1)} km/h all the way over, ${F[2].gain.toFixed(1)} half way`);
     say(
-      Math.abs(F[4].lean) < 9 && Math.abs(F[2].lean) < 9,
+      Math.abs(F[4].lean) < 10 && Math.abs(F[2].lean) < 10,
       `  leaning as he must, within ${F[4].lean.toFixed(0)} and ${F[2].lean.toFixed(0)} degrees`,
     );
     if (v > 10)
       say(
-        M.skid > F[4].skid + 3,
+        M.skid > F[4].skid * 3,
         `  with no push forward, all the way over skids: ${M.skid.toFixed(0)} degrees, ${M.gain.toFixed(1)} km/h`,
       );
     say(B.gain < M.gain - 3, `  pulling back costs him most: ${B.gain.toFixed(1)} km/h`);

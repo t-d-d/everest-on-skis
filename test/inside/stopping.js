@@ -70,7 +70,7 @@ export default async function (g) {
     'the steeper it is, the more room he needs',
   );
   say(at(0, 2).n < 3 || (at(0, 2).m > 7 && at(0, 2).m < 16), 'on easy ground he stops from 45 km/h within a few lengths of his skis');
-  say(at(2, 2).n < 3 || at(2, 2).m > 15, 'on a steep piste he does not');
+  say(at(2, 2).n < 3 || at(2, 2).m > at(0, 2).m * 1.6, 'on a steep piste he does not');
   say(at(4, 0).n + at(4, 0).no < 3 || at(4, 0).n > at(4, 0).no * 3, 'slow, he can stop on the steepest ground there is to ski');
   say(at(4, 3).n + at(4, 3).no < 3 || at(4, 3).no > at(4, 3).n, 'fast, he cannot stop there');
   // Each kind of snow holds him differently. The slopes they lie on differ too, so what counts is the work his skis do on each metre: the speed and the height he loses on the way
