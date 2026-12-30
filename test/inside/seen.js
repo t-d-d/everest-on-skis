@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { R, scene, cam } from '/game/render.js';
 import { settle } from '/game/tiles.js';
+import { low } from '/game/snowfall.js';
 import { face } from './helpers.js';
 
 export default async function (g, { every = 300, w = 160, only = '' } = {}) {
@@ -43,8 +44,10 @@ export default async function (g, { every = 300, w = 160, only = '' } = {}) {
       m.material = ski ? skis : body;
       m.renderOrder = ski ? 98 : 99; // his boots and legs in front of his skis
     }
+    low.visible = false; // grains blowing past are thin and seen through: they tint him, and hide nothing
     const all = count(true),
       seen = count(false);
+    low.visible = true;
     for (const [m, a, r] of was) [m.material, m.renderOrder] = [a, r];
     return [seen[0] / all[0], seen[1] / Math.max(1, all[1]), all[0]];
   };

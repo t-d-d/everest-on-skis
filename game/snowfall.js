@@ -12,6 +12,9 @@ import { fills } from './moved.js';
 
 const v3 = new V3(),
   before = new V3();
+// Luck of its own for snow that is only to be looked at, so that it takes none from the skiing: the same descent goes the same way with it and without
+let luck = 1;
+const any = () => (luck = (luck * 48271) % 2147483647) / 2147483647;
 const { gravity: FALLS, air: THICK, dust: DUST } = MOUNTAIN.world; // thick air holds the powder up; where there is next to none it flies in long arcs
 // ice crystals turn as they fall: each is all but unseen, and flashes now and then, most of all towards the sun
 const GLINT = MOUNTAIN.halo
@@ -89,13 +92,7 @@ export function particles() {
     q = new THREE.InstancedBufferGeometry();
   q.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0]), 3));
   q.setIndex([0, 1, 2, 1, 3, 2]);
-  q.setAttribute(
-    'at',
-    new THREE.InstancedBufferAttribute(
-      new Float32Array(N * 4).map(() => Math.random()),
-      4,
-    ),
-  );
+  q.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(N * 4).map(any), 4));
   q.instanceCount = N;
   low = new THREE.Mesh(
     q,
@@ -239,22 +236,22 @@ export function sprayStep(dt) {
   }
   // his tips part the snow, and it curls off to both sides of them: fine grains, and in deep snow a low haze over them
   if (!s.held && !s.air && !s.fall && m.much)
-    for (let c = Math.floor(1100 * fills(m.much - m.scrapes, 0.06) * dt + Math.random()); c-- > 0;) {
+    for (let c = Math.floor(1100 * fills(m.much - m.scrapes, 0.06) * dt + any()); c-- > 0;) {
       const i = (SP.i = (SP.i + 1) % SP.n),
-        way = Math.random() < 0.5 ? -1 : 1,
-        at = way * (0.08 + Math.random() * 0.2),
-        on = 0.7 + Math.random() * 0.3,
-        out = way * Math.random() * (0.4 + s.speed * 0.09);
-      SP.c[i] = SP.new = Math.random() < so * 0.75 ? 5 : 4;
+        way = any() < 0.5 ? -1 : 1,
+        at = way * (0.08 + any() * 0.2),
+        on = 0.7 + any() * 0.3,
+        out = way * any() * (0.4 + s.speed * 0.09);
+      SP.c[i] = SP.new = any() < so * 0.75 ? 5 : 4;
       SP.p[i].copy(s.p).add(v3.set(Math.sin(ski) * on + rx * at, 0, -Math.cos(ski) * on + rz * at));
       SP.p[i].y += 0.02 - (s.n.x * (SP.p[i].x - s.p.x) + s.n.z * (SP.p[i].z - s.p.z)) / s.n.y;
       SP.v[i]
         .copy(s.v)
-        .multiplyScalar(0.6 + Math.random() * 0.35)
-        .addScaledVector(s.n, 0.3 + Math.random() * (0.4 + s.speed * 0.09));
+        .multiplyScalar(0.6 + any() * 0.35)
+        .addScaledVector(s.n, 0.3 + any() * (0.4 + s.speed * 0.09));
       SP.v[i].x += rx * out;
       SP.v[i].z += rz * out;
-      SP.l[i] = 0.35 + Math.random() * 0.3;
+      SP.l[i] = 0.35 + any() * 0.3;
     }
   for (let c = s.chips || 0; c-- > 0;) {
     const i = (SP.i = (SP.i + 1) % SP.n);
