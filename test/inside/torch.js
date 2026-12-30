@@ -102,7 +102,7 @@ export default async function (g) {
     }
     const most = Math.max(...all);
     o.push(
-      `${most < 3 && all.length > 60 ? '' : 'FAILED '}skiing at ${(s.speed * 3.6).toFixed(0)} km/h from ${d} m, it moves at most ${most.toFixed(1)} from one picture to the next (${all.length})`,
+      `${most < Math.max(1, s.speed * 0.12) && all.length > 60 ? '' : 'FAILED '}skiing at ${(s.speed * 3.6).toFixed(0)} km/h from ${d} m, it moves at most ${most.toFixed(1)} from one picture to the next (${all.length})`,
     );
   }
   go(on(3300), false, 1, 0);

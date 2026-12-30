@@ -8,6 +8,7 @@ Ideas from the testers. At most one is built an hour, on the test version (`next
 2. **Speed boost.** (On hold: a tester has asked for it to be left out. Skiing backwards, which was proposed with it, is built.) Two fingers swiped down: he pushes hard with both poles and shoots forward, with the arms and poles to match. A key for it on a computer. Two fingers also move the view now, so how the two get along is to be settled first. Added 26 December, 03:40.
 3. **Yr Wyddfa, the next parts.** The mountain in full snow, the Llanberis path, the Snowdon Ranger path, Crib Goch and the railways are built. Still to come: the other paths (Watkin, Rhyd Ddu and the rest). Later perhaps a ride up on the train, and less snow, or by bike in summer, which could then come to the other mountains too. Added 26 December, 17:38.
 4. **Better pushing and stepping on skis.** At the top of a run, and wherever it is flat or a little uphill, how he pushes and steps does not look real enough. Added 26 December, 20:33, as part of walking.
+5. **The speed shows how risky it is.** Asked for by the owner. The number turns amber, then red, by how likely he is to fall in the next 100 m at that speed, on that slope and that snow. Amber all the way down should come off about one time in three. It waits until falls come from the physics alone and the risk climbs little by little with speed. Added 30 December, 12:50.
 
 ## Votes
 

@@ -40,8 +40,8 @@ const HOP = 1.7; // m/s: how hard he jumps. A little more air off a bump, and no
 const { gravity: G, hold: HOLD, air: THICK } = MOUNTAIN.world,
   FLY = G * MOUNTAIN.float, // his weight in the air
   V3 = THREE.Vector3,
-  // What the air does to him: half its density at sea level (1.225 kg/m3), times how much of him it meets (m2, with his pack: standing tall, what being low takes off that, and what his arms in front of him do), over what he weighs with it all (kg). thin: how much is left of it at each height, by the standard atmosphere. At 4,800 m it is 61%, at 8,850 m 39%
-  [DRAG, LOWER, TUCKED] = [0.68, 0.2, 0.07].map(area => ((0.5 * 1.225 * area) / 90) * THICK),
+  // What the air does to him: half its density at sea level (1.225 kg/m3), times how much of him it meets (m2, with his pack: standing tall, what being low takes off that, and what leaning forward with his arms in front of him does), over what he weighs with it all (kg). thin: how much is left of it at each height, by the standard atmosphere. At 4,800 m it is 61%, at 8,850 m 39%
+  [DRAG, LOWER, TUCKED] = [0.64, 0.1, 0.13].map(area => ((0.5 * 1.225 * area) / 90) * THICK),
   thin = y => Math.max(0.05, 1 - 2.2558e-5 * Math.max(0, y)) ** 4.256,
   LONGEST = (4 * 9.81) / FLY; // seconds in the air to look ahead
 
@@ -80,7 +80,7 @@ export class Skier {
     this.thrown = null; // his weight is on its way over, see THROW
     this.rate = 0; // how fast he is turning, rad/s
     this.crouch = 0.1;
-    this.tuck = 0; // his arms and poles in front of him, out of the wind
+    this.tuck = 0; // leaning forward to go faster, with his arms in front of him, out of the wind
     this.still = 1;
     this.exert = 0;
     this.safe = [];
@@ -971,7 +971,6 @@ export class Skier {
       v.addScaledVector(n, 1 + this.speed * 0.15);
       return this.crash('The rocks threw you', this.speed > 9);
     } // slowly he can pick his way over; at speed they stop the skis and not him
-    if (this.slope > 63 && this.speed > 15) return this.crash();
     this.exert = clamp(this.exert + dt * (0.012 + so * 0.012 + this.edge * 0.01 + (inp.go && vf < 4 ? 0.05 : 0) - 0.01), 0, 1);
     this.keepSafe(dt);
     this.poseVars(dt, vf, steer, inp);
@@ -1340,7 +1339,7 @@ export class Skier {
         this.glance) *
       (1 - Math.exp(-dt * 6));
     this.crouch += ((want > 0.6 ? 0.6 + 0.4 * Math.tanh((want - 0.6) / 0.4) : want) - this.crouch) * k * 0.6;
-    this.tuck += ((inp.go && !this.held && !this.climb && !this.foot ? ss(11, 23, sp) : 0) - this.tuck) * k * 0.6;
+    this.tuck += ((inp.go && !this.held && !this.climb && !this.foot ? ss(4, 12, sp) : 0) - this.tuck) * k * 0.6;
     this.phase += dt * 1.5;
   }
 
@@ -1557,7 +1556,8 @@ export class Skier {
       faces = new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(-fw.x, -fw.z)), // the way his chest faces, however far he is bent over
       back = faces.clone().invert(),
       snow = 0.01 + this.sink * 0.8; // how high the snow is round his boots
-    const low = ss(0.35, 0.9, cr); // his back bends as he goes low, and he keeps his hands up and in front of him all the same
+    const poled = this.tuck * ss(11, 23, this.speed), // fast, his poles lie along under his arms as well
+      low = ss(0.35, 0.9, cr); // his back bends as he goes low, and he keeps his hands up and in front of him all the same
     this.arms.forEach((a, i) => {
       const s = i ? 1 : -1,
         sh = new V3(s * 0.215, 0.45, 0).applyMatrix4(TM),
@@ -1613,7 +1613,7 @@ export class Skier {
       const po = this.poles[i];
       po.position.copy(h);
       const tip = new V3(s * 0.15, -0.92, 0.4 - sw)
-        .lerp(new V3(s * 0.06, 0.05, 1), this.tuck * (1 - sg))
+        .lerp(new V3(s * 0.06, 0.05, 1), poled * (1 - sg))
         .lerp(new V3(s * 0.07, -1, 0.02).addScaledVector(up, -0.25).setY(-1), this.still * (1 - st));
       if (oa > 0.01)
         tip.lerp(
@@ -1627,7 +1627,7 @@ export class Skier {
         tip.normalize().lerp(new V3(-hs * 0.1 * i, 0, -1), st);
       }
       if (!st) {
-        if (s !== hs) tip.x -= up.x * 0.75 * (1 - oa) * (1 - this.tuck);
+        if (s !== hs) tip.x -= up.x * 0.75 * (1 - oa) * (1 - poled);
         else tip.z += Math.abs(up.x) * 0.45;
         tip.normalize();
         const y = Math.min(0, snow - h.y) / POLE;

@@ -366,6 +366,23 @@ for (const snow of ['firm', 'powder', 'deep', 'crust']) {
   const l = [5, 8, 11, 14, 17].map(v => ski({ slope: 20, snow, v, off: 0, thumb: t => [Math.sin(t * 1.6) * 0.6, 0], secs: 8 }).fell);
   say(!l.some(Boolean), `${snow}: easy, round turns never throw him, at 18 to 60 km/h: ${l.join('')}`);
 }
+{
+  // nothing about a steep slope throws him by itself. If there were one as smooth as glass he would go as fast as the air lets him, and stay up. The least roughness, and at such a speed he is down
+  const steep = (slope, rough) => {
+      let top = 0;
+      const a = ski({ slope, snow: { rough }, v: 2, off: 1, thumb: [], secs: 30 }, { seen: ({ s }) => (top = Math.max(top, s.speed)) });
+      return [a.fell, top * 3.6];
+    },
+    glass = [50, 60, 70, 80].map(a => steep(a, 0)),
+    real = [50, 60, 70, 80].map(a => steep(a, 0.3)[0]);
+  say(
+    !glass.some(q => q[0]) && rising(glass.map(q => q[1])) < 0 && glass[3][1] < 280 && real.every(Boolean),
+    `straight down 50, 60, 70 and 80° as smooth as glass he stays up, at ${list(
+      glass.map(q => q[1]),
+      ' km/h',
+    )}. Slightly rough, he falls on all of them`,
+  );
+}
 if (!PLAY.eases) {
   // what is too much for him has to stay too much, whatever makes him steadier. Many throws, each a little different, as one says little
   const R = dice(9),
