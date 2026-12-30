@@ -15,9 +15,8 @@ export const defaults = ({ top, thaw }) => {
     // What is different on another planet. dust: the colour of what lies there in place of snow, 0 to 1 in red, green, blue. sky: colours straight up, along the horizon, and round a low sun; haze: how much thicker the air looks than here; sun: its colour.
     // hold: how well edges hold, as if things weighed this much. air: how much the air slows him, 1 on Earth. suit: he wears a spacesuit
     world: { gravity: 9.81, hold: 9.81, air: 1, dust: null, sky: null, suit: false },
-    // On a mountain for playing on: he can hop and do tricks in the air, and once in a long while something odd happens. A serious one has none of that. float: how much of his weight he feels in the air, 1 is all of it: less gives more time for a trick
+    // On a mountain for playing on: he can hop and do tricks in the air, and once in a long while something odd happens. A serious one has none of that.
     freestyle: false,
-    float: 1,
     phrases: {}, // what the radio says here in other words than tools/phrases.json
     surveyed: [
       [0, 0],

@@ -81,7 +81,7 @@ const scored = () => {
   if ($('score').textContent !== s) $('score').textContent = s;
 };
 export const flying = () =>
-  MOUNTAIN.freestyle && G.state === 'play' && !G.busy && !G.home && !G.skier.fall && (G.skier.air > 0 || G.skier.jumps > 0);
+  MOUNTAIN.freestyle && G.state === 'play' && !G.busy && !G.home && !G.skier.fall && (G.skier.air > 0 || G.skier.jumps > 0 || G.skier.dips);
 export const hop = () => {
   if (G.state === 'play' && !G.busy && !G.home && !G.arr) G.skier.hop();
 };

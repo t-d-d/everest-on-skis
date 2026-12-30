@@ -17,7 +17,6 @@ export default {
   top: { x: -2823, z: -4067, alt: 2525 },
   from: 1300,
   freestyle: true,
-  float: 0.75,
   surveyed: [
     [0, 0],
     [1000, 1000],

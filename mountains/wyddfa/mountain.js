@@ -20,7 +20,6 @@ export default {
   store: [7, -100],
   freestyle: true,
   built: true, // the railways, what stands beside them, and the walls in the fields
-  float: 0.85,
   surveyed: [
     [0, 0],
     [1000, 1000],

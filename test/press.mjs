@@ -162,6 +162,25 @@ const bend = R => d => (d < 10 ? 0 : (d - 10) ** 2 / 2 / R),
     Math.min(...flat) > 0.2 && Math.max(...flat) < 0.5,
     `on even snow it is a small one, at any speed: ${flat.map(f).join(', ')} s in the air`,
   );
+  // from where he stands: he bends his legs, pushes, and stands again
+  const at = {};
+  ski(
+    { slope: 12, v: 0, off: 90, stop: 0, secs: 3 },
+    {
+      seen: ({ s, t }) => {
+        if (at.x === undefined && t > 0.5) ((at.held = s.held), s.hop(), (at.x = s.p.x), (at.z = s.p.z), (at.air = at.low = 0));
+        if (at.x === undefined) return;
+        at.air = Math.max(at.air, s.air);
+        at.low = Math.min(at.low, s.flex);
+        at.off = Math.hypot(s.p.x - at.x, s.p.z - at.z);
+        at.stands = s.held;
+      },
+    },
+  );
+  say(
+    at.held && at.stands && at.off < 0.05 && at.low < -0.1 && at.air > 0.2 && at.air < 0.6,
+    `standing he bends ${f(-at.low)} m, is up for ${f(at.air)} s, and stands where he was (${at.held}, ${at.stands}, ${f(at.off)} m off)`,
+  );
   for (const [what, shape, at] of [
     ['a bump', bump, 28],
     ['an edge', edge, 40],

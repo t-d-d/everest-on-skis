@@ -2,7 +2,7 @@
 import { go } from './helpers.js';
 export default async function (g) {
   const { MOUNTAIN } = await import(new URL('/game/day.js', location.href).href),
-    G = MOUNTAIN.world.gravity * MOUNTAIN.float,
+    G = MOUNTAIN.world.gravity,
     out = [];
   g.tilt.step = () => {};
   let bad = 0;
@@ -30,7 +30,10 @@ export default async function (g) {
       out.push(`${Math.round(end * f)} m: no hop here`);
       continue;
     }
-    const up = s.v.dot(n) - v0;
+    for (let i = 0; i < 30 && !s.air; i++) g.sim(1 / 120); // he pushes himself off first
+    p.copy(s.p);
+    n.copy(s.n);
+    const up = s.v.dot(n) - (MOUNTAIN.freestyle ? 0 : v0);
     let t = 0,
       high = 0;
     while (s.air && t < 12) {

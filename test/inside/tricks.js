@@ -24,7 +24,7 @@ export default async function (g) {
     for (let i = 0; i < n; i++) g.sim(1 / 60);
   };
   // off a drop that throws him up at so many m/s, or with 0 only a hop; then these keys at these times, until he has been down for a while
-  const jump = (keys, up = 5.4, there = false) => {
+  const jump = (keys, up = 7, there = false) => {
     if (!there) {
       const { total, combo } = s.trick,
         c = g.cam; // each from the same place, as the snow is not the same all the way
@@ -124,7 +124,7 @@ export default async function (g) {
       [0.3, 'ArrowRight', 'keyup'],
       [0.3, 'ArrowDown', 'keyup'],
     ],
-    6,
+    8,
   );
   say(/^Cork \+900$/.test(r.news), `down and right: ${r.news}`);
   say(r.low > 2, `the head cam stays ${r.low.toFixed(1)} m clear of him`);
@@ -134,7 +134,7 @@ export default async function (g) {
       [0.06, 'ArrowUp'],
       [1.3, 'ArrowUp', 'keyup'],
     ],
-    9,
+    12,
   );
   say(/front flip/.test(r.news), `up again, held: ${r.news}`);
   // steering in the air is not a trick when there is no time for one
@@ -144,12 +144,16 @@ export default async function (g) {
   clear();
   go(1300, false, 3, 0, Math.PI / 2);
   for (let i = 0; i < 150; i++) g.sim(1 / 60); // until he has done with the last one
-  go(1300, false, 3, 0, Math.PI / 2);
-  s.held = true;
-  s.speed = 0;
-  s.v.set(0, 0, 0);
-  g.sim(1 / 60);
-  const was = s.held;
+  let was = false;
+  for (let d = 1300; d < 2000 && !was; d += 40) {
+    // where his skis hold
+    go(d, false, 3, 0, Math.PI / 2);
+    s.held = true;
+    s.speed = 0;
+    s.v.set(0, 0, 0);
+    for (let i = 0; i < 30; i++) g.sim(1 / 60);
+    was = s.held;
+  }
   s.trick.reset();
   const at = s.p.clone();
   r = jump(
