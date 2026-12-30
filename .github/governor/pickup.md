@@ -1,0 +1,9 @@
+Implement GitHub issue #{issue} in {repo} through to a reviewable PR.
+Governor has labelled #{issue} `{claim}` for this session.
+`main` is the live game, and this session starts from it. New work goes to `next`, the test version. Before you read the code, fetch `next` and start your branch from `origin/next`. Open the PR against `next`. Never push to `main` or `next`, and never open a PR against `main`.
+If earlier sessions worked on #{issue}, read the comments they left on it first, and carry on from any branch they pushed rather than start again.
+Before you build, read #{issue} against the code on `next`. If the code already does what it asks, or the work is far larger than the ticket reads, comment on #{issue} saying which and what you found, and stop without building. Leave `{claim}` on #{issue}, so pickup does not start it again: once this session ends, governor takes the claim off and leaves the ticket for a person to decide.
+Do the same if the ticket needs something this session does not have, such as film, a voice file or a real phone: say what is missing, and do not go on with less.
+Never edit #{issue}'s body: its spec belongs to its owner, the session whose link ends it, or else whoever wrote it. Where the spec looks wrong or out of date, say so in a comment on #{issue} and in your PR description, and build against what the code needs.
+No CI runs the game's tests. Run `node test/rules.mjs` and every check the ticket names yourself, and give each result in the PR description. Where the change can be seen, describe what looks different, so the owner knows what to look for on the test version.
+Unattended session: push and raise the PR without asking, and name #{issue} in its description. GitHub closes a ticket by itself only on a merge into `main`, so once your PR has merged into `next`, close #{issue} with a comment that links the PR.
