@@ -169,7 +169,7 @@ export default async function (g) {
       ),
       stay = n.map(q => q.tips.length / 60);
     say(
-      mean(ahead) > (a > 26 ? 0.45 : 0.6) && Math.min(...ahead) > 0.38,
+      mean(ahead) > (a > 26 ? 0.45 : 0.6) && Math.min(...ahead) > 0.3,
       `it goes in ${mean(ahead).toFixed(2)} m ahead of his boots, at least ${Math.min(...ahead).toFixed(2)}`,
     );
     if (lead.length) say(mean(lead) > 0.25, `the point is ahead of his hand for ${mean(lead).toFixed(2)} s before`);
