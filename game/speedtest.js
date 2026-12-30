@@ -6,7 +6,7 @@ import { terr, settle } from './tiles.js';
 import { clouds, resize } from './picture.js';
 import { HDR, hdrDone } from './hdr.js';
 import { sky } from './light.js';
-import { spray } from './snowfall.js';
+import { low, spray } from './snowfall.js';
 import { SHARP } from './crisp.js';
 
 const ROUNDS = window.quick ? 1 : 5,
@@ -146,7 +146,7 @@ export async function speedTest() {
     ['standing there', keep, 0],
     ...(HDR.on ? [['HDR off', [() => bright(0), () => bright(1)]]] : []),
     ['75% size', [() => size(0.75), () => size(1)]],
-    ['no snow thrown up', hide(o => o === spray)],
+    ['no snow thrown up', hide(o => o === spray || o === low)],
     ['no tracks', hide(o => o.geometry === G.track.g)],
     ['no skier, nobody', hide(o => o.isSkinnedMesh || o.isInstancedMesh || G.skier.g.getObjectById(o.id))],
     ['no clouds', noClouds],

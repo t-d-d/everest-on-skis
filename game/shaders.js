@@ -68,16 +68,16 @@ vec3 air(vec3 c,vec3 ins,vec3 ro,vec3 p){
 vec3 aerial(vec3 c,vec3 ro,vec3 p){ return air(c,hazeC(normalize(p-ro),ro.y),ro,p); }
 `;
 export const TERR_V = /* glsl */ `
-attribute float carve; attribute vec3 rk; varying vec3 vW; varying vec3 vN; varying float vC; varying vec3 vR;
-void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normal; vC=carve; vR=rk; gl_Position=projectionMatrix*viewMatrix*w; }`;
+attribute float carve; attribute vec3 rk; varying vec3 vW; varying vec3 vN; varying float vC; varying vec3 vR; varying highp vec2 vNear;
+void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vNear=w.xz-cameraPosition.xz; vN=normal; vC=carve; vR=rk; gl_Position=projectionMatrix*viewMatrix*w; }`;
 // a tile of ground: the shared grid, this tile's heights and facing, and where it goes
 export const TILE_V = /* glsl */ `
-layout(location=0) in vec2 aXZ; layout(location=1) in float aY; layout(location=2) in vec2 aN; layout(location=3) in vec4 aE; layout(location=4) in vec3 aAt; varying vec3 vW; varying vec3 vN; varying float vC; varying vec3 vR;
-void main(){ vW=vec3(aAt.x+aXZ.x*aAt.z,aY,aAt.y+aXZ.y*aAt.z); vN=vec3(aN.x,sqrt(max(0.,1.-dot(aN,aN))),aN.y); vC=aE.x; vR=aE.yzw; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`;
+layout(location=0) in vec2 aXZ; layout(location=1) in float aY; layout(location=2) in vec2 aN; layout(location=3) in vec4 aE; layout(location=4) in vec3 aAt; varying vec3 vW; varying vec3 vN; varying float vC; varying vec3 vR; varying highp vec2 vNear;
+void main(){ vW=vec3(aAt.x+aXZ.x*aAt.z,aY,aAt.y+aXZ.y*aAt.z); vNear=aAt.xy-cameraPosition.xz+aXZ*aAt.z; vN=vec3(aN.x,sqrt(max(0.,1.-dot(aN,aN))),aN.y); vC=aE.x; vR=aE.yzw; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`;
 export const TERR_F =
   COMMON +
   /* glsl */ `
-varying vec3 vW; varying vec3 vN; varying float vC; varying vec3 vR; // vR: 1 on the measured summit ridge, how rocky it is there, how hollow
+varying vec3 vW; varying vec3 vN; varying float vC; varying vec3 vR; varying highp vec2 vNear; // vR: 1 on the measured summit ridge, how rocky it is there, how hollow. vNear: vW as seen from the camera, small numbers, to tell one pixel's place from the next by
 uniform mediump sampler2D tNM,tFM,tNN,tFN,tNC,tSh,tShF,tD,tP0,tP1,tIce,tFI; uniform vec4 uP[2]; uniform vec4 uCap[6]; uniform float uCloudSh; uniform vec3 uZen,uHz; uniform vec4 uLamp; uniform vec3 uLampD; uniform vec4 uDrift; ${MOUNTAIN.built ? 'uniform mediump sampler2D tBu; uniform vec4 uBu;' : ''} // blowing snow: how far it has run (m), how hard the gust blows, -, how much there is
 #define SPOT(i) fract(vec2(.7548777,.5698403)*(i)+vec2(.13,.71))
 const float BEDS=${f(MOUNTAIN.rock.beds)};
@@ -141,8 +141,17 @@ void main(){
     old=${rise(SNOW.glaze, 'vW.y+(d1.g-.5)*300.')}; mediump float st=q1.r*.55+d5.r*.45*closeK+mix(q1.g,.5,smoothstep(120.,380.,dist))*.45*(1.-closeK); sl*=1.-smoothstep(.10,-.10,sl-.62-(st-.5)*2.6)*.92*(1.-sfar); g*=1.-.82*sl; g+=((d3.ba-.5)*.32*nearK+((d4.ba-.5)*.42+(d5.ba-.5)*.28)*closeK+(d2.ba-.5)*.12*midK*(1.-sfar))*sl; gloss=smoothstep(.28,.50,d2.r*.45+q1.g*.3+d3.g*.25); }
   mediump float skin=0., polish=1.; if(cr>0.){ g*=1.-.78*cr; skin=cr*(.72+.56*smoothstep(.35,.65,q1.r*.6+q1.g*.4)); polish=smoothstep(.40,.60,d3.g*.45+q1.g*.3+d2.r*.25); g+=((d4.ba-.5)*.13+(d5.ba-.5)*.20)*closeK*cr+(d3.ba-.5)*.12*nearK*cr; } // the wind has rubbed the skin smooth
   if(grv) Ns+=normalize(vec3(-N.z,0.,N.x)+1e-4)*fs*((f2.b-.5)*1.5+(f1.b-.5)*.9)*lowW*smoothstep(.2,.36,steep);
+  // What he skis past, close by: ripples and crumbs of snow lying still. It is this rushing by that shows how fast he goes. Each fades before it is too small for the picture, so it never flickers
+  float under=1.; if(dist<20.&&rock<.9&&steep<.6){ float ck=1.-smoothstep(9.,20.,dist), bare=1.-max(sl,cr), px=max(length(dFdx(vNear)),length(dFdy(vNear))); vec2 sg=normalize(uSun.xz);
+    float ph=wp.x*21.+(d3.r-.5)*6.+(d2.g-.5)*24.+sin(wp.y*1.9+d3.g*7.)*.9, rip=smoothstep(.44,.58,d1.g*.35+d2.r*.4+d3.b*.25)*(1.-.92*ks)*bare*(1.-smoothstep(.05,.13,px));
+    g+=W*(cos(ph)+.35*cos(2.*ph+1.))*.19*(.4+1.2*d3.a)*rip*ck; { vec4 so=texture2D(tD,vW.xz/3.1+d2.xy*.25), s2=texture2D(tD,vec2(vW.x*.8+vW.z*.6,vW.z*.8-vW.x*.6)/1.13+d1.xy*.3); g+=((so.ba-.5)*.85+(s2.ba-.5)*.4)*ks*ck*bare; }
+    float many=(.07+.45*smoothstep(.46,.62,d2.b*.5+d3.r*.5))*(1.-.75*ks)*(1.-.8*sl);
+    for(int i=0;i<2;i++){ float cell=i==0?.17:.47; highp vec2 c=vW.xz/cell+float(i)*vec2(.37,.71), id=mod(floor(c),4096.); highp vec4 h=fract(sin(vec4(dot(id,vec2(12.9898,78.233)),dot(id,vec2(39.346,11.135)),dot(id,vec2(73.156,52.235)),dot(id,vec2(26.651,97.417))))*43758.5453);
+      if(h.x>many*(i==0?1.:.6)) continue; float rad=(.09+.15*h.y*h.y), see=ck*(1.-smoothstep(.45,1.3,px/(rad*cell))); if(see<.01) continue;
+      vec2 q=(fract(c)-.5-(h.zw-.5)*(.7-2.*rad))/rad; float tw=h.y*6.3; q+=.22*vec2(sin(q.y*2.3+tw),sin(q.x*2.9+tw*1.7)); float r=length(q), on=1.-smoothstep(.72,1.02,r);
+      g+=q*.85*on*see; under*=1.-.19*see*(1.-on)*(1.-smoothstep(.55,1.15,length(q+sg*1.05))); } }
   Ns=normalize(Ns+vec3(g.x+ib.x,0.,g.y+ib.z)); mediump float isl=length(ib.xz);
-  mediump vec3 snow=vec3(.90,.925,.955)*(.80+.40*mix(.5,m.b,.8))*(1.-.10*cv*k1+.13*crest)*mix(.97,1.03,ks);
+  mediump vec3 snow=vec3(.90,.925,.955)*(.80+.40*mix(.5,m.b,.8))*(1.-.10*cv*k1+.13*crest)*mix(.97,1.03,ks)*under;
   snow*=mix(vec3(1.),vec3(.775,.835,.895),skin); // a little greyer than the snow beside it
   if(sl>0.){ mediump float ck=0.,c2=0.,bub=0.; if(dist<150.){ ck=1.-smoothstep(.0,mix(.016,.05,sat(dist/60.)),abs(d3.r-.5+(d2.b-.5)*.2)); c2=(1.-smoothstep(0.,.022,abs(d4.g-.5)))*closeK; bub=smoothstep(.63,.74,d4.r*.6+d3.g*.4)*closeK; }
     mediump vec3 blue=${vec([0.4, 0.475, 0.525].map((v, i) => v + ([0.2, 0.43, 0.6][i] - v) * MOUNTAIN.blue))}*(.72+.6*mix(d2.r,q1.g,smoothstep(40.,120.,dist)))*mix(1.,.8+.4*d3.g,nearK); blue=mix(blue,vec3(.76,.81,.84),max(max(ck*.55*nearK,c2*.28),bub*.45)); blue=mix(blue,vec3(.70,.77,.81),(1.-gloss)*.35); snow=mix(snow,mix(mix(snow*mix(vec3(.72,.805,.87),vec3(.90,.93,.95),1.-gloss),blue,old),snow*mix(vec3(.88,.92,.94),${vec([0.8, 0.865, 0.885].map((v, i) => v + ([0.69, 0.83, 0.92][i] - v) * MOUNTAIN.blue))},old),sfar),sl); } // far off, as much darker than the snow beside it as satellites see it

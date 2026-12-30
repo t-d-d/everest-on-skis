@@ -1347,6 +1347,10 @@ export class Skier {
     f.addScaledVector(n, -f.dot(n)).normalize();
     const r = new V3().crossVectors(f, n).normalize();
     g.position.copy(this.p).addScaledVector(n, turns.lift - this.sink * (1 - 0.6 * Math.min(1, this.sit)));
+    const { snowed } = this;
+    snowed.foot.value.copy(this.p);
+    snowed.up.value.copy(n);
+    snowed.lies.value = this.air ? 0 : (0.01 + 0.05 * Math.min(1, this.soft * 1.6)) * (1 - this.slick) * (1 - this.stony);
     if (dive) f.multiplyScalar(Math.cos(dive)).addScaledVector(n, Math.sin(dive)).normalize();
     const nn = dive ? new V3().crossVectors(r, f).normalize() : n;
     g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, nn, f.clone().negate()));

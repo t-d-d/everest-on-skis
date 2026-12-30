@@ -244,15 +244,33 @@ export function figure(o, scene) {
     sheet = new THREE.MeshStandardMaterial({ map: topSheet(), roughness: 0.32, envMap: env, envMapIntensity: 0.4 });
   // Seen from inside his goggles, the camera is in his head. What is that near him, his head, chest, pack, upper arms and thighs, would be cut open or fill the view, so it is left out of the picture, but not out of his shadow. inside: 1 while it is
   o.inside = { value: 0 };
+  // Where his skis and boots go into the snow, some of it lies on them, so that they go under little by little and not along a sharp line. foot, up: where the snow is, and which way is up from it. lies: how high up them it reaches, m
+  o.snowed = { foot: { value: new V3() }, up: { value: new V3(0, 1, 0) }, lies: { value: 0 } };
   for (const m of [soft, hard, metal, lens, sheet]) {
     m.onBeforeCompile = s => {
       s.uniforms.uInside = o.inside;
+      s.uniforms.uFoot = o.snowed.foot;
+      s.uniforms.uUp = o.snowed.up;
+      s.uniforms.uLies = o.snowed.lies;
       s.vertexShader =
-        'attribute float near;uniform float uInside;\n' +
+        'attribute float near;uniform float uInside;uniform vec3 uFoot,uUp;varying float vOut;varying vec3 vAt;\n' +
         s.vertexShader.replace(
           '#include <project_vertex>',
-          '#include <project_vertex>\nif(uInside*near>.5) gl_Position=vec4(2.,2.,2.,1.);',
+          '#include <project_vertex>\nvAt=(modelMatrix*vec4(transformed,1.)).xyz-uFoot; vOut=dot(vAt,uUp); if(uInside*near>.5) gl_Position=vec4(2.,2.,2.,1.);',
         );
+      s.fragmentShader =
+        `uniform float uLies; uniform vec3 uUp; varying float vOut; varying vec3 vAt; float grain(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); vec4 h=vec4(0.,157.,113.,270.)+dot(i,vec3(1.,157.,113.)); vec4 a=mix(fract(sin(h)*43758.5),fract(sin(h+1.)*43758.5),f.x); vec2 b=mix(a.xz,a.yw,f.y); return mix(b.x,b.y,f.z); }\n` +
+        s.fragmentShader
+          .replace(
+            '#include <color_fragment>',
+            '#include <color_fragment>\nfloat snowy=0.; if(uLies>0.&&vOut<uLies*2.){ snowy=1.-smoothstep(uLies*.25,uLies,vOut+uLies*(.9*grain(vAt*31.+40.)+.5*grain(vAt*83.+90.)-.7)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.79,.85),snowy); }',
+          )
+          .replace(
+            '#include <normal_fragment_maps>',
+            '#include <normal_fragment_maps>\nnormal=normalize(mix(normal,normalize((viewMatrix*vec4(uUp,0.)).xyz),snowy));',
+          ) // it takes the light as the snow round it does
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,1.,snowy);')
+          .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-snowy;');
     };
     m.customProgramCacheKey = () => 'inside';
   }

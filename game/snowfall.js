@@ -7,18 +7,20 @@ import { G } from './state.js';
 import { clamp, ss } from './math.js';
 import { TR } from './track.js';
 import { T } from './core.js';
+import { WIND } from './surface.js';
 import { fills } from './moved.js';
 
-const v3 = new V3();
+const v3 = new V3(),
+  before = new V3();
 const { gravity: FALLS, air: THICK, dust: DUST } = MOUNTAIN.world; // thick air holds the powder up; where there is next to none it flies in long arcs
 // ice crystals turn as they fall: each is all but unseen, and flashes now and then, most of all towards the sun
 const GLINT = MOUNTAIN.halo
   ? `float mu=max(dot(normalize(p-cameraPosition),uSun),0.); a*=.2+${(MOUNTAIN.halo * 9).toFixed(1)}*pow(.5+.5*sin(uTime*(1.5+4.*position.y)+position.x*400.),30.)*(.12+pow(mu,5.));`
   : '';
-export let flakes, spray;
+export let flakes, spray, low;
 const MOST = 680, // grains a second, at the most
   HEAVY = SET.soft.heavy;
-const SP = { n: 1100, i: 0, c: [], p: [], v: [], l: [] };
+const SP = { n: 1700, i: 0, c: [], p: [], v: [], l: [] };
 export function particles() {
   const n = 2600,
     a = new Float32Array(n * 3).map(() => Math.random());
@@ -71,9 +73,9 @@ export function particles() {
       depthWrite: false,
       uniforms: { uPx: flakes.material.uniforms.uPx, uL: flakes.material.uniforms.uL },
       vertexShader:
-        'attribute float life,kind;uniform float uPx;varying float a,k;void main(){vec4 v=viewMatrix*vec4(position,1.);a=clamp(life,0.,1.);k=kind;gl_Position=projectionMatrix*v;gl_PointSize=life<=0.?0.:k<-1.5?uPx*(.10+.15*fract(position.x*7.3))/max(-v.z,.4):k<-.5?uPx*(.035+.075*fract(position.x*7.3)*fract(position.z*5.1))/max(-v.z,.4):k>1.5?uPx*(.03+.07*fract(position.x*7.3))/max(-v.z,.4):uPx*mix(.018+.035*fract(position.x*7.3),.22+1.05*(1.-a),k)/max(-v.z,.4);}',
+        'attribute float life,kind;uniform float uPx;varying float a,k;void main(){vec4 v=viewMatrix*vec4(position,1.);a=clamp(life,0.,1.);k=kind;gl_Position=projectionMatrix*v;gl_PointSize=life<=0.?0.:k>3.5?uPx*(.05+.3*(.65-life))/max(-v.z,.4):k>2.5?max(1.5,uPx*(.006+.014*fract(position.x*7.3))/max(-v.z,.4)):k<-1.5?uPx*(.10+.15*fract(position.x*7.3))/max(-v.z,.4):k<-.5?uPx*(.035+.075*fract(position.x*7.3)*fract(position.z*5.1))/max(-v.z,.4):k>1.5?uPx*(.03+.07*fract(position.x*7.3))/max(-v.z,.4):uPx*mix(.018+.035*fract(position.x*7.3),.22+1.05*(1.-a),k)/max(-v.z,.4);}',
       fragmentShader:
-        'uniform vec3 uL;varying float a,k;void main(){vec2 q=gl_PointCoord-.5;float r=length(q);if(k<-1.5){float t=a*9.;q=mat2(cos(t),sin(t),-sin(t),cos(t))*q;q.y*=1.4+1.2*abs(sin(a*7.));if(max(abs(q.x+q.y*.4),abs(q.y-q.x*.25)*1.2)>.36||q.x+q.y>.44)discard;gl_FragColor=vec4(uL*mix(vec3(.62,.70,.86),vec3(1.12,1.11,1.08),.5+.5*sin(a*7.+1.)),1.);return;}if(k>1.5){if(abs(q.x)+abs(q.y)*.7>.42)discard;gl_FragColor=vec4(uL*.13,1.);return;}if(k<-.5){if(max(abs(q.x)+abs(q.y)*.6,abs(q.y)+abs(q.x)*.3)>.44)discard;gl_FragColor=vec4(uL*mix(vec3(1.1,1.09,1.06),vec3(.55,.66,.88),smoothstep(-.25,.3,q.y+q.x*.4)),1.);return;}float t=smoothstep(-.32,.30,q.y+q.x*.25);vec3 c=uL*mix(vec3(1.12,1.10,1.06),vec3(.50,.62,.88),t*mix(.75,1.,k));gl_FragColor=vec4(c,smoothstep(.5,mix(.25,.0,k),r)*mix(min(1.,a*2.2)*.95,a*(1.-a*.4)*.62,k));}'.replace(
+        'uniform vec3 uL;varying float a,k;void main(){vec2 q=gl_PointCoord-.5;float r=length(q);if(k<-1.5){float t=a*9.;q=mat2(cos(t),sin(t),-sin(t),cos(t))*q;q.y*=1.4+1.2*abs(sin(a*7.));if(max(abs(q.x+q.y*.4),abs(q.y-q.x*.25)*1.2)>.36||q.x+q.y>.44)discard;gl_FragColor=vec4(uL*mix(vec3(.62,.70,.86),vec3(1.12,1.11,1.08),.5+.5*sin(a*7.+1.)),1.);return;}if(k>2.5){float w=k-3.;gl_FragColor=vec4(uL*mix(vec3(1.08,1.07,1.04),vec3(.70,.78,.93),smoothstep(-.3,.4,q.y)),smoothstep(.5,.1*(1.-w),r)*min(1.,a*4.)*mix(.9,.4,w));return;}if(k>1.5){if(abs(q.x)+abs(q.y)*.7>.42)discard;gl_FragColor=vec4(uL*.13,1.);return;}if(k<-.5){if(max(abs(q.x)+abs(q.y)*.6,abs(q.y)+abs(q.x)*.3)>.44)discard;gl_FragColor=vec4(uL*mix(vec3(1.1,1.09,1.06),vec3(.55,.66,.88),smoothstep(-.25,.3,q.y+q.x*.4)),1.);return;}float t=smoothstep(-.32,.30,q.y+q.x*.25);vec3 c=uL*mix(vec3(1.12,1.10,1.06),vec3(.50,.62,.88),t*mix(.75,1.,k));gl_FragColor=vec4(c,smoothstep(.5,mix(.25,.0,k),r)*mix(min(1.,a*2.2)*.95,a*(1.-a*.4)*.62,k));}'.replace(
           /vec3\(\.(62,\.70|55,\.66|50,\.62),\.8[68]\)/g,
           c => (DUST ? 'vec3(.66,.6,.56)' : c),
         ), // blue in the shade, but only where it is snow
@@ -82,6 +84,45 @@ export function particles() {
   spray.frustumCulled = false;
   spray.renderOrder = 7;
   scene.add(spray);
+  // grains blowing along just above the snow, close by. Each is as long as it moves while a film camera's shutter is open
+  const N = 700,
+    q = new THREE.InstancedBufferGeometry();
+  q.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0]), 3));
+  q.setIndex([0, 1, 2, 1, 3, 2]);
+  q.setAttribute(
+    'at',
+    new THREE.InstancedBufferAttribute(
+      new Float32Array(N * 4).map(() => Math.random()),
+      4,
+    ),
+  );
+  q.instanceCount = N;
+  low = new THREE.Mesh(
+    q,
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uL: flakes.material.uniforms.uL,
+        uOff: { value: new V3() },
+        uP: { value: new V3() },
+        uN: { value: new V3(0, 1, 0) },
+        uGo: { value: new V3() },
+        uA: { value: 0 },
+        uPx: flakes.material.uniforms.uPx,
+      },
+      vertexShader: `attribute vec4 at; uniform vec3 uOff,uP,uN,uGo; uniform float uPx; varying float a,s;
+void main(){ vec2 B=vec2(18.), c=cameraPosition.xz, h=(fract(at.xy+(uOff.xz-c)/B)-.5)*B+c, d=h-uP.xz; vec3 p=vec3(h.x,uP.y-dot(uN.xz,d)/uN.y+.02+.5*at.z*at.z*at.z,h.y);
+ vec4 v=viewMatrix*vec4(p,1.), w=v+viewMatrix*vec4(uGo,0.); a=smoothstep(.5,1.4,-v.z)*(1.-smoothstep(5.,8.8,length(d)))*(.35+.65*at.w); s=position.x; if(w.z>-.3) a=0.;
+ vec2 e=w.xy/min(w.z,-.3)-v.xy/min(v.z,-.3); e=length(e)>1e-5?normalize(e):vec2(0.,1.); vec4 m=mix(v,w,position.y); float r=max(.0025+.003*at.w,.8*-m.z/uPx); m.xy+=vec2(-e.y,e.x)*position.x*r; gl_Position=projectionMatrix*m; }`,
+      fragmentShader:
+        'uniform vec3 uL; uniform float uA; varying float a,s; void main(){ gl_FragColor=vec4(uL*vec3(.80,.86,.97),a*uA*(1.-s*s)); }',
+    }),
+  );
+  low.frustumCulled = false;
+  low.renderOrder = 6;
+  scene.add(low);
 }
 const [LOW, HIGH] = MOUNTAIN.heights.flakes;
 export function flakesStep(dt) {
@@ -92,6 +133,25 @@ export function flakesStep(dt) {
   u.uOff.value.z += dt * (3 + G.gust * 3.7);
   u.uA.value = clamp((cam.position.y - LOW) / (HIGH - LOW), 0.12, 0.55) + G.bank * 0.4;
   u.uPx.value = G.H / (2 * Math.tan(cam.fov * 0.00873));
+  const s = G.skier,
+    q = low.material.uniforms,
+    blow = (2.5 + 7 * G.gust) * THICK;
+  if (dt > 0) {
+    q.uOff.value.x += WIND[0] * blow * dt;
+    q.uOff.value.z += WIND[1] * blow * dt;
+    v3.set(WIND[0] * blow, 0, WIND[1] * blow)
+      .addScaledVector(cam.position, -1 / dt)
+      .addScaledVector(before, 1 / dt);
+    q.uGo.value
+      .copy(v3)
+      .clampLength(0, 40)
+      .multiplyScalar(1 / 100);
+  }
+  before.copy(cam.position);
+  q.uP.value.copy(s.p);
+  q.uN.value.copy(s.n);
+  q.uA.value = (0.15 + 0.6 * G.gust) * (1 - s.stony);
+  low.visible = G.state === 'play' && !s.air && !DUST;
   flakes.visible = ['play', 'scout', 'intro'].includes(G.state);
 }
 // the overhanging snow breaking up
@@ -177,6 +237,25 @@ export function sprayStep(dt) {
       } /* clods */ else SP.l[i] += (so * 1.5) / HEAVY; // the lighter it is, the longer it hangs
     }
   }
+  // his tips part the snow, and it curls off to both sides of them: fine grains, and in deep snow a low haze over them
+  if (!s.held && !s.air && !s.fall && m.much)
+    for (let c = Math.floor(1100 * fills(m.much - m.scrapes, 0.06) * dt + Math.random()); c-- > 0;) {
+      const i = (SP.i = (SP.i + 1) % SP.n),
+        way = Math.random() < 0.5 ? -1 : 1,
+        at = way * (0.08 + Math.random() * 0.2),
+        on = 0.7 + Math.random() * 0.3,
+        out = way * Math.random() * (0.4 + s.speed * 0.09);
+      SP.c[i] = SP.new = Math.random() < so * 0.75 ? 5 : 4;
+      SP.p[i].copy(s.p).add(v3.set(Math.sin(ski) * on + rx * at, 0, -Math.cos(ski) * on + rz * at));
+      SP.p[i].y += 0.02 - (s.n.x * (SP.p[i].x - s.p.x) + s.n.z * (SP.p[i].z - s.p.z)) / s.n.y;
+      SP.v[i]
+        .copy(s.v)
+        .multiplyScalar(0.6 + Math.random() * 0.35)
+        .addScaledVector(s.n, 0.3 + Math.random() * (0.4 + s.speed * 0.09));
+      SP.v[i].x += rx * out;
+      SP.v[i].z += rz * out;
+      SP.l[i] = 0.35 + Math.random() * 0.3;
+    }
   for (let c = s.chips || 0; c-- > 0;) {
     const i = (SP.i = (SP.i + 1) % SP.n);
     SP.c[i] = SP.new = 1;
@@ -221,7 +300,7 @@ export function sprayStep(dt) {
     P[i * 3 + 1] = SP.p[i].y;
     P[i * 3 + 2] = SP.p[i].z;
     L[i] = SP.l[i];
-    K[i] = SP.c[i] === 3 ? -2 : SP.c[i] === 2 ? -1 : SP.c[i] ? 2 : i % 3 ? 0 : 1;
+    K[i] = SP.c[i] > 3 ? SP.c[i] - 1 : SP.c[i] === 3 ? -2 : SP.c[i] === 2 ? -1 : SP.c[i] ? 2 : i % 3 ? 0 : 1;
   }
   const A = spray.geometry.attributes;
   A.position.needsUpdate = A.life.needsUpdate = true;
