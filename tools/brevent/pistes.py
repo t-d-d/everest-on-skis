@@ -1,7 +1,7 @@
 """The marked pistes of the Brévent as one net: pieces that end where two pistes meet or part. (c) OpenStreetMap contributors, ODbL.
     python tools/brevent/pistes.py        pistes.json here: where each piece runs. mountains/brevent/ground/pistes.json: its name, its colour, and what comes after it
 The first piece named under next is the way he is led if he does not choose. Fetched once, and kept in data/brevent/pistes_map.json. A few seconds. line.json: his first way, from the summit to the lifts.
-One is no piste: the Couloir Bellin (offpiste.py), which has no poles and no signs.
+Two are no pistes: the Couloir Bellin and the face below the Col du Brévent (offpiste.py), which have no poles and no signs.
 Left out: the nursery slopes of Planpraz, and what only leads to the cable car to Flégère."""
 import json, pathlib, sys, urllib.request
 import xml.etree.ElementTree as ET
@@ -16,7 +16,7 @@ from mountain import Mountain
 WAYS = dict(bozon=217804671, verte=463223839, vioz0=463223843, vioz=217804691, variante=1481136983, blanchots=240670200, cornu=217314842, charlanon=22876848, bouquetins=240670204, sources=320042774, sources2=1415966445, sources3=1415966444, down=441750428, nants=531493702)
 TOP, PLANPRAZ, LIFTS = [-2823, -4067], [-1900, -4532], [-1106, -4995]  # the summit, from where he skis onto the piste, where Charles Bozon ends and the blue ones begin, and the foot of the lifts
 STEP = 15
-SHOWN = dict(bellin=115)  # off the pistes: the way is shown for so many metres, to where he drops in
+SHOWN = dict(bellin=115)  # this one is shown only for so many metres, to where he drops in
 CLEAR = 12  # metres to the nearest wall or pylon
 
 
@@ -84,6 +84,7 @@ def net(m):
     w, P, L, V = fetched(m), PLANPRAZ, LIFTS, [-1230, -4939]
     F, R, B, J = [-1185, -6290], [-959, -5986], [-1376, -5150], [-1141, -5077]
     top = [-1333, -6296]  # by the top of the Cornu chairlift, where both red ones begin
+    wild = json.loads((HERE / 'offpiste.json').read_text())
     return dict(
         bozon=('Charles Bozon', 'black', [TOP, [-2844, -4070]] + part(w['bozon'], [-2865, -4072], [-1918, -4529]) + [P], ['vioz', 'blanchots']),
         vioz=('Combe Vioz', 'blue', [P] + w['verte'][:-1] + w['vioz0'] + part(w['vioz'], [-1555, -4610], V), ['vioz_lifts', 'vioz_down']),
@@ -99,17 +100,21 @@ def net(m):
         sources=('Sources', 'blue', [w['charlanon'][-1]] + w['sources'][1:] + w['sources2'][1:] + w['sources3'][1:], ['lifts', 'nants']),
         lifts=('Sources', 'blue', [J] + part(w['blanchots'], [-1119, -5049], [-1100, -5027]) + [L], [], 'The lifts'),
         nants=('Nants', 'black', part(w['vioz'], J)[:-3] + w['down'][1:4] + w['nants'], []),
-        bellin=('Couloir Bellin', 'off', json.loads((HERE / 'offpiste.json').read_text())['bellin'], []),
+        bellin=('Couloir Bellin', 'off', wild['bellin'], []),
+        col=('Col du Brévent', 'off', wild['col'][:-1] + [V], ['vioz_lifts', 'vioz_down']),
     )
 
 
 if __name__ == '__main__':
     m = Mountain('brevent')
     n = net(m)
-    pts = {k: np.array(e[2]) if k in SHOWN else even(m, e[2]) for k, e in n.items()}
+    pts = {k: np.array(e[2]) if e[1] == 'off' else even(m, e[2]) for k, e in n.items()}
     for k, e in n.items():
-        for q in e[3]:
-            pts[q][0] = pts[k][-1]  # they meet to the metre
+        for q in e[3]:  # they meet to the metre
+            if e[1] == 'off':
+                pts[k][-1] = pts[q][0]
+            else:
+                pts[q][0] = pts[k][-1]
     (HERE / 'pistes.json').write_text(json.dumps({k: p.round(1).tolist() for k, p in pts.items()}))
     (HERE / 'line.json').write_text(json.dumps(np.concatenate([pts['bozon'], pts['vioz'][1:], pts['vioz_lifts'][1:]]).round(1).tolist()))
     m.json('pistes.json', [dict(k=k, n=e[0], grade=e[1], next=e[3], **({'to': e[4]} if len(e) > 4 else {}), **({'shown': SHOWN[k]} if k in SHOWN else {})) for k, e in n.items()])

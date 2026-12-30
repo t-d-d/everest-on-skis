@@ -1,4 +1,4 @@
-// The Brévent: seven marked pistes to choose from, with forks on the way, and one run off them. What each part means is in NEW-MOUNTAIN.md
+// The Brévent: seven marked pistes to choose from, with forks on the way, and two runs off them. What each part means is in NEW-MOUNTAIN.md
 export default {
   k: 'brevent',
   route: 'Freestyle',
@@ -9,7 +9,7 @@ export default {
   zone: 1,
   basis: 'The ground is a laser survey, to the metre, under a winter of snow',
   blurb:
-    'Fresh snow and Mont Blanc across the valley. Pick a piste, and choose your way where they fork, or drop into the Couloir Bellin. There are a few good jumps for those who find them.',
+    'Fresh snow and Mont Blanc across the valley. Pick a piste, and choose your way where they fork, or leave them: down the Couloir Bellin, or off the Col du Brévent, where the jumps are.',
   done: 'The lifts',
   view: { from: 2.8, menu: [-1900, 2150, -4500], map: [-1500, 1950, -4950], far: 3000, hours: 9.6 },
   places: [
@@ -165,12 +165,66 @@ export default {
       grade: 'black',
     },
     {
+      k: 'col',
+      on: ['col'],
+      way: ['col'],
+      about: '1.6 km',
+      radio:
+        "The Col du Brévent. That was a good walk along the ridge, and nobody's been in here yet. Down the gully first, over two rolls, and stop on the shelf.",
+      n: 'Col du Brévent',
+      alt: 2368,
+      x: -2356,
+      z: -4892,
+      fly: [
+        [0, 25, 0.2, 24],
+        [420, 45, 0.1, 30],
+        [900, 28, 0.14, 26],
+      ],
+      say: 'Down the gully, over two rolls, to the shelf above the big face.',
+      grade: 'off',
+    },
+    {
+      k: 'shelf',
+      on: ['col'],
+      minor: true,
+      radio:
+        'Now go left, and the whole face opens up below you. Thirty-five degrees, down to the piste. Keep between the two bands of rock.',
+      n: 'The shelf',
+      alt: 2283,
+      x: -2219,
+      z: -4722,
+      say: 'Left, and down the open face between the bands of rock.',
+    },
+    {
+      k: 'open',
+      on: ['col'],
+      minor: true,
+      radio:
+        "You're through the rocks. It's all open from here. Big turns, and slow down before the piste. It flattens out hard at the bottom.",
+      n: 'The open face',
+      alt: 2183,
+      x: -2090,
+      z: -4699,
+      say: 'Through the rocks. Big turns, and slow down before it flattens out at the piste.',
+    },
+    {
+      k: 'rolls',
+      on: ['col'],
+      minor: true,
+      radio: 'Straight over the piste, and keep your speed. After the flat it goes roll after roll, all the way to the lifts.',
+      n: 'The rolls',
+      alt: 2056,
+      x: -1906,
+      z: -4701,
+      say: 'Straight over the piste. Then roll after roll, down to the lifts.',
+    },
+    {
       k: 'bellin',
       on: ['bellin'],
       way: ['bellin'],
       about: '2.6 km',
       radio:
-        "This is the way into the Couloir Bellin. Follow the dots, close under the rock face. Where they stop, it drops away on your left. That's your line.",
+        "This is the way into the Couloir Bellin. Keep close under the rock face. Where the rock ends, it drops away on your left. That's your line.",
       n: 'Couloir Bellin',
       alt: 2420,
       x: -2771,
@@ -250,6 +304,10 @@ export default {
     vioz: 9.7,
     blanchots: 9.7,
     nants: 9.8,
+    col: 9.6,
+    shelf: 9.6,
+    open: 9.7,
+    rolls: 9.7,
     bellin: 9.6,
     dropin: 9.6,
     bend: 9.7,

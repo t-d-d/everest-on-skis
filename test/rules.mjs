@@ -13,7 +13,7 @@ import MOUNTAINS from '../mountains/index.js';
 import { pages } from '../tools/pages.mjs';
 import { drawn, LOOKED } from './drawn.mjs';
 import { steps, readFrom } from './steps.mjs';
-import { heard, lines, STILL } from './heard.mjs';
+import { heard, lines } from './heard.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'),
   at = (...p) => path.join(root, ...p),
@@ -113,8 +113,7 @@ const general = json('assets', 'radio.json'),
   phrases = json('tools', 'phrases.json'),
   same = (ix, k, words, from) => {
     const [said] = words.match(GAME) ?? [];
-    if (said && STILL[k] !== said)
-      bad.push(`${from}: in ${k} the radio says "${said}". The crew never talk about the controls or the game`);
+    if (said) bad.push(`${from}: in ${k} the radio says "${said}". The crew never talk about the controls or the game`);
     if (!ix[k]) bad.push(`${from}: nothing recorded for ${k}. Run tools/say.py`);
     else if (ix[k][2] !== words) bad.push(`${from}: ${k} was recorded with other words. Run tools/say.py`);
   };
@@ -150,7 +149,7 @@ for (const m of MOUNTAINS) {
       if (!a || !b || Math.hypot(a.at(-1)[0] - b[0][0], a.at(-1)[1] - b[0][1]) > 2)
         bad.push(`${home}: ${k} does not begin where ${p.k} ends`);
     }
-    if ((p.grade === 'off') !== p.shown > 0) bad.push(`${home}: ${p.k} needs both the grade off and shown, or neither`);
+    if (p.shown && p.grade !== 'off') bad.push(`${home}: ${p.k} is shown only part of the way, and is marked`);
     if (p.next.length > 2) bad.push(`${home}: more than two ways on from ${p.k}`);
   }
   for (const d of m.descents) {

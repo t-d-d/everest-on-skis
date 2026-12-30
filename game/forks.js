@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { G } from './state.js';
 import { scene } from './render.js';
 import { T, along, height, progress } from './core.js';
-import { TONE, fork } from './pistes.js';
+import { TONE, fork, wild } from './pistes.js';
 import { GRADES } from './places.js';
 import { note } from './hud.js';
 import { clamp, ss } from './math.js';
@@ -18,7 +18,7 @@ export function pisteShow(p) {
   was = n;
   $('place').innerHTML = `<span class="grade ${p?.grade ?? 'none'}"></span>`;
   $('place').firstChild.textContent = n;
-  if (on) note(n, GRADES[p.grade] + (p.shown ? '' : ' piste'), 3000);
+  if (on) note(n, GRADES[p.grade] + (wild(p) ? '' : ' piste'), 3000);
 }
 
 const PLATES = {}, // one picture for each name

@@ -13,7 +13,6 @@ import MOUNTAINS from '../mountains/index.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url)),
   HEARD = path.join(here, 'heard.json');
-export const STILL = { 'brevent.bellin': 'dots' }; // said before there was this rule, and the word that is wrong in it. To go when it is next recorded
 
 const RULE = `You check lines for the radio in a ski game. A crew on a real mountain talks over the radio to a skier who is on his way down. In their world there is no game: they are people, he is a skier, and the snow is real.
 
@@ -39,8 +38,7 @@ const KNOWN = [
 export const lines = () => {
   const general = JSON.parse(fs.readFileSync(path.join(here, '../tools/phrases.json'), 'utf8')),
     all = [general, ...MOUNTAINS.map(m => m.phrases ?? {})].flatMap(o => Object.values(o));
-  for (const d of MOUNTAINS.flatMap(m => m.descents))
-    for (const p of [...d.places, ...(d.more ?? [])]) if (p.radio && !STILL[`${d.k}.${p.k}`]) all.push(p.radio);
+  for (const d of MOUNTAINS.flatMap(m => m.descents)) for (const p of [...d.places, ...(d.more ?? [])]) if (p.radio) all.push(p.radio);
   return [...new Set(all)];
 };
 const rule = createHash('sha256').update(RULE).digest('hex').slice(0, 12);

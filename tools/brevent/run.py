@@ -115,7 +115,7 @@ def pistes(m, s, rock):
         print('  ' + ', '.join(pieces))
         s, rock = roll(m, s, rock, smooth_way([q for k in pieces for q in P[k][k != pieces[0]:]]), wide)
     k = np.ones(s.shape, bool)
-    for p in (p for q, p in P.items() if q != 'bellin'):  # nobody clears that one
+    for p in (p for q, p in P.items() if q not in ('bellin', 'col')):  # nobody clears those
         k[mark(smooth_way(p))] = False
     return s, rock * ss(7, 17, distance_transform_edt(k))  # no stones on any of them
 

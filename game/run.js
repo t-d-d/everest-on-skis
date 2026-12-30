@@ -10,7 +10,7 @@ import { snap, camSign, HEAD, GOGGLES, DRONE } from './cameras.js';
 import { look, readInput, letGo, inp } from './input.js';
 import { fade, toast, note, trickSay } from './hud.js';
 import { homeOff, finish, lost, hint, abseil, night, newWay } from './flow.js';
-import { on, turned } from './pistes.js';
+import { NEAR, on, turned } from './pistes.js';
 import { pisteShow } from './forks.js';
 import { sprayStep } from './snowfall.js';
 import { sluffStep } from './sluff.js';
@@ -223,7 +223,7 @@ function step() {
   }
   standing();
   kit();
-  if (T.way) pisteShow(p.off < (on(p.d).p.shown ? 140 : 60) ? on(p.d).p : null);
+  if (T.way) pisteShow(p.off < NEAR(on(p.d).p) ? on(p.d).p : null);
   else $('place').textContent = near.n;
   if (ROPE && !G.busy && !G.skier.taken && !G.skier.fall && !G.skier.lost && Math.hypot(ROPE.x - G.skier.p.x, ROPE.z - G.skier.p.z) < 260) {
     const a = progress(G.skier.p.x, G.skier.p.z),
