@@ -31,6 +31,8 @@ export default async function (g) {
       let t = 0,
         hurt = 0,
         rag = s.rag;
+      s.pose();
+      if (s.snowed.lies.value) r.snowy = 'FAILED he is painted as snow while he falls';
       while (t < 14 && s.rag && !s.lost) {
         s.step(0.011, g.inp);
         t += 0.011;
