@@ -99,13 +99,19 @@ const WAYS = [
 
 const STEEP = 0.16; // how far down his line
 const FAST = 14; // m/s, as a good run goes
+// which way his line goes there
+const face = d => {
+  const a = G.along(d),
+    b = G.along(d + 8);
+  return Math.atan2(b[0] - a[0], a[1] - b[1]);
+};
 // keeps him on his line at that speed, turning left and right all the way
-function onLine(s, d, speed, i) {
+function onLine(s, d, speed, secs) {
   const a = G.along(d),
     b = G.along(d + 8),
     l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
-    left = ((i / 45) | 0) % 2;
-  if (s.fall || s.lost || Math.hypot(a[0] - s.p.x, a[1] - s.p.z) > 15) s.place(a[0], a[1], 0);
+    left = Math.floor(secs / 0.75 + 0.5) % 2; // by the clock, or a slow phone would hold each turn so long that it brought him right round
+  if (s.fall || s.lost || Math.hypot(a[0] - s.p.x, a[1] - s.p.z) > 15) s.place(a[0], a[1], face(d));
   s.v.x = ((b[0] - a[0]) / l) * speed;
   s.v.z = ((b[1] - a[1]) / l) * speed;
   G.K.arrowleft = left;
@@ -150,7 +156,7 @@ export async function speedTest() {
     say(`Speed test: ${name}`);
     let d = from;
     const [x, z] = G.along(d);
-    s.place(x, z, 0);
+    s.place(x, z, face(d));
     G.camSnap();
     settle();
     G.frame(1e-3);
@@ -162,7 +168,7 @@ export async function speedTest() {
       const a = performance.now(),
         dt = Math.min(0.05, (a - last) / 1000 || 1 / 60);
       d += speed * dt;
-      if (speed) onLine(s, d, speed, i);
+      if (speed) onLine(s, d, speed, (d - from) / speed);
       G.frame(dt);
       if (speed) fell += s.fall || s.lost ? 1 : 0;
       js.push(performance.now() - a);

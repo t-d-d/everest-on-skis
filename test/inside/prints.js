@@ -102,7 +102,7 @@ export default async function (g) {
       );
     }
   }
-  stand(3, 8);
+  stand(0, 3); // flat enough that his skis do not run, whichever way they point
   let n = P.all;
   step(150);
   say(since(n, 'ski', 'shelf', 'boot', 'hole').n === 0, 'standing still he makes none');
