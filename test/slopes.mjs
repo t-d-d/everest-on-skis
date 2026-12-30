@@ -416,6 +416,39 @@ say(
   'straight down over ice he stays up',
 );
 
+// ---- how low he is, and what that does
+console.log('\nhow low he is');
+{
+  // how much lower his eyes are than standing tall, cm, once he has been at it for a little: held at one speed
+  const low = q => {
+      let l = 0;
+      ski(
+        { slope: 15, snow: 'firm', off: 0, thumb: [], secs: 3, ...q },
+        { seen: ({ s }) => (s.v.setLength(q.v), (l = 100 * (s.crouch * 0.46 + s.deep))) },
+      );
+      return l;
+    },
+    by = [10, 20, 30, 40, 50, 60, 80].map(v => low({ v: v / 3.6 })),
+    tall = low({ v: 1, slope: 5 });
+  say(rising(by, 0) < 0, `the faster, the lower. At 10, 20, 30, 40, 50, 60 and 80 km/h: ${list(by, ' cm')}`);
+  say(by[4] - tall > 14 && by[5] - tall < 27, `at 50 to 60 km/h he is 15 to 25 cm lower than going slowly on easy ground, ${f1(tall)} cm`);
+  const [a, b] = [0, 1].map(rough => low({ v: 11, snow: { rough } }));
+  say(b > a + 2, `and lower on rough snow: at 40 km/h ${f1(a)} cm on smooth, ${f1(b)} on wind-packed`);
+  const s = new Skier(null),
+    set = l => ((s.crouch = l), (s.deep = 0)),
+    each = f => [0, 0.25, 0.5, 0.75, 1].map(l => (set(l), f()));
+  const air = each(() => 1000 * s.drag()),
+    firm = each(() => 100 * s.steady());
+  say(rising(air.toReversed(), 0) < 0, `the lower, the less the air holds him: ${list(air)}`);
+  say(rising(firm, 0) < 0 && firm[4] < 115, `and the harder a push it takes to tip him over: ${list(firm, '%')}`);
+  const legs = [0, 0.05, 0.1, 0.23, 0.36, 0.41, 0.46],
+    missed = legs.map(b => 100 * s.missed(0.3, b));
+  say(
+    missed.indexOf(Math.min(...missed)) === 3 && Math.abs(missed[0] - missed[6]) < 10 && missed[0] > missed[3] + 25,
+    `his legs take the most of a bump from the middle of what they can do. Standing tall they run out of stretch behind it, right down they run out of bend on top. Left over with them bent 0 to 46 cm: ${list(missed, '%')}`,
+  );
+}
+
 // ---- the snow his skis move: his track, the spray, the snow that slides away and the sound all go by it
 console.log('\nthe snow his skis move');
 // how fast his skis go sideways, + to their right, along the slope and not on the map: on a steep one those are far from the same
