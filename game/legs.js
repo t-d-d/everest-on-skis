@@ -29,8 +29,8 @@ export class Legs {
     this.v = this.press = 0;
     this.was = null;
   }
-  // want: where his body should be, as flex. top, under: how far his legs can still stretch and bend. weighs: what gravity presses him on this slope with. kick: how much faster upwards his skis go than a step ago, m/s, and shift: how much higher the snow has put them besides. lets: how much of what holds him up he lets go of, throwing his weight over, m/s2: he is that much lighter, and when it stops he has to catch himself and is heavier. jumps: he pushes himself off. Gives back what his legs could not take, bent as far as they go: how hard the ground hits him, m/s, and how far over them it lifted his skis, m
-  step(dt, { want, top, under, weighs, kick, shift, lets = 0, jumps = false }) {
+  // want: where his body should be, as flex. top, under: how far his legs can still stretch and bend. weighs: what gravity presses him on this slope with. kick: how much faster upwards his skis go than a step ago, m/s, and shift: how much higher the snow has put them besides. lets: how much of what holds him up he lets go of, throwing his weight over, m/s2: he is that much lighter, and when it stops he has to catch himself and is heavier. dips: he is about to jump, and lets himself drop into his legs. jumps: he pushes himself off. Gives back what his legs could not take, bent as far as they go: how hard the ground hits him, m/s, and how far over them it lifted his skis, m
+  step(dt, { want, top, under, weighs, kick, shift, lets = 0, jumps = false, dips = false }) {
     const n = Math.max(1, Math.ceil(dt / FINE - 1e-6)),
       h = dt / n,
       K = LEGS.follows ** 2,
@@ -59,6 +59,8 @@ export class Legs {
       if (need > (LEGS.most - weighs) / 2) N = Math.max(N, weighs + need);
       if (jumps)
         N = LEGS.jumps * Math.max(0, 1 - this.v / LEGS.quick); // the more they are bent, the longer he can push, and the higher he goes
+      else if (dips)
+        N = 0; // he lets himself drop
       else if (this.v > LEGS.rises) N = Math.min(N, weighs); // he does not spring up out of a deep bend
       N = Math.max(0, Math.min(LEGS.most, N));
       if (this.flex >= top) N = 0;

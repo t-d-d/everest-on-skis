@@ -3,7 +3,6 @@ import { go } from './helpers.js';
 
 export default async function (g) {
   const s = g.skier,
-    AT = 1870,
     V = s.p.constructor,
     o = [],
     say = (good, text) => o.push((good ? 'ok   ' : 'FAILED ') + text),
@@ -22,6 +21,17 @@ export default async function (g) {
     };
   g.tilt.step = () => {};
   g.manual = true;
+  // somewhere steep enough to keep going, all the way along
+  let AT = 1870;
+  for (const end = g.PLACES.at(-1).d - 200; AT < end; AT += 40)
+    if (
+      [0, 15, 30, 45, 60].every(m => {
+        go(AT + m, false, 1, 0);
+        return s.slope > 13 && s.slope < 27 && s.stony < 0.05;
+      })
+    )
+      break;
+  o.push(`     from ${AT} m`);
   // off a drop with half a turn, or only skiing, from the same place
   const start = (turn, d = AT, cam = 1) => {
     go(d, false, cam, 0);
@@ -37,6 +47,7 @@ export default async function (g) {
     g.sim(1 / 60);
     key('keyup', 'ArrowRight');
     key('keyup', 'b');
+    for (let i = 0; i < 20 && !s.air; i++) g.sim(1 / 60); // his legs let go of the snow first
     for (let i = 0; i < 300 && s.air; i++) g.sim(1 / 60);
   };
   start(true);

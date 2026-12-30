@@ -64,8 +64,8 @@ export default async function (g) {
               gentle += s.slope < 13;
               twist = Math.max(twist, deg(s.yo));
               up = Math.max(up, deg(head - here) - deg(way(s.skis[0]) - here));
-            } else if (s.slope > 6 && Math.hypot(x, z) / 30 > 0.1 && deg(here - Math.atan2(x, -z)) < 60) {
-              // on a level ledge there is no down to look, and in a dip the snow under him falls one way and the hill another, and neither is down
+            } else if (s.slope > 13 && Math.hypot(x, z) / 30 > 0.1 && deg(here - Math.atan2(x, -z)) < 60) {
+              // on snow so gentle that he can stand any way he likes he stays as he stopped, and looks where his skis point, up the hill too. In a dip the snow under him falls one way and the hill another, and neither is down
               ends++;
               end = Math.max(end, Math.min(deg(head - here), deg(head - Math.atan2(x, -z)))); // down the snow he stands on, or down the hill around it
             }
