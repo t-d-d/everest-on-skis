@@ -1,7 +1,7 @@
 """The ground he skis on, from laser heights: the same mountain under a winter's snow (tools/winter.py).
     python tools/wyddfa/run.py        after paths.py, walls.py, water.py, and before rail.py and tools/build.py wyddfa ground. Two minutes
     python tools/wyddfa/run.py west   only what lies west of the ridge, for the Snowdon Ranger path. It is worked out by itself, in seconds
-The path to Llanberis keeps every roll and bank it has. The way down Crib Goch goes along the crest first. That is left as it is: it goes up and down over the rocks, and he walks it with his skis on his back. The snow is packed from the top at its east end.
+The path to Llanberis keeps every roll and bank it has, no bigger and no smaller. The way down Crib Goch goes along the crest first. That is left as it is: it goes up and down over the rocks, and he walks it with his skis on his back. The snow is packed from the top at its east end.
 The railway (rail.py) is cleared of snow, all the way up, so that trains can run. In a real winter it is not. The one in the valley is the same, but near the ground all the way.
 Against the dry stone walls in the fields (walls.py) the snow has drifted: deep behind them, out of the wind, and less in front. The streams (water.py) run open through it."""
 import json, pathlib, sys
@@ -13,8 +13,6 @@ sys.path.insert(0, str(HERE.parent))
 from mountain import Mountain, ss
 from winter import slope, winter, write_parts
 
-MORE = 2, .6  # how much bigger the lips and rolls are than they really are: on the open hill down to Llanberis, which is gentle, and on Crib Goch, which needs no help
-OVER = 1500, 2100  # going east, where the one gives way to the other
 # name, corner x and z, squares wide and high, metres a square. The first two are painted in full detail
 PARTS = [('goch', 2360, -60, 1300, 860, 1), ('top', 380, -740, 1080, 2080, 1), ('under', -560, -2230, 160, 160, 1), ('foot', -2280, -4240, 1640, 1820, 2), ('pyg', 3660, -240, 1200, 640, 1)]
 WEST = [('cloggy', -1340, -290, 1780, 780, 1), ('fields', -3640, -190, 2300, 980, 1)]
@@ -49,17 +47,16 @@ def dense(p):
     return np.c_[np.interp(q, d, p[:, 0]), np.interp(q, d, p[:, 1])]
 
 
-def pack(m, s, rock, p, fall, wide, keep=None):
-    """A strip of snow along p, level from side to side for the first of wide (metres) and as it was from the second. It never climbs, and falls at least so many degrees. keep: how much of it to do at each metre"""
+def pack(m, s, rock, p, wide, keep=None):
+    """A strip of snow along p, level from side to side for the first of wide (metres) and as it was from the second. It never climbs. keep: how much of it to do at each metre"""
     b = m.build['run']
     x, z = p[:, 0] - b['x'], p[:, 1] - b['z']
     h = gaussian_filter1d(map_coordinates(s, [z, x], order=1), 6, mode='nearest')
-    f = np.tan(np.radians(fall))
     cut, fill = h.copy(), h.copy()
     for i in range(1, len(h)):
-        cut[i] = min(cut[i], cut[i - 1] - f)
+        cut[i] = min(cut[i], cut[i - 1])
     for i in range(len(h) - 2, -1, -1):
-        fill[i] = max(fill[i], fill[i + 1] + f)
+        fill[i] = max(fill[i], fill[i + 1])
     n = gaussian_filter1d((cut + fill) / 2, 5, mode='nearest')
     k = np.ones(s.shape, bool)
     k[z.astype(int), x.astype(int)] = False
@@ -163,7 +160,7 @@ def west(m):
     from rail import VALLEY, track, valley_ground
     b = m.build['run'] = m.build['west']
     z = laser(m)
-    s, rock = winter(z, 1, MORE[0])
+    s, rock = winter(z, 1)
     bare = G(ss(39, 50, slope(G(z, 1), 1)) * ss(-.9, .5, z - G(z, 7)), .7)
     s = s * (1 - bare) + (G(z, .7) + .15) * bare
     rock = np.maximum(rock, bare)
@@ -175,7 +172,7 @@ def west(m):
     q = dense(m.tweaks.lines(m, None)[RANGER])
     q = q[(q[:, 0] < b['x'] + b['w'] - 4) & (np.arange(len(q)) > 800)]
     s, rock = flooded(m, z, s, rock)
-    s, rock = pack(m, s, rock, q, 2, (2.5, 9), .75)
+    s, rock = pack(m, s, rock, q, (2.5, 9), .75)
     p = laid[0]
     k = (p[:, 0] > b['x'] + 45) & (p[:, 1] < b['z'] + b['h'] - 45)
     a, e = np.flatnonzero(k)[[0, -1]]
@@ -183,7 +180,7 @@ def west(m):
 
 
 def flooded(m, z, s, rock):
-    """the beds of the streams cut down through the snow, and the lake (water.py). The game lays the water in them, as high as is written down here in `laid`: in a gully the snow can lie lower than the ground did, because winter() makes hollows deeper"""
+    """the beds of the streams cut down through the snow, and the lake (water.py). The game lays the water in them, as high as is written down here in `laid`: in a gully the snow can lie lower than the ground did, because the drifts beside it are smoothed"""
     from PIL import Image, ImageDraw
     b = m.build['run']
     w = json.loads((HERE / 'water.json').read_text())
@@ -221,12 +218,12 @@ def inside(b, p, edge):
 
 def surface(m):
     z = z0 = laser(m)
-    s, rock = winter(z, 1, MORE[0] + (MORE[1] - MORE[0]) * ss(*OVER, m.build['run']['x'] + np.arange(z.shape[1])))
+    s, rock = winter(z, 1)
     bare = ss(39, 50, slope(G(z, 1), 1)) * ss(-.9, .5, z - G(z, 7))  # the ribs and towers stand out of the snow as they are, and it lies between them
     bare = G(bare, .7)
     s = s * (1 - bare) + (G(z, .7) + .15) * bare
     rock = np.maximum(rock, bare)
-    # beside the railway the ground is as it is, or its own bank would count as a roll and be made bigger
+    # beside the railway the snow lies thin and even
     from rail import ground, track
     b = m.build['run']
     laid = track(m, ground(m, z))
@@ -237,20 +234,20 @@ def surface(m):
     q = P['cribgoch']
     q = q[np.argmin(np.hypot(*(q - EAST).T)) - BACK:]
     far = np.arange(len(q)) - BACK
-    s, rock = pack(m, s, rock, q, 1.5, (1.2, 3.6), ss(RIDGE, RIDGE - 60, far))  # the ridge
-    s, rock = pack(m, s, rock, q, 2, (2, 8), ss(RIDGE - 60, RIDGE + 40, far))  # and the path below it
+    s, rock = pack(m, s, rock, q, (1.2, 3.6), ss(RIDGE, RIDGE - 60, far))  # the ridge
+    s, rock = pack(m, s, rock, q, (2, 8), ss(RIDGE - 60, RIDGE + 40, far))  # and the path below it
     b = m.build['run']
     x, z = np.meshgrid(b['x'] + np.arange(s.shape[1]), b['z'] + np.arange(s.shape[0]))
     top = ss(10, 5, np.hypot(x - EAST[0], z - EAST[1]))  # the top he sets off from is rounded, or its edge hides his skis from the camera behind him
     s = s * (1 - top) + G(s, 3) * top
     q = P['llanberis']
     far = np.arange(len(q))
-    s, rock = pack(m, s, rock, q, 2, (6, 15), ss(SHELF[0], SHELF[1], far) * ss(SHELF[3], SHELF[2], far))
-    s, rock = pack(m, s, rock, q, 3, (3, 11), .5 * ss(3300, 3900, far))  # low down it crosses walls and becks: there it is half trodden flat
+    s, rock = pack(m, s, rock, q, (6, 15), ss(SHELF[0], SHELF[1], far) * ss(SHELF[3], SHELF[2], far))
+    s, rock = pack(m, s, rock, q, (3, 11), .5 * ss(3300, 3900, far))  # low down it crosses walls and becks: there it is half trodden flat
     r = P[RANGER]
     r = r[(r[:, 0] > b['x'] + 4)]
     far = np.arange(len(r))
-    s, rock = pack(m, s, rock, r, 2, (2.5, 9), .75 * ss(720, 800, far) * ss(1600, 1500, far))  # where it leaves the other; the rest is in west()
+    s, rock = pack(m, s, rock, r, (2.5, 9), .75 * ss(720, 800, far) * ss(1600, 1500, far))  # where it leaves the other; the rest is in west()
     k = np.ones(s.shape, bool)
     k[np.round(q[:, 1] - b['z']).astype(int), np.round(q[:, 0] - b['x']).astype(int)] = False
     return rails(m, z0, s, rock * ss(3, 10, distance_transform_edt(k)), q, laid)

@@ -91,6 +91,7 @@ export function signOff() {
   cool = {};
 }
 let was = '',
+  over = '', // the snow he last touched
   since = 0; // how long he has been on something else than the badge says: a strip he is over in a moment is not worth a change
 export function signStep(dt) {
   const s = G.skier,
@@ -110,10 +111,11 @@ export function signStep(dt) {
     }
     if (on && gone > 0.35 && t > least) put('');
   }
-  if (was && (s.air || s.fall)) return; // a hop off a bump does not start the wait again
-  const b = s.air || s.fall ? 'firm' : under(s);
-  if (b === was) since = 0;
-  if (b === was || ((since += dt) < 0.3 && was)) return;
+  // off a bump he is still on what he was on: that starts nothing again
+  if (!(s.air || s.fall)) over = under(s);
+  const b = over || 'firm';
+  since = b === was ? Math.max(0, since - dt) : since + dt; // one step back on the old snow takes that long off it, and does not start it again
+  if (b === was || (was && (since < 0.3 || s.air || s.fall))) return;
   since = 0;
   was = b;
   $('snow').className = b;

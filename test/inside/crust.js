@@ -225,7 +225,16 @@ export default async function (g) {
     for (const v of [4, 6, 9])
       // any faster, it has to be at the creak: once it breaks there is no time left
       if (sum(C['ease' + v], 'fell') > sum(F['ease' + v], 'fell') + mid.length * 0.2) bad.push('easing off should save him at ' + v);
-    if (sum(C.creak3, 'fell') > sum(F.creak3, 'fell')) bad.push('easing off at the creak should save him at 45 km/h');
+    // in a hollow it can break before he has had the quarter of a second to ease off: that is not for the creak to save. It must be the odd one
+    const late = C.creak3.filter(q => q.br && q.first - q.creak < 0.25);
+    if (late.length > mid.length / 3) bad.push('it breaks too soon after the creak');
+    if (
+      sum(
+        C.creak3.filter(q => !late.includes(q)),
+        'fell',
+      ) > sum(F.creak3, 'fell')
+    )
+      bad.push('easing off at the creak should save him at 45 km/h');
     if (sum(C.creak, 'br')) bad.push('easing off at the creak should save the crust');
     {
       let tot = 0,

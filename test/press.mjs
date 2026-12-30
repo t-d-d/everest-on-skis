@@ -158,6 +158,16 @@ const bend = R => d => (d < 10 ? 0 : (d - 10) ** 2 / 2 / R),
     bump = d => (d < 20 || d > 36 ? 0 : 0.3 * (1 - Math.cos(((d - 20) * 6.2832) / 16))), // 60 cm high, its top at 28 m
     edge = d => -Math.max(0, d - 40) * 0.18;
   const flat = [10, 25, 45, 65].map(k => up(() => 0, 20, k));
+  // slowly over gentle snow his legs are nearly straight, and he jumps all the same
+  const slow = [4, 8, 12, 16].flatMap(slope =>
+    [2, 8, 16].map(kmh => {
+      let most = 0,
+        done = false;
+      ski({ slope, v: kmh / 3.6, secs: 1.6 }, { seen: ({ s, t }) => ((done ||= t > 0.3 && s.hop()), (most = Math.max(most, s.air))) });
+      return most;
+    }),
+  );
+  say(Math.min(...slow) > 0.2, `and he always gets off the snow: ${f(Math.min(...slow))} s at the least of ${slow.length}`);
   say(
     Math.min(...flat) > 0.2 && Math.max(...flat) < 0.5,
     `on even snow it is a small one, at any speed: ${flat.map(f).join(', ')} s in the air`,

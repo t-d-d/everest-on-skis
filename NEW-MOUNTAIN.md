@@ -46,7 +46,7 @@ Common ones:
 | bigger or raggeder patches | `patches` and `ragged` in the settings |
 | crust that breaks later | `crust.strain` in the settings, smaller |
 | tips that go under less easily | `soft.tips`, smaller |
-| to change what the radio says | `radio` at the place, or `tools/phrases.json` for what it says anywhere. Then `python tools/say.py` |
+| to change what the radio says | `radio` at the place, or `tools/phrases.json` for what it says anywhere. Then `node test/heard.mjs`, which asks Claude whether a crew could say it, and `python tools/say.py` |
 
 Then: `node test/run.js soft ice crust --day <descent>`. They check that each still skis as it should and that there is always a way round. `node test/pin.js` compares the two Everest descents with how they were measured before and lists every difference. If the differences are what you wanted, `node test/pin.js record` keeps them as the new measure.
 
@@ -56,7 +56,7 @@ Then: `node test/run.js soft ice crust --day <descent>`. They check that each st
 2. **Read the way off a map.** `python tools/look.py k2 -1500 -300 2500 5000` draws one with contours and x and z on it. `python tools/osm.py k2` lists camps and paths that are known.
 3. **Put a few points** of it in `lines` in the mountain's `build.json`, top first: `{ "name": "bargiel2018", "via": [["summit", -26, 142], ...] }`. They only have to be roughly right. `python tools/build.py k2 ground` finds the easiest way over snow through them, and prints how steep it is after each. Move or add points where it says LOOK, or where it goes somewhere he did not.
 4. **Copy a descent's file** and change it. `mountains/k2/bargiel2018.js` is the shortest. Add it to `descents` in `mountain.js`. What each part means is below.
-5. **Speak the words**: `python tools/say.py k2`.
+5. **Speak the words**: `node test/heard.mjs`, then `python tools/say.py k2`.
 6. **Check it**: `node test/rules.mjs`, then `node test/run.js --day <its name>`. This skis it from every start to the next, and tries the snow, the ice, the crust and the drone.
 7. **Look at the ground**: `node test/look.js sheets/ <its name>` puts every kind of ground on one sheet. Look for rows, teeth, grids, blotches and hard edges, put them right, then `node test/look.js looked <its name>`. `rules.mjs` fails until this is done, and again whenever the maps are made anew.
 8. **Choose the drone's shots**: see below.
@@ -75,7 +75,7 @@ Then: `node test/run.js soft ice crust --day <descent>`. They check that each st
   - `k` a short name, `n` its name on the screen, `alt` its height as surveyed, `x`, `z`
   - `grade`: `green`, `red` or `black`. Only a place with a grade is on the start screen, and the easiest glows until the player has skied once
   - `foot: true`: he starts there with his skis on his back, for ground that nobody could ski. The line should then run where he can walk
-  - `say`: the hint shown when he gets there. `radio`: what the crew says. They are on the mountain with him: they talk about skiing, snow and the way down, never about the controls, the screen or the game (`test/rules.mjs`)
+  - `say`: the hint shown when he gets there. `radio`: what the crew says. They are on the mountain with him: they talk about skiing, snow and the way down, never about the controls, the screen or the game. What they say may hint at which way to push, as "Back off" does, but it has to be what one skier would say to another (`test/rules.mjs`)
   - `fly`: the drone's shots from there on. `shot`: the opening shot: `{ turn, far, up, look }`. Left out, it is one that looks at the summit
   - `minor`: a small one, not named on the map. `quiet`: a big one, but not named there either. `rope: { to, text }`: bare rock from here, passed on a rope
 - `weather`: cloud, 0 to 1. `ridge` below the top, down to the height `top`; `band` between two places; `passing` drifting through; `sea` the top of the cloud in the valleys, afternoon and morning
@@ -161,7 +161,7 @@ The Brévent is the example: `mountains/brevent/` and `tools/brevent/`.
 
 - `mountain.js`: `freestyle: true` lets him hop, do tricks and have surprises. Leave it out on a serious mountain
 - `measured: { patches: true, exact: true }`: up to two pictures of finer ground, listed in `ground/low.json`. `exact` keeps the game from adding small bumps of its own to them
-- `tools/brevent/fetch.py` gets the laser heights, `run.py` turns them into a snowy surface with bigger bumps and writes the two pictures, and `find.py` sends thousands of made-up skiers down it and keeps the way with the best jumps, in `line.json`. The order to run them all in is under Lifts and buildings
+- `tools/brevent/fetch.py` gets the laser heights, `run.py` turns them into a snowy surface, with every bump as big as it is, and writes the two pictures. `pistes.py` takes the ways down from the map, the first one as well. The order to run them all in is under Lifts and buildings
 - `node test/run.js play --day brevent` says how many jumps and falls there are to a kilometre
 
 ### Snow where there is hardly ever any
@@ -184,7 +184,7 @@ A ski area is not one line but a net of them, and he may ski any of it. The Bré
 - In the descent, each start is a run of its own. `way`: the pieces it begins with. `on`: the pieces a place is on. `about`: its length, for the start screen. `end: true`: a run can finish here. The first run stands in `places`, the others in `more`.
 - A known way down that is no piste, such as the Couloir Bellin, is a piece as well, with the grade `off` and `shown`: the metres to where he drops in. Dots on the snow lead that far. It has no poles, no signs and nothing on the snow after that; the radio talks him down, with a place for each spot that matters. The map shows it as a dotted line. `tools/brevent/offpiste.py` finds the line on the winter snow, from what guides say about where it goes in and out. Compare it with somebody's track before you believe it.
 - Off the pistes nobody tells him that he is wrong. The way back is shown, and the radio only speaks if asked.
-- `tools/brevent/run.py` rolls them flat from side to side and clears the stones, but leaves the lips of the first way alone.
+- `tools/brevent/run.py` rolls them level from side to side, fills what would take him uphill and clears the stones. Otherwise they go as the ground goes.
 - `node test/run.js net --day brevent` skis every fork both ways, checks that nothing marks the ways off the pistes, and `down` skis every run to its end.
 
 ## Lifts and buildings
@@ -195,9 +195,9 @@ A mountain with people on it looks wrong without them. Put them where they reall
 2. **How high they are**: the laser. A roof is fitted to its hits, and the arms of a pylon and the sag of a cable are read from them. Do not trust the map's heights: two pylons were 30 m too low and one pylon was missing. The script prints how far each roof is from its hits. Something built after the laser flew over has none: then it takes the map's height.
 3. **How they look**: photographs. Look at them only, and copy nothing from them. `LOOKS` in `tools/brevent/lifts.py` says which building gets which look, and `game/houses.js` has the looks: stone, boards, concrete, a barrel roof and so on. `lines` under `lifts` in `build.json` says what kind each lift is, how fast it runs and how far apart its cabins or chairs hang. `game/lifts.js` has the kinds.
 4. **Write down what is a guess** in the table below, so that somebody who has been there can put it right.
-5. **Move the line off them.** `find.py` takes walls and pylons for rock. A rolled piste (`groomed` under `run` in `build.json`) must go round them too.
+5. **Move the line off them.** `pistes.py` pushes each piste clear of walls and pylons, and `run.py` rolls it there.
 
-In order, for the Brévent: `fetch.py`, `points.py`, `lifts.py`, `find.py`, `pistes.py`, `trees.py`, `offpiste.py`, then `pistes.py` and `trees.py` once more, all in `tools/brevent/`, then `python tools/build.py brevent`, then `tools/brevent/run.py`. If the line has moved, move the places in the descent's file with it.
+In order, for the Brévent: `fetch.py`, `points.py`, `lifts.py`, `pistes.py`, `trees.py`, `offpiste.py`, then `pistes.py` and `trees.py` once more, all in `tools/brevent/`, then `python tools/build.py brevent`, then `tools/brevent/run.py`. If the line has moved, move the places in the descent's file with it.
 
 6. **Check it**: `node test/run.js built`. Nothing may stand within 8 m of the line, every pylon must reach out of the snow, no cable may touch it, and he must not get through a wall or a pylon. Then look at each building from close by and from the piste.
 

@@ -18,9 +18,17 @@ export default async function (g) {
       s.held = false;
     },
     spots = [];
-  for (let d = 60; d < g.T.line.len - 300; d += g.T.line.len / 400) {
-    put(d, 0);
-    if (s.slope > 26 && s.slope < 42 && s.stony < 0.05 && s.soft < 0.4) spots.push(d);
+  const look = () => {
+    for (let d = 60; d < g.T.line.len - 300; d += g.T.line.len / 400) {
+      put(d, 0);
+      if (s.slope > 26 && s.slope < 42 && s.stony < 0.05 && s.soft < 0.4) spots.push(d);
+    }
+  };
+  look();
+  for (const p of g.STARTS) {
+    if (spots.length) break;
+    await g.begin(p.k); // a piste may be nowhere so steep and firm: then down another way
+    look();
   }
   const S = spots.filter((_, i) => i % Math.ceil(spots.length / 20) === 0);
   // what he gains in a quarter of a second at that speed, m/s2, against what the hill gives him

@@ -91,7 +91,7 @@ const scored = () => {
   if ($('score').textContent !== s) $('score').textContent = s;
 };
 export const flying = () =>
-  MOUNTAIN.freestyle && G.state === 'play' && !G.busy && !G.home && !G.skier.fall && (G.skier.air > 0 || G.skier.jumps > 0 || G.skier.dips);
+  MOUNTAIN.freestyle && G.state === 'play' && !G.busy && !G.home && !G.skier.fall && (G.skier.air > 0 || G.skier.leaps);
 export const hop = () => {
   if (G.state === 'play' && !G.busy && !G.home && !G.arr) G.skier.hop();
 };
@@ -177,7 +177,7 @@ function step() {
   }
   G.skier.rocks.update(G.skier.p);
   if (!G.busy) G.skier.step(TICK, inp);
-  if (!(G.skier.jumps > 0)) inp.flick = null; // a quick thumb may be ahead of him: it waits until he is off the snow
+  if (!flying() || G.skier.taken) inp.flick = null; // a quick thumb may be ahead of him: it waits until he is off the snow
   inp.throw = 0;
   surpriseStep(TICK);
   trackAdd();

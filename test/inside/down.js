@@ -73,7 +73,7 @@ export default async function (g) {
     const walked = s.foot ? ' on foot' : '';
     if (s.foot) s.swap(); // there he can ski
     return {
-      d: here(),
+      d: g.home ? 1e9 : here(), // two runs can end at the same place, and he may come down the last of it on the other one
       falls,
       text: `${Math.round(here())} m${walked} in ${(t / 60).toFixed(1)} min${falls.length ? ', falls at ' + falls.join(' ') : ''}`,
     };
@@ -100,9 +100,9 @@ export default async function (g) {
       few = r.falls.length < 4,
       more = '';
     if (!few && !rope) {
-      // one run says little: down the same couloir he falls once or seven times, as chance has it. So five more, and what counts is how often he falls on average
+      // one run says little: down the same couloir he falls once or seven times, as chance has it. So eleven more, and what counts is how often he falls on average
       const all = [r.falls.length];
-      for (let k = 1; k <= 5; k++) {
+      for (let k = 1; k <= 11; k++) {
         await begin(p.k);
         window.__seed(k * 104729);
         const q = go();
@@ -111,7 +111,7 @@ export default async function (g) {
       }
       const mean = all.reduce((a, b) => a + b) / all.length;
       few = mean < 5.5;
-      more = `, and in six runs he falls ${all.join(', ')} times`;
+      more = `, and in twelve runs he falls ${all.join(', ')} times, ${mean.toFixed(1)} on average`;
     }
     say(`from ${p.k} (${steep} degrees) to ${r.text}${more}`, r.d > far && few);
     if (!rope) continue;

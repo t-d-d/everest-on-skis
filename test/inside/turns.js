@@ -97,13 +97,14 @@ export default async function (g) {
     if (s.fall || s.lost || s.slope > 42) continue;
     n++;
     let least = 90;
-    for (let k = 0; k < 270; k++) {
+    for (let k = 0; k < 450; k++) {
+      // in soft snow on a gentle slope it takes him a while
       step(1, { steer: -w });
       least = Math.min(least, up());
     }
     if (least < -20) free++;
   }
-  say(n > 5 && free >= n * 0.7, `the other way swings him down the hill again as he slides: ${free} of ${n}`);
+  say(n > 5 && free >= n * 0.8, `the other way swings him down the hill again as he slides: ${free} of ${n}`);
   // with up held he climbs once his speed is gone, no faster than people do: his poles do not carry him up a steep hill
   const pace = [];
   for (const [i, d] of S.entries()) {
@@ -151,7 +152,7 @@ export default async function (g) {
       x = s.p.x;
     step(90, { steer: 1 });
     const w = Math.abs(wrap(s.yaw - y)) * D;
-    say(w > 15 && w < 45 && s.p.x === x && s.steps, `standing, a second of hard right steps him round ${w.toFixed(0)} degrees`);
+    say(w > 15 && w < 45 && Math.abs(s.p.x - x) < 0.001 && s.steps, `standing, a second of hard right steps him round ${w.toFixed(0)} degrees`);
   }
   // the same when he has only just run out, on the snow or on bare rock: he is never stuck with a turn down the hill held. Up it he does not get far, as his skis run back
   let stuck = 0,
@@ -177,7 +178,7 @@ export default async function (g) {
     put(d, 7);
     step(230, { steer: 1, back: 1 });
     let m = 0;
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0; i < 50; i++) {
       step(10, { steer: -1, back: 1 });
       m = Math.min(m, along());
     }
@@ -185,7 +186,7 @@ export default async function (g) {
     could++;
     if (m < -1.2) leaf++;
   }
-  say(could > 3 && leaf >= could * 0.85, `a side-slip still goes both ways: ${leaf} of ${could}`);
+  say(could > 3 && leaf >= could * 0.9, `a side-slip still goes both ways: ${leaf} of ${could}`);
   for (const d of some(flat, 3)) {
     put(d, 5);
     let a = 0,

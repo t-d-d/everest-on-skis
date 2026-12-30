@@ -94,7 +94,7 @@ export default async function (g) {
     let near = 1e9;
     for (let i = 0; i < poles.length; i += 16) {
       const q = g.progress(poles[i + 12], poles[i + 14], p);
-      if (q.d > SURE + 20 && q.d < p.len - 350) near = Math.min(near, q.off); // at both ends it shares the snow with a piste
+      if (q.d > Math.max(SURE + 20, p.shown + 10) && q.d < p.len - 350) near = Math.min(near, q.off); // at both ends it shares the snow with a piste
     }
     say(`the nearest pole to it stands ${near.toFixed(0)} m away`, near > 25);
     const told = g.PLACES.filter(q => q.radio && !q.grade && !q.end).map(q => q.k);

@@ -10,8 +10,8 @@ def slope(z, c):
     return np.degrees(np.arctan(np.hypot(dx, dz)))
 
 
-def winter(z, c, more=1.):
-    """the snow surface, and where bare rock shows, 0 to 1. c: metres between the heights. more: how much bigger to make the lips, rolls and gullies"""
+def winter(z, c, more=0.):
+    """the snow surface, and where bare rock shows, 0 to 1. c: metres between the heights. more: how much bigger to make the lips, rolls and gullies than they are: not at all, unless somebody decides otherwise"""
     steep = slope(G(z, 2 / c), c)
     holds = 1 - ss(44, 56, steep)  # snow lies here
     lid = grey_closing(G(z, .8 / c), size=round(7 / c) | 1)  # a stiff sheet laid over the boulders

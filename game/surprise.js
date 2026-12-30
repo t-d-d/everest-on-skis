@@ -433,7 +433,7 @@ function riderStep(dt, s) {
       want = down - r.side * (0.5 + 0.75 * Math.sin((r.t - CROSS) * 1.1)),
       b = a + clamp(wrap(want - a), -1.3 * dt, 1.3 * dt),
       sp = Math.hypot(r.v.x, r.v.z),
-      w = sp + (17 - sp) * Math.min(1, dt * 0.6);
+      w = sp + (Math.max(17, s.speed + 2) - sp) * Math.min(1, dt * 0.6); // never so slow that he is caught up
     r.v.set(Math.sin(b) * w, 0, -Math.cos(b) * w);
     r.p.x += r.v.x * dt;
     r.p.z += r.v.z * dt;
