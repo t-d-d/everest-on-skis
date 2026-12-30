@@ -306,6 +306,7 @@ ok('with other luck he skis the stones another way', !!differ(ride(used, { snow:
   const missed = [
     ['the clock on the wall, in the skier', 'skier', '  ride(dt, inp) {', '  ride(dt, inp) {\n    this.now = performance.now();'],
     ['the camera, two calls down from the step', 'people', '  stride(p) {', '  stride(p) {\n    p.near = G.cam;'],
+    ['how far away the camera last was', 'people', '      const y = (p.y =', '      if (p.dc > 1600) continue;\n      const y = (p.y ='],
     [
       'the camera, in the rocks he falls on',
       'ragdoll',
@@ -323,7 +324,7 @@ ok('with other luck he skis the stones another way', !!differ(ride(used, { snow:
     ['something new in the step that nobody has thought about', 'run', 'function step() {', 'function step() {\n  snap();'],
     ['a step that is not there any more', 'signs', 'function signStep', 'function signs'],
   ].filter(([, f, from, to]) => !read(f).includes(from) || !slip(f, from, to).length);
-  ok('and the rule sees 8 slips made on purpose', !missed.length, missed.map(q => q[0]).join('; '));
+  ok('and the rule sees 9 slips made on purpose', !missed.length, missed.map(q => q[0]).join('; '));
 }
 console.log(bad ? `${bad} failed` : 'all the same');
 process.exit(bad ? 1 : 0);

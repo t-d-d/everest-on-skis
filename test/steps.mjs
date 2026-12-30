@@ -47,7 +47,7 @@ const NOT = [
     /\bperformance\b|\bnew Date\(\)|\bDate\.now|\bsetTimeout\b|\bsetInterval\b|\brequestAnimationFrame\b|\bawait\b/,
     'goes by the clock on the wall',
   ],
-  [/\bcam\b(?!\s*:)|\bcam3\b|\bcamWas\b|\bdrone\.|\btilt\.|\blook\.[xyt]\b/, 'goes by the camera'],
+  [/\bcam\b(?!\s*:)|\bcam3\b|\bcamWas\b|\bdrone\.|\btilt\.|\blook\.[xyt]\b|\.dc\b/, 'goes by the camera'],
   [/\buTime\b|\bG\.(behind|smooth|manual|raw)\b|\bbetween\(\)/, 'goes by how it is drawn'],
   [/\bMath\.random\b/, 'rolls dice nobody can roll again'],
   [/\blocalStorage\b|\binnerWidth\b|\bmatchMedia\b|\.checked\b|classList\.contains|hasAttribute/, 'goes by the page'],

@@ -669,11 +669,7 @@ export class People {
       }
       const ds = Math.hypot(x - s.p.x, z - s.p.z);
       Object.assign(p, { X: x, Z: z, moving });
-      const far = Math.min(ds, p.dc ?? 0); // dc: from the camera, when he was last drawn
-      p.stands = far < 700;
-      if (far > 1600) continue;
-      if (p.stands || !p.y) p.y = height(x, z, 1) + (p.up || 0);
-      const y = p.y;
+      const y = (p.y = height(x, z, 1) + (p.up || 0)); // all of them, however far away: which of them the camera sees is nothing to a step
       if (p.crowd && !p.sit && ds < 1.7) {
         const k = (Math.min(1, dt * 7) * (1.75 - ds)) / (ds || 1);
         p.x += (x - s.p.x) * k;
@@ -694,13 +690,12 @@ export class People {
     for (const p of this.list) {
       if (!p.on) continue;
       const { X: x, Z: z, moving } = p,
-        dc = (p.dc = Math.hypot(x - cam.x, z - cam.z)),
+        dc = Math.hypot(x - cam.x, z - cam.z),
         vis = dc < 1600;
       p.g.visible = vis;
       p.sh.visible = vis && dc < 500;
       if (!vis) continue;
-      if (!p.y || (dc < 700 && !p.stands)) p.y = height(x, z, 1) + (p.up || 0); // the camera has only just come to him
-      const y = p.y;
+      const y = p.y ?? height(x, z, 1) + (p.up || 0); // drawn before his first step
       let slope = 0;
       p.g.position.set(x, y - 0.02, z);
       p.g.rotation.set(0, -p.yaw, 0);

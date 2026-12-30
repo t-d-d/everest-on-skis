@@ -42,19 +42,26 @@ export default async function (g) {
   }
   ok('a Hop button', shown('bhop'));
   if (!MOUNTAIN.lips) return out.join('\n');
-  // down the line from each start, quick but with his speed in check: how often he leaves the snow by himself, and how it ends
+  // down the line from each start, quick but with his speed in check: how often he leaves the snow by himself, and how it ends. Three times over, each with other luck and from a little further on, for how often he jumps and falls is a matter of luck in a single one
+  const house = (x, z) =>
+    s.rocks.near({ x, y: s.p.y, z }, 2).some(b => b.name === 'You hit a building' && Math.hypot(b.x - x, b.z - z) < b.r + 1.5);
   let jumps = 0,
     big = 0,
     falls = 0,
     strays = 0,
     fell = 0, // metres lost in height
     calm = 0, // metres skied where he should not fall: not from a black start
-    far = 0,
+    skied = 0,
     t = 0,
     longest = 0;
-  for (const { d: from, grade } of g.PLACES.slice(0, -1).filter(p => !p.foot)) {
+  const starts = g.PLACES.slice(0, -1).filter(p => !p.foot);
+  for (const { d, grade, round } of [1, 2, 3].flatMap(round => starts.map(q => ({ ...q, round })))) {
+    const from = d + (round - 1) * 0.4;
+    g.setOff(round * 100 + starts.findIndex(q => q.d === d));
+    s.afresh();
     go(from + 1, false, 1, 0);
     let at = from,
+      stuck = 0,
       air = 0;
     for (let i = 0, last = 0, was = at; i - last < 60 * 90 && at < end - 30; i++) {
       if (at > was + 20) [was, last] = [at, i]; // as long as it takes, unless he gets nowhere for 90 s: he may have to climb back to the line
@@ -79,8 +86,13 @@ export default async function (g) {
         }
         at = Math.max(at, b);
       }
-      const [x, z] = g.along(Math.min(end, at + 12 + s.speed * 1.3)),
-        a = Math.atan2(x - s.p.x, -(z - s.p.z)) - s.yaw,
+      stuck = stuck > 2 ? (stuck > 4.5 ? 0 : stuck + 1 / 60) : s.speed < 0.3 && s.slope > 30 ? stuck + 1 / 60 : 0;
+      const far = g.along(Math.min(end, at + 12 + s.speed * 1.3)),
+        // a house in the way: he keeps to the line, and does not cut the corner
+        shut = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9].some(k => house(s.p.x + (far[0] - s.p.x) * k, s.p.z + (far[1] - s.p.z) * k)),
+        [x, z] = shut ? g.along(at + 8) : far,
+        low = stuck > 2, // below the line on a slope too steep to climb back up: he goes on down for a little, as in down.js
+        a = (low ? Math.atan2(s.n.x, -s.n.z) : Math.atan2(x - s.p.x, -(z - s.p.z))) - s.yaw,
         e = Math.atan2(Math.sin(a), Math.cos(a));
       const quick = s.slope > 26 ? 11 : 19;
       g.K.arrowdown = +(s.speed > quick);
@@ -97,13 +109,13 @@ export default async function (g) {
         air = 0;
       }
     }
-    ok(`from ${Math.round(from)} m he gets to the end`, at >= end - 40, `${Math.round(at)} of ${Math.round(end)} m`);
-    far += at - from;
+    ok(`${round}: from ${Math.round(from)} m he gets to the end`, at >= end - 40, `${Math.round(at)} of ${Math.round(end)} m`);
+    skied += at - from;
     fell += g.height(...g.along(from), 1) - g.height(...g.along(at), 1);
     if (grade !== 'black') calm += at - from;
   }
   for (const k in g.K) g.K[k] = 0;
-  const each = n => ((n / far) * 1000).toFixed(1);
+  const each = n => ((n / skied) * 1000).toFixed(1);
   ok(
     'jumps',
     jumps / fell > 0.012 && (big / fell > 0.002 || longest > 1), // the steeper it is, the more of them there can be
@@ -111,9 +123,9 @@ export default async function (g) {
   );
   ok(
     'strays',
-    strays / far < 0.0004,
-    `${strays} times in ${(far / 1000).toFixed(0)} km he runs so far off the line that he goes back to a safe spot`,
+    strays / skied < 0.0004,
+    `${strays} times in ${(skied / 1000).toFixed(0)} km he runs so far off the line that he goes back to a safe spot`,
   );
-  ok('falls', falls / calm < 0.0012, `${((falls / calm) * 1000).toFixed(1)} a km, at ${((far / t) * 3.6).toFixed(0)} km/h`);
+  ok('falls', falls / calm < 0.0012, `${((falls / calm) * 1000).toFixed(1)} a km, at ${((skied / t) * 3.6).toFixed(0)} km/h`);
   return out.join('\n');
 }

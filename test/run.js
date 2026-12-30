@@ -9,7 +9,7 @@
 const fs = require('fs'), path = require('path');
 const { serve, browser, offline, ready } = require('./lib');
 
-const args = process.argv.slice(2), names = [], values = {}, opt = { day: '', png: '', at: 4, limit: 110 };
+const args = process.argv.slice(2), names = [], values = {}, opt = { day: '', png: '', at: 4, limit: 400 };
 for (let i = 0; i < args.length; i++) {
   if (args[i].startsWith('--')) opt[args[i].slice(2)] = args[++i];
   else if (args[i].includes('=')) { const [k, v] = args[i].split('='); values[k] = /^(true|false|[\d.]+)$/.test(v) ? JSON.parse(v) : v; }
