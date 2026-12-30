@@ -130,7 +130,7 @@ const plain = (o, at = '') =>
   Object.entries(o).flatMap(([k, v]) => (k !== 'eyes' && k !== 'puts' && ['number', 'boolean'].includes(typeof v) ? [[at + k, v]] : []));
 const him = s => {
   const l = plain(s);
-  for (const k of ['oar', 'moved', 'balance', 'trick']) l.push(...plain(s[k], k + '.'));
+  for (const k of ['oar', 'moved', 'balance', 'support', 'trick']) l.push(...plain(s[k], k + '.'));
   for (const k of ['p', 'v', 'n']) l.push(...plain(s[k], k + '.'));
   l.push(...plain(s.balance.at, 'at.'));
   s.rag?.P.forEach(({ p, v }, i) => l.push(...plain(p, `limb ${i} `), ...plain(v, `limb ${i} v`)));

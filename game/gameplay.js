@@ -12,6 +12,6 @@ export const PLAY = {
   uphill: { sets: true, digs: 7 },
   // A fall on ground no steeper than this, slower than this, is a small one: he slides, and gets up by himself
   small: { slope: 34, speed: 13, soft: 3 },
-  // After a small hop he landed on purpose, rough snow upsets him only so much. After a trick a little more, and never enough to fall: he still has something left for the snow he lands on
-  hop: { wobble: 0.4, trick: 0.6 },
+  // After a trick he is never so far off balance that he falls of it: he still has something left for the snow he lands on
+  trick: 0.6,
 };

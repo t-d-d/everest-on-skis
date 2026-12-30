@@ -20,6 +20,7 @@ export default async function (g) {
       y = [],
       lean = [];
     let was = null,
+      ran = s.v.clone(),
       jump = 0;
     for (let i = 0; i < secs * 60; i++) {
       for (const q in g.K) g.K[q] = 0;
@@ -35,9 +36,10 @@ export default async function (g) {
         x.push(a[0]);
         y.push(a[1]);
         lean.push(Math.abs(s.lean) * 57.3);
-        if (was) jump = Math.max(jump, Math.hypot(a[0] - was[0], a[1] - was[1]));
+        if (was && ran.distanceTo(s.v) < 1) jump = Math.max(jump, Math.hypot(a[0] - was[0], a[1] - was[1]));
       }
       was = a;
+      ran = s.v.clone();
     }
     return { n: x.length, x: Math.max(0, ...x.map(Math.abs)), y: Math.max(...y) - Math.min(...y), lean: Math.max(0, ...lean), jump };
   };
@@ -63,6 +65,7 @@ export default async function (g) {
   say(all.length > 3 && most('lean') > 20, `${all.length} runs, leaning up to ${most('lean').toFixed(0)}°`);
   say(most('x') < 18, `his head is at most ${most('x').toFixed(0)}° to the side of the middle`);
   say(most('y') < 25, `and moves up and down by at most ${most('y').toFixed(0)}°`);
+  // a boulder he runs into is another matter: that is meant to be felt
   say(most('jump') < 5, `never by more than ${most('jump').toFixed(1)}° from one picture to the next`);
   return o;
 }

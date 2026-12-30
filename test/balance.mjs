@@ -95,11 +95,17 @@ say(
 }
 {
   const l = [0, 0.2, 0.5, 1].map(secs => most(0, 1, { on: t => ({ ...FIRM, load: t < secs ? 0 : FIRM.load }) }));
-  say(up(l.map(v => -v)), `off the snow he can do nothing about it: up for 0, 0.2, 0.5 and 1 s after it, he can take ${list(l)} m/s`);
+  say(
+    l[1] < l[0] * 0.95 && l[2] < l[0] * 0.9 && l[3] < l[0] * 0.95,
+    `off the snow he can do little about it: up for 0, 0.2, 0.5 and 1 s after it, he can take ${list(l)} m/s`,
+  );
   const b = new Balance();
   b.push(0, 0.2, '');
   for (let i = 0; i < 100; i++) b.step(0.01, { ...FIRM, load: 0 });
-  say(Math.abs(b.at[1] - 0.2) < 1e-3 && Math.abs(b.v[1] - 0.2) < 1e-6, 'and he goes on over as fast as he did, no faster');
+  say(
+    b.at[1] > 0.02 && b.at[1] < 0.12 && b.v[1] < 0.2,
+    'he goes on over, no faster than he did, and slowly brings his skis back under him',
+  );
 }
 {
   // a push that goes on, m/s2: he can lean on it as far as he can put his weight, w2 * side on paper. Lower, that is more. Against a sudden knock it is no help, as a short stick goes over sooner than a long one
@@ -139,8 +145,7 @@ say(
   const land = lean => {
     const b = new Balance();
     b.at[1] = lean;
-    b.land(5, FIRM.high);
-    for (let i = 0; i < 600 && !b.down; i++) b.step(1 / 120, FIRM);
+    for (let i = 0; i < 600 && !b.down; i++) b.step(1 / 120, i < 24 ? { ...FIRM, load: 34 } : FIRM); // for a fifth of a second his legs push as hard as they can
     return b.down;
   };
   say(!land(0) && !land(0.05) && land(0.4), 'coming down over his skis he stays up, and leaning well out from them he does not');

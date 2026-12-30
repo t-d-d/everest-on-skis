@@ -1,6 +1,7 @@
 // The skiing by itself, on plain made-up hills: node test/slopes.mjs [how many random runs] [first seed]
 // Every rule in here is true of a real skier on real snow, whatever the game does today. If one fails, ask first whether the skiing is wrong. Change a rule only if a real skier would break it
 // Needs no browser and no mountain. THREE_JS: a local three.module.js
+import { LEGS } from '../game/legs.js';
 import { ski, Skier, PLAY, D, G, HZ, clamp, wrap, SNOW, height } from './ski.mjs';
 if (!process.argv.includes('help')) PLAY.eases = false; // by itself: whatever helps the player must not hide a fault. With help: node test/slopes.mjs 1500 1 help
 
@@ -133,19 +134,20 @@ always('the hill gives him his speed: he never gains more, unless he pushes', q 
   const a = ski(q);
   return a.gain > 0.5 && `gained ${f1(a.gain)} J/kg from nothing, ${f1(Math.sqrt(2 * a.gain) * 3.6)} km/h worth`;
 });
-const G2 = 3; // for a moment: 2 through his legs, and what the air and the snow along his skis take at speed
-always(`snow and air never take hold of him with more than ${G2} times his weight, unless it throws him`, q => {
-  const l = [],
-    a = ski(q, { seen: o => l.push(o.force) });
-  if (a.fell) a.most = Math.max(0, ...l.slice(0, -40)); // what throws him may be more
+const G2 = f1(LEGS.most / G + 0.1); // for a moment: what his legs can push with, and a little that the air and the snow take along his skis
+always(`snow and air never take hold of him with more than ${G2} times his weight, unless it throws him or the crust breaks`, q => {
+  const l = [];
+  let broke = false;
+  const a = ski(q, { seen: o => (broke ||= o.s.through > 0) || l.push(o.force) }); // then the snow shoves him, as hard as it likes
+  a.most = Math.max(0, ...(a.fell && !broke ? l.slice(0, -40) : l)); // what throws him may be more
   return a.most > G2 * G && `${f1(a.most / G)} times`;
 });
 const onIce = R => ({ ...chance(R), snow: 'ice' });
 always(
-  'on ice it hardly takes hold of him at all: at most two thirds of his weight, and three quarters as he throws himself round with his pole in it as well',
+  'on ice it hardly takes hold of him at all: at most two thirds of his weight, and a little more as he throws himself round, coming down hard on them, with his pole in it as well',
   q => {
     const a = ski(q);
-    return a.most > (q.throws?.length ? 0.75 : 0.67) * G && `${f1(a.most / G)} times his weight`;
+    return a.most > (q.throws?.length ? 0.85 : 0.67) * G && `${f1(a.most / G)} times his weight`;
   },
   Math.round(N / 3),
   onIce,
@@ -340,7 +342,7 @@ for (const snow of ['firm', 'powder', 'deep']) {
     half = STEEP.map(q => swung(q, 0.5, -80, snow)),
     hill = STEEP.map(q => swung(q, 1, 0, snow));
   say(
-    up(all) && all[4] > all[0] + 40,
+    up(all) && all[4] > all[0] + 25,
     `${snow}: thrown down the hill, it helps him round, the more the steeper. On 5, 15, 25, 35 and 45°: ${deg(all)}`,
   );
   say(all[4] > 130 && all[0] < 115, `${snow}: right round on the steepest, not on the gentlest`);

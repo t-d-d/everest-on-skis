@@ -60,7 +60,7 @@ export default async function (g) {
     top.push(m * 3.6);
   }
   say(
-    fell >= S.length * 0.6 && Math.max(...top) > 90,
+    fell >= S.length * 0.6 && Math.max(...top) > (fell === S.length ? 75 : 90), // on rolling ground it throws him sooner
     `straight down from 29 km/h, thumb in the middle: he gets to ${med(top).toFixed(0)} km/h, at most ${Math.max(...top).toFixed(0)}, and ends in a fall ${fell} of ${S.length} times`,
   );
   return o;

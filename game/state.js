@@ -4,6 +4,7 @@ import { Centre, Tilt, Drone } from './view.js';
 export const G = (window.__g = {
   state: 'load',
   cam: 0,
+  keysT: 0, // seconds for which what the keys do is still shown
   downT: 0, // how long he has been falling, by the player's clock and not in slow motion
   scale: 1,
   steps: 20,

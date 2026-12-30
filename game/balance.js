@@ -1,8 +1,8 @@
 // His balance. Seen from above, his weight is a point, his skis are in the middle, and around them is an oval in which he can still put it right. Whatever knocks him gives that point some speed. He feels it a moment later and pulls himself back over his skis. Past the oval he can not, and he goes over.
 // It is a stick stood on its end, with somebody holding it up. What knocks him, and how hard, is up to the snow and his skis in skier.js, and nothing in here knows about them. There are no other rules for falling
 // fore, side: how far he can put his weight along his skis and across them, m: the length of his boots and a little of his skis, and how wide he stands. reacts: s before he feels it, which is about what it takes anyone who is pushed. pulls: how far past it he leans to get back, as a part of how far he is out: 1 would only hold him there
-// gone: how far out he is down, in ovals: the way from the edge of what he can save to the ground
-export const BALANCE = { fore: 0.36, side: 0.23, reacts: 0.12, pulls: 2.5, gone: 1.7 };
+// swings: how fast he brings his skis back under him in the air, 1/s. gone: how far out he is down, in ovals: the way from the edge of what he can save to the ground
+export const BALANCE = { fore: 0.36, side: 0.23, reacts: 0.12, pulls: 2.5, gone: 1.7, swings: 1 };
 
 // out: how near he is to where he can not save it, 1. down: he is over. why: what did most of it
 export class Balance {
@@ -40,11 +40,6 @@ export class Balance {
       far = Math.hypot(u[0] / BALANCE.fore, u[1] / BALANCE.side);
     return far > 1 ? u.map(x => x / far) : u;
   }
-  // he comes down on his skis at so much, m/s. Leaning out from them, it throws him further that way
-  land(hit, high) {
-    const u = this.puts();
-    this.push((hit * (this.at[0] - u[0])) / high, (hit * (this.at[1] - u[1])) / high, 'land');
-  }
   // no further out than this part of what he can save
   ease(to) {
     const k = Math.min(1, to / (this.reach() || 1));
@@ -73,7 +68,10 @@ export class Balance {
       }
     } else
       for (const i of [0, 1]) {
-        this.at[i] += this.v[i] * dt;
+        // nothing holds him up there, but he can swing his skis back under his weight: not fast
+        const k = Math.exp(-dt * BALANCE.swings);
+        this.at[i] = (this.at[i] + this.v[i] * dt) * k;
+        this.v[i] *= k;
         this.unfelt[i] *= Math.exp(-dt / BALANCE.reacts);
       }
     for (const k in this.did) this.did[k] *= Math.exp(-dt * 1.5);

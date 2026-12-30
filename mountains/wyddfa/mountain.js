@@ -19,9 +19,7 @@ export default {
   top: { x: 1087, z: 1169, alt: 1085 },
   store: [7, -100],
   freestyle: true,
-  lips: true,
   built: true, // the railways, what stands beside them, and the walls in the fields
-  float: 0.85,
   surveyed: [
     [0, 0],
     [1000, 1000],
@@ -60,7 +58,7 @@ export default {
   flags: [0xf2f2ee, 0x1f8a48, 0xc8202a], // white, green and red, as the flag of Wales
   settings: {
     soft: { patches: [0.35, 0.22], heavy: 1.5 },
-    speed: { chatter: 13, hop: 23, wild: 42 },
+    speed: { chatter: 13, wild: 42 },
   },
   phrases: { steep: 'It steepens below you. Pick your line.', roll: 'Rollover below. Hop off the edge of it, if you like.' },
   download: 10e6,

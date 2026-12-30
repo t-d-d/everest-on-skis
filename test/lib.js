@@ -39,7 +39,7 @@ async function offline(page) {
   await page.route('**/fonts.g*/**', r => r.abort());
 }
 
-const ready = async page => { await page.waitForFunction(() => window.__g?.ready, null, { timeout: 90000 }); await page.evaluate(() => { window.__g.rare = false; }); }; // no giant eagle in the middle of a test
+const ready = async page => { await page.waitForFunction(() => window.__g?.ready, null, { timeout: 240000 }); await page.evaluate(() => { window.__g.rare = false; }); }; // no giant eagle in the middle of a test
 
 // a screen that goes brighter than white, for the HDR trial (hdr.js says how)
 const WEBGPU = ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'];

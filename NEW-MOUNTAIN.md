@@ -75,7 +75,7 @@ Then: `node test/run.js soft ice crust --day <descent>`. They check that each st
   - `k` a short name, `n` its name on the screen, `alt` its height as surveyed, `x`, `z`
   - `grade`: `green`, `red` or `black`. Only a place with a grade is on the start screen, and the easiest glows until the player has skied once
   - `foot: true`: he starts there with his skis on his back, for ground that nobody could ski. The line should then run where he can walk
-  - `say`: the hint shown when he gets there. `radio`: what the crew says
+  - `say`: the hint shown when he gets there. `radio`: what the crew says. They are on the mountain with him: they talk about skiing, snow and the way down, never about the controls, the screen or the game (`test/rules.mjs`)
   - `fly`: the drone's shots from there on. `shot`: the opening shot: `{ turn, far, up, look }`. Left out, it is one that looks at the summit
   - `minor`: a small one, not named on the map. `quiet`: a big one, but not named there either. `rope: { to, text }`: bare rock from here, passed on a rope
 - `weather`: cloud, 0 to 1. `ridge` below the top, down to the height `top`; `band` between two places; `passing` drifting through; `sea` the top of the cloud in the valleys, afternoon and morning
@@ -159,7 +159,7 @@ Where the data comes from:
 
 The Brévent is the example: `mountains/brevent/` and `tools/brevent/`.
 
-- `mountain.js`: `freestyle: true` lets him hop, do tricks and have surprises. With `lips: true` he takes off from any lip he goes over fast, unless he brakes. `float` is how much of his weight he feels in the air. Leave all three out on a serious mountain
+- `mountain.js`: `freestyle: true` lets him hop, do tricks and have surprises. Leave it out on a serious mountain
 - `measured: { patches: true, exact: true }`: up to two pictures of finer ground, listed in `ground/low.json`. `exact` keeps the game from adding small bumps of its own to them
 - `tools/brevent/fetch.py` gets the laser heights, `run.py` turns them into a snowy surface with bigger bumps and writes the two pictures, and `find.py` sends thousands of made-up skiers down it and keeps the way with the best jumps, in `line.json`. The order to run them all in is under Lifts and buildings
 - `node test/run.js play --day brevent` says how many jumps and falls there are to a kilometre
