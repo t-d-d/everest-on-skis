@@ -428,6 +428,15 @@ function riderStep(dt, s) {
     r.v.set(Math.sin(b) * w, 0, -Math.cos(b) * w);
     r.p.x += r.v.x * dt;
     r.p.z += r.v.z * dt;
+    // the skier may have turned after him: he keeps out of his way, and more so the nearer he is
+    const dx = r.p.x - s.p.x,
+      dz = r.p.z - s.p.z,
+      l = Math.hypot(dx, dz) || 1,
+      more = Math.max(3.5 - l, l < 7 ? (7 - l) * 2.5 * dt : 0);
+    if (more > 0) {
+      r.p.x += (dx / l) * more;
+      r.p.z += (dz / l) * more;
+    }
   }
   if (r.t > CROSS - 0.35 && !r.said) {
     r.said = true;
