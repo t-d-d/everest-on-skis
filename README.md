@@ -176,6 +176,7 @@ Or one part:
 | Command | Checks |
 | --- | --- |
 | `node test/rules.mjs` | Without a browser, in a second: the parts are kept apart, and every descent is whole |
+| `node test/heard.mjs` | That the crew on the radio sound like people on the mountain. Claude reads each new line once, and `rules.mjs` fails until it has. Needs the command `claude`, signed in. With words behind it, it only says what it thinks of those |
 | `node test/snow.mjs` | The snow rules on a made-up cone. The quickest place to try new numbers |
 | `node test/pin.js` | That nothing has changed that was not meant to: the ground, how it skis, what stands on it. For the Everest descents |
 | `node test/run.js` | The scripts in `test/inside/`, each run in the game. Add names for just those: `node test/run.js soft ice` |
