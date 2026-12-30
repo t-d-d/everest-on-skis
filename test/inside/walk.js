@@ -171,9 +171,12 @@ export default async function (g) {
   document.getElementById('bskis').click();
   step(60);
   say('it takes them off, and then says ' + words(), s.foot && shown() && words() === 'Skis on');
+  const told = () => (g.frame(0.01), document.getElementById('keys').classList.contains('on'));
+  say('how to walk is on the screen', told());
   step(30, up);
   say('and stays while he walks', shown());
   document.getElementById('bskis').click();
+  say('and goes as his skis go on', !told());
   step(60);
   step(1, up);
   step(60, up);

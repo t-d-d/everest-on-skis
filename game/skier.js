@@ -1436,7 +1436,11 @@ export class Skier {
   }
   pose(first) {
     // called once per rendered frame
-    if (this.rag) return this.rag.draw();
+    const { snowed } = this;
+    if (this.rag) {
+      snowed.lies.value = 0; // it is measured from where he last stood, and further down the slope all of him would be under it
+      return this.rag.draw();
+    }
     const { n, g } = this,
       spin = this.trick.angles[1],
       ways = Math.cos(spin), // 1 facing the way he goes, -1 backwards. Then what leans to his left was to his right
@@ -1448,7 +1452,6 @@ export class Skier {
     f.addScaledVector(n, -f.dot(n)).normalize();
     const r = new V3().crossVectors(f, n).normalize();
     g.position.copy(this.p).addScaledVector(n, turns.lift - this.sink * (1 - 0.6 * Math.min(1, this.sit)));
-    const { snowed } = this;
     snowed.foot.value.copy(this.p);
     snowed.up.value.copy(n);
     snowed.lies.value = this.air ? 0 : (0.01 + 0.05 * Math.min(1, this.soft * 1.6)) * (1 - this.slick) * (1 - this.stony);
