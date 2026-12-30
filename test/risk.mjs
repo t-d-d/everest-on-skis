@@ -8,7 +8,7 @@ import { limits, Risky } from '../game/risky.js';
 PLAY.eases = false;
 const dice = seed => () => ((seed = (seed + 0x6d2b79f5) | 0), (Math.imul(seed ^ (seed >>> 15), 1 | seed) >>> 0) / 4294967296);
 // how: what his thumb does, by t. Gives back how many of n runs end in a fall, and why
-export function risk({ slope, snow = {}, kmh, n = 200, hard = [0.25, 0.6], seed = 1, seen }) {
+export function risk({ slope, snow = {}, kmh, n = 200, waves = 1, hard = [0.25, 0.6], seed = 1, seen }) {
   const R = dice(seed * 1009 + slope * 31 + kmh),
     v = kmh / 3.6,
     why = {};
@@ -18,7 +18,15 @@ export function risk({ slope, snow = {}, kmh, n = 200, hard = [0.25, 0.6], seed 
       w = 0.9 + R() * 0.6,
       am = hard[0] + R() * (hard[1] - hard[0]);
     const r = ski(
-      { slope, snow, v, off: R() * 20 - 10, from: [R() * 4000, R() * 4000], thumb: t => [Math.sin(t * w + ph) * am, 0], secs: 100 / v },
+      {
+        slope,
+        snow: { waves, ...snow },
+        v,
+        off: R() * 20 - 10,
+        from: [R() * 4000, R() * 4000],
+        thumb: t => [Math.sin(t * w + ph) * am, 0],
+        secs: 100 / v,
+      },
       { hz: 90, seen: o => (seen?.(o, i), !o.s.fall && o.s.speed > 1 && o.s.v.setLength(v)) },
     );
     fell += r.fell;

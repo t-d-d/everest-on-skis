@@ -139,8 +139,7 @@ say(
   const land = lean => {
     const b = new Balance();
     b.at[1] = lean;
-    b.land(5, FIRM.high);
-    for (let i = 0; i < 600 && !b.down; i++) b.step(1 / 120, FIRM);
+    for (let i = 0; i < 600 && !b.down; i++) b.step(1 / 120, i < 24 ? { ...FIRM, load: 34 } : FIRM); // for a fifth of a second his legs push as hard as they can
     return b.down;
   };
   say(!land(0) && !land(0.05) && land(0.4), 'coming down over his skis he stays up, and leaning well out from them he does not');

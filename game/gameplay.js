@@ -10,6 +10,8 @@ export const PLAY = {
   start: { aim: 2.4, drop: 1.1 },
   // Up let go while he was pushing uphill: he sets his skis and stands, and does not slide back. And with up held while he slides back he digs in, m/s2
   uphill: { sets: true, digs: 7 },
+  // On a mountain for tricks he is out to fly: where the snow is about to fall away he does not reach after it with his legs, as he does everywhere else, but springs off it, this fast, m/s. Pulling back he stays down
+  springs: 0.3,
   // A fall on ground no steeper than this, slower than this, is a small one: he slides, and gets up by himself
   small: { slope: 34, speed: 13, soft: 3 },
   // After a small hop he landed on purpose, rough snow upsets him only so much. After a trick a little more, and never enough to fall: he still has something left for the snow he lands on

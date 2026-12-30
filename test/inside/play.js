@@ -41,7 +41,7 @@ export default async function (g) {
     return out.join('\n');
   }
   ok('a Hop button', shown('bhop'));
-  if (!MOUNTAIN.lips) return out.join('\n');
+  if (!MOUNTAIN.freestyle) return out.join('\n');
   // down the line from each start, quick but with his speed in check: how often he leaves the snow by himself, and how it ends
   let jumps = 0,
     big = 0,

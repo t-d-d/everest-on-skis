@@ -40,11 +40,6 @@ export class Balance {
       far = Math.hypot(u[0] / BALANCE.fore, u[1] / BALANCE.side);
     return far > 1 ? u.map(x => x / far) : u;
   }
-  // he comes down on his skis at so much, m/s. Leaning out from them, it throws him further that way
-  land(hit, high) {
-    const u = this.puts();
-    this.push((hit * (this.at[0] - u[0])) / high, (hit * (this.at[1] - u[1])) / high, 'land');
-  }
   // no further out than this part of what he can save
   ease(to) {
     const k = Math.min(1, to / (this.reach() || 1));

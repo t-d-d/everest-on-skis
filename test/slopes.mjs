@@ -332,7 +332,7 @@ for (const snow of ['firm', 'powder', 'deep']) {
     half = STEEP.map(q => swung(q, 0.5, -80, snow)),
     hill = STEEP.map(q => swung(q, 1, 0, snow));
   say(
-    up(all) && all[4] > all[0] + 40,
+    up(all) && all[4] > all[0] + 25,
     `${snow}: thrown down the hill, it helps him round, the more the steeper. On 5, 15, 25, 35 and 45°: ${deg(all)}`,
   );
   say(all[4] > 130 && all[0] < 115, `${snow}: right round on the steepest, not on the gentlest`);

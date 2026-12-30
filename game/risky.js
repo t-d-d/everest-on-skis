@@ -1,10 +1,10 @@
 // How risky his speed is just now, for the colour of the number: amber from where he would fall in 1 of 100 times in the next 100 m, and red from 5 of 100. That is for easy turns, on the snow he is on, as steep as it is here. The speeds are measured, by skiing it thousands of times: odds.js.
 // Kept to amber all the way down a mountain he gets to the end of it about one time in three
-import { SET } from './day.js';
+import { MOUNTAIN } from './day.js';
 import { clamp, lerp, ss } from './math.js';
 import { ODDS, SLOPES, ROUGH } from './odds.js';
 
-const T = SET.speed.hop > 18 ? ODDS.freestyle : ODDS.serious,
+const T = MOUNTAIN.freestyle ? ODDS.freestyle : ODDS.serious,
   EASES = 0.94; // it goes back only when he is this much slower, so that it does not flicker
 // where v is among the steps of l: which one, and how far to the next
 const among = (l, v) => {

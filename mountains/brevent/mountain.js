@@ -17,7 +17,6 @@ export default {
   top: { x: -2823, z: -4067, alt: 2525 },
   from: 1300,
   freestyle: true,
-  lips: true,
   float: 0.75,
   surveyed: [
     [0, 0],
@@ -52,7 +51,7 @@ export default {
   flags: [0xc8202a, 0xf2f2ee], // red and white, as Savoy's
   settings: {
     soft: { patches: [0.3, 0.2], heavy: 1.5 }, // light powder
-    speed: { chatter: 13, hop: 23, wild: 42 },
+    speed: { chatter: 13, wild: 42 },
   },
   phrases: { steep: 'It steepens below you. Good landing down there.', roll: 'Rollover below. Hop off the edge of it, if you like.' },
   download: 12.6e6,

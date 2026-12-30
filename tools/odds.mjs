@@ -3,13 +3,15 @@
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { risk } from '../test/risk.mjs';
-import { SET } from '../game/day.js';
+import { SET, MOUNTAIN } from '../game/day.js';
 
 export const CHANCE = [0.01, 0.05];
 const SLOPES = [5, 20, 35, 45, 55],
   ROUGH = [0.3, 0.6, 1, 1.5, 2],
   // how he takes to the air is different on a mountain to play on
-  KINDS = { serious: { chatter: 9.7, hop: 14.2, wild: 22.5 }, freestyle: { chatter: 13, hop: 23, wild: 42 } },
+  KINDS = { serious: { chatter: 9.7, wild: 22.5 }, freestyle: { chatter: 13, wild: 42 } },
+  // and the ground rolls more there: see test/hill.mjs
+  WAVES = { serious: 1, freestyle: 2 },
   // patches of ice 30 m long, and bare stones
   ice = { rough: 0.65, slick: d => Math.max(0, Math.min(1, ((((d % 60) + 60) % 60) - 28) / 3, (60 - (((d % 60) + 60) % 60)) / 3)) },
   rock = { rough: 1.8, rock: 0.8 };
@@ -17,7 +19,7 @@ const SLOPES = [5, 20, 35, 45, 55],
 function speeds(slope, snow, from, n = 200) {
   const seen = [];
   for (let k = from; k < 230; k *= 1.18) {
-    const { share } = risk({ slope, snow, kmh: Math.round(k), n, seed: 5 });
+    const { share } = risk({ slope, snow, kmh: Math.round(k), n, seed: 5, waves: WAVES[kind] });
     seen.push([Math.log(k), share, n]);
     if (share > 0.3) break;
   }
@@ -36,6 +38,7 @@ function speeds(slope, snow, from, n = 200) {
 const [kind, what] = process.argv.slice(2);
 if (kind) {
   Object.assign(SET.speed, KINDS[kind]);
+  MOUNTAIN.freestyle = kind === 'freestyle';
   const snow = what === 'ice' ? ice : what === 'rock' ? rock : { rough: +what };
   console.log(JSON.stringify(SLOPES.map(s => speeds(s, snow, +what ? 36 : 16))));
   process.exit(0);

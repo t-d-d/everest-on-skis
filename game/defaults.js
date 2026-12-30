@@ -17,7 +17,6 @@ export const defaults = ({ top, thaw }) => {
     world: { gravity: 9.81, hold: 9.81, air: 1, dust: null, sky: null, suit: false },
     // On a mountain for playing on: he can hop and do tricks in the air, and once in a long while something odd happens. A serious one has none of that. float: how much of his weight he feels in the air, 1 is all of it: less gives more time for a trick
     freestyle: false,
-    lips: false, // he takes off from every lip and roll he goes over fast, unless he brakes, and lands more easily. Left out, his legs hold him down on all but the sharpest
     float: 1,
     phrases: {}, // what the radio says here in other words than tools/phrases.json
     surveyed: [
