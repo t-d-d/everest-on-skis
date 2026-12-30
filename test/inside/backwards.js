@@ -120,7 +120,8 @@ export default async function (g) {
       s.p.set(x, 0, z);
       s.rough(1 / 60, 21, s.n);
       s.balance.step(1 / 60, { high: 0.8, load: 8, grip: [Infinity, 8] });
-      top += s.balance.out / 600;
+      top += Math.min(1.5, s.balance.out) / 600;
+      if (s.balance.down) s.balance.clear(); // nothing in here lets him fall
     }
     s.fx.length = 0;
     return top;

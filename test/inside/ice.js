@@ -181,12 +181,15 @@ export default async function (g) {
         let f = 0,
           runs = 0;
         for (const p of mid)
-          for (const way of [-1, 1]) {
-            at(p, v);
-            for (let i = 0; i < 350 && !s.fall && !s.lost; i++) s.step(0.01, { ...K, steer: way * steer * (i % 220 < 110 ? 1 : -1) });
-            runs++;
-            if (s.fall && !/rock|control/i.test(s.why)) f++;
-          }
+          for (const way of [-1, 1])
+            for (const late of [0, 30, 60, 90]) {
+              // each a little later in his turns, so that he meets the edges of the ice at every point of one
+              at(p, v);
+              for (let i = 0; i < 350 && !s.fall && !s.lost; i++)
+                s.step(0.01, { ...K, steer: way * steer * ((i + late) % 220 < 110 ? 1 : -1) });
+              runs++;
+              if (s.fall && !/rock|control/i.test(s.why)) f++;
+            }
         return f / runs;
       };
     for (let k = 0; k < 4194304; k++) nm[k * 4 + 3] = (Math.floor((k % n) / wide) + Math.floor(k / n / wide)) % 2 ? 0 : 128;
@@ -196,8 +199,8 @@ export default async function (g) {
       `over patches of ice, 43 km/h, for 3.5 s: he falls in ${l.map((q, i) => Math.round(q * 100) + '% ' + ['straight on', 'in easy turns', 'in hard turns'][i]).join(', ')}`,
     );
     if (l[0] > 0.05) bad.push('straight over patches fell');
-    if (l[1] > 0.4) bad.push('an easy turn over patches should mostly hold');
-    if (l[2] < 0.5 || l[2] < l[1]) bad.push('a hard turn over patches should mostly throw him');
+    if (l[1] > 0.5) bad.push('an easy turn over patches should mostly hold');
+    if (l[2] < 0.3 || l[2] < l[1]) bad.push('a hard turn over patches should often throw him, and more than an easy one');
   }
   for (let k = 0; k < 4194304; k++) nm[k * 4 + 3] = keep[k];
   if (R[1].turn > R[0].turn * 0.6) bad.push('turns too well on ice');

@@ -4,6 +4,7 @@
 import { spawn } from 'node:child_process';
 import { ski, PLAY, KNOCK, SNOW } from './ski.mjs';
 import { BALANCE } from '../game/balance.js';
+import { limits, Risky } from '../game/risky.js';
 PLAY.eases = false;
 const dice = seed => () => ((seed = (seed + 0x6d2b79f5) | 0), (Math.imul(seed ^ (seed >>> 15), 1 | seed) >>> 0) / 4294967296);
 // how: what his thumb does, by t. Gives back how many of n runs end in a fall, and why
@@ -114,6 +115,52 @@ const PARTS = {
     const hz = [60, 120, 240].map(hz => runs.reduce((a, r) => a + ski(r, { hz }).fell, 0));
     say(Math.max(...hz) - Math.min(...hz) <= 15, `as often on a slow phone: ${hz.join(', ')} of 60 at 60, 120 and 240 steps a second`);
   },
+  // the colour of his speed says what it should: skied at the very speeds where it changes, on ground that is not in the table
+  colours() {
+    const R = dice(77),
+      all = [0, 1].map(c => {
+        let share = 0;
+        const worst = [1, 0];
+        for (let i = 0; i < 14; i++) {
+          const slope = 8 + R() * 44,
+            rough = 0.45 + R() * 1.4,
+            p = risk({ slope, snow: { rough }, kmh: limits(slope, rough)[c] * 3.6, n: 220, seed: i + 50 }).share;
+          share += p / 14;
+          worst[0] = Math.min(worst[0], p);
+          worst[1] = Math.max(worst[1], p);
+        }
+        return [share, worst];
+      });
+    say(
+      all[0][0] > 0.002 && all[0][0] < 0.02 && all[0][1][1] < 0.05,
+      `where it turns amber he falls in ${pc([all[0][0]])}, and on one kind of ground or another ${pc(all[0][1])}. It is meant to be 1%. If not: node tools/odds.mjs`,
+    );
+    say(
+      all[1][0] > 0.03 && all[1][0] < 0.08 && all[1][1][0] > 0.01,
+      `where it turns red in ${pc([all[1][0]])}, ${pc(all[1][1])}. It is meant to be 5%`,
+    );
+    // it does not flicker, and is off when he is not skiing
+    const r = new Risky(),
+      s = { slope: 25, bump: 1, slick: 0, stony: 0 },
+      at = v => r.step(0.12, Object.assign(s, { speed: v })),
+      [amber, red] = limits(25, 1);
+    say(
+      at(amber * 0.97) === 0 && at(amber * 1.02) === 1 && at(amber * 0.97) === 1 && at(amber * 0.9) === 0,
+      'just at the line it stays as it is',
+    );
+    say(at(red * 1.02) === 2 && at(red * 0.97) === 2 && at(red * 0.9) === 1, 'and so with red');
+    say(
+      [{ fall: 1 }, { held: true }, { kit: 1 }].every(q => (at(red * 1.1), new Risky().step(0.12, { ...s, ...q })) === 0),
+      'down, standing and on foot it has none',
+    );
+    const flat = [10, 30, 50].map(a => limits(a, 1)[0]),
+      bumpy = [0.4, 1, 1.8].map(b => limits(25, b)[0]);
+    say(up(flat.map(v => -v)) && up(bumpy.map(v => -v)), 'the steeper and the rougher, the sooner it turns');
+    say(
+      limits(25, 1, 1)[0] < amber * 0.6 && limits(25, 1, 1)[1] === red,
+      'over ice amber comes much sooner, and red does not: straight on he is safe there',
+    );
+  },
   // no number in it is so touchy that a little more or less of it makes another game
   touchy() {
     const base = risk({ slope: 25, snow: { rough: 1 }, kmh: 65, n: 300 }).share,
@@ -136,36 +183,38 @@ const PARTS = {
     );
   },
 };
-const [part, ...rest] = process.argv.slice(2);
-if (PARTS[part]) {
-  PARTS[part]();
-  process.exit(failed ? 1 : 0);
-} else if (part) {
-  const [rough = 1, n = 200, slopes = '15,25,35,45', speeds = '30,40,50,60,70,80,90,100'] = rest,
-    V = speeds.split(',').map(Number),
-    all = {};
-  console.log(`${part}, rough ${rough}   ${V.map(v => String(v).padStart(5)).join('')} km/h`);
-  for (const slope of slopes.split(',').map(Number)) {
-    const l = V.map(kmh => {
-      const r = risk({ slope, snow: { ...SNOW[part], rough: +rough }, kmh, n: +n });
-      for (const k in r.why) all[k] = (all[k] ?? 0) + r.why[k];
-      return (r.share * 100).toFixed(r.share < 0.1 ? 1 : 0).padStart(5);
-    });
-    console.log(`  ${slope}°`.padEnd(part.length + 11 + String(rough).length) + l.join(''));
+if (process.argv[1].endsWith('risk.mjs')) {
+  const [part, ...rest] = process.argv.slice(2);
+  if (PARTS[part]) {
+    PARTS[part]();
+    process.exit(failed ? 1 : 0);
+  } else if (part) {
+    const [rough = 1, n = 200, slopes = '15,25,35,45', speeds = '30,40,50,60,70,80,90,100'] = rest,
+      V = speeds.split(',').map(Number),
+      all = {};
+    console.log(`${part}, rough ${rough}   ${V.map(v => String(v).padStart(5)).join('')} km/h`);
+    for (const slope of slopes.split(',').map(Number)) {
+      const l = V.map(kmh => {
+        const r = risk({ slope, snow: { ...SNOW[part], rough: +rough }, kmh, n: +n });
+        for (const k in r.why) all[k] = (all[k] ?? 0) + r.why[k];
+        return (r.share * 100).toFixed(r.share < 0.1 ? 1 : 0).padStart(5);
+      });
+      console.log(`  ${slope}°`.padEnd(part.length + 11 + String(rough).length) + l.join(''));
+    }
+    console.log('  ' + JSON.stringify(all));
+  } else {
+    const ends = await Promise.all(
+      Object.keys(PARTS).map(
+        k =>
+          new Promise(done => {
+            let text = '';
+            const p = spawn(process.execPath, [process.argv[1], k], { stdio: ['ignore', 'pipe', 'inherit'] });
+            p.stdout.on('data', d => (text += d));
+            p.on('close', code => (process.stdout.write(text), done(code)));
+          }),
+      ),
+    );
+    console.log(ends.some(Boolean) ? '\nFAILED' : '\nall hold');
+    process.exit(ends.some(Boolean) ? 1 : 0);
   }
-  console.log('  ' + JSON.stringify(all));
-} else {
-  const ends = await Promise.all(
-    Object.keys(PARTS).map(
-      k =>
-        new Promise(done => {
-          let text = '';
-          const p = spawn(process.execPath, [process.argv[1], k], { stdio: ['ignore', 'pipe', 'inherit'] });
-          p.stdout.on('data', d => (text += d));
-          p.on('close', code => (process.stdout.write(text), done(code)));
-        }),
-    ),
-  );
-  console.log(ends.some(Boolean) ? '\nFAILED' : '\nall hold');
-  process.exit(ends.some(Boolean) ? 1 : 0);
 }

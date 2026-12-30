@@ -1,4 +1,5 @@
 // One step of a run: the skier, his crew, the clock, the places he comes to, and the last metres.
+import { Risky } from './risky.js';
 import { END, clockFor, PLACES, ROPE, place } from './places.js';
 import { MOUNTAIN } from './day.js';
 import { G } from './state.js';
@@ -114,6 +115,7 @@ const standing = () => {
   document.body.toggleAttribute('data-still', !down && (s.held || t - moved > 600)); // stuck, he stands too
 };
 let hT = 0;
+const risky = new Risky();
 export function game(dt) {
   readInput(dt);
   const n = Math.max(1, Math.ceil(dt / 0.0056)); // 180 steps a second, on a fast phone or a slow one, so that he skis alike on both
@@ -174,7 +176,7 @@ export function game(dt) {
   for (const q of PLACES) if (G.maxD >= q.d - 30) near = q;
   $('alt').textContent = Math.round(hudAlt(G.skier.p.y)).toLocaleString('en-GB');
   $('spd').textContent = Math.round(G.skier.speed * 3.6);
-  $('spd').style.color = G.skier.fall || G.skier.rattle < 0.35 ? '' : G.skier.rattle < 0.8 ? '#ffc14d' : '#ff6a4d';
+  $('spd').dataset.risk = ['', 'amber', 'red'][risky.step(0.12, G.skier)];
   $('slope').textContent = Math.round(G.skier.slope) + '°';
   {
     const a = Math.min(68, G.skier.slope) / 57.3,
