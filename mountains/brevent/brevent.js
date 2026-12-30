@@ -7,9 +7,9 @@ export default {
   date: [2025, 3, 4], // only for how high the sun stands
   when: 'a powder day',
   zone: 1,
-  basis: 'The ground is a laser survey, to the metre. Its bumps are made bigger, and he floats a little',
+  basis: 'The ground is a laser survey, to the metre, under a winter of snow',
   blurb:
-    'Fresh snow and Mont Blanc across the valley. Pick a piste, and choose your way where they fork, or drop into the Couloir Bellin. Hop at the edge of a lip for more air, and do tricks off the big ones.',
+    'Fresh snow and Mont Blanc across the valley. Pick a piste, and choose your way where they fork, or drop into the Couloir Bellin. There are a few good jumps for those who find them.',
   done: 'The lifts',
   view: { from: 2.8, menu: [-1900, 2150, -4500], map: [-1500, 1950, -4950], far: 3000, hours: 9.6 },
   places: [
@@ -17,7 +17,7 @@ export default {
       k: 'summit',
       on: ['bozon'],
       way: ['bozon'],
-      about: '2.3 km',
+      about: '2.6 km',
       radio:
         "Morning. You're on top of the Brévent, and there's nobody else up here. Go left along the ridge, round the back, and drop in through the gap.",
       n: 'Charles Bozon',
@@ -31,7 +31,7 @@ export default {
         [700, 50, 0.1, 30],
         [1300, 25, 0.16, 26],
       ],
-      say: 'Along the ridge, round the back of it, then through the gap into the bowl.',
+      say: 'Round the back of the ridge, then through the gap into the bowl.',
       grade: 'black',
     },
     {
@@ -40,8 +40,8 @@ export default {
       radio: 'Planpraz. Straight on for the Combe Vioz, or left for Blanchots. Both go down to the lifts.',
       n: 'Planpraz',
       alt: 2071,
-      x: -1886,
-      z: -4518,
+      x: -1900,
+      z: -4532,
       say: 'Straight on for the Combe Vioz, or left for Blanchots.',
     },
     {
@@ -120,8 +120,8 @@ export default {
         'Planpraz. Keep your speed over the flat, because the Combe Vioz comes next, roll after roll of it. At the end, stay left of the gullies.',
       n: 'Combe Vioz',
       alt: 2071,
-      x: -1886,
-      z: -4518,
+      x: -1900,
+      z: -4532,
       fly: [
         [0, 25, 0.16, 26],
         [330, 38, 0.1, 22],
@@ -138,8 +138,8 @@ export default {
       radio: 'Planpraz. Turn left for Blanchots. It goes the long way round, easy all the way to the lifts.',
       n: 'Blanchots',
       alt: 2071,
-      x: -1886,
-      z: -4518,
+      x: -1900,
+      z: -4532,
       fly: [
         [0, 25, 0.16, 26],
         [500, 35, 0.12, 28],
@@ -168,13 +168,13 @@ export default {
       k: 'bellin',
       on: ['bellin'],
       way: ['bellin'],
-      about: '2.7 km',
+      about: '2.6 km',
       radio:
         "This is the way into the Couloir Bellin. Follow the dots, close under the rock face. Where they stop, it drops away on your left. That's your line.",
       n: 'Couloir Bellin',
-      alt: 2432,
-      x: -2769,
-      z: -4391,
+      alt: 2420,
+      x: -2771,
+      z: -4310,
       fly: [
         [0, 25, 0.2, 24],
         [330, 45, 0.1, 30],

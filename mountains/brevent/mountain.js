@@ -1,4 +1,4 @@
-// The Brévent, above Chamonix, with Mont Blanc across the valley: a mountain to play on. The ground is real, measured by laser from the air, and then its lips and rolls were made bigger.
+// The Brévent, above Chamonix, with Mont Blanc across the valley: a mountain to play on. The ground is real, measured by laser from the air.
 // What each part means is in game/defaults.js, and so is everything that is left out
 import brevent from './brevent.js';
 
@@ -8,7 +8,7 @@ const NEVER = [2e4, 3e4], // higher than anything here
 export default {
   k: 'brevent',
   name: 'Brévent',
-  about: 'Fresh snow above Chamonix: pistes, trees, big jumps and tricks.',
+  about: 'Fresh snow above Chamonix: pistes, trees and a few good jumps.',
   stage: 'Early access',
   cover: { from: 20, away: 900, up: -50, at: -120, wide: 45 },
   descents: [brevent],
@@ -55,5 +55,5 @@ export default {
   phrases: { steep: 'It steepens below you. Good landing down there.', roll: 'Rollover below. Hop off the edge of it, if you like.' },
   download: 12.6e6,
   credits:
-    'Terrain: LiDAR HD © IGN, Licence Ouverte 2.0, made bumpier here. Lifts and buildings: BD TOPO © IGN, Licence Ouverte 2.0. Trees: LiDAR HD and BD Forêt © IGN, Licence Ouverte 2.0. Copernicus DEM © DLR/Airbus, provided under Copernicus by the EU and ESA. Snow and rock: modified Copernicus Sentinel data 2024. Pistes and places: © OpenStreetMap contributors.',
+    'Terrain: LiDAR HD © IGN, Licence Ouverte 2.0. Lifts and buildings: BD TOPO © IGN, Licence Ouverte 2.0. Trees: LiDAR HD and BD Forêt © IGN, Licence Ouverte 2.0. Copernicus DEM © DLR/Airbus, provided under Copernicus by the EU and ESA. Snow and rock: modified Copernicus Sentinel data 2024. Pistes and places: © OpenStreetMap contributors.',
 };

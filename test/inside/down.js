@@ -73,7 +73,7 @@ export default async function (g) {
     const walked = s.foot ? ' on foot' : '';
     if (s.foot) s.swap(); // there he can ski
     return {
-      d: here(),
+      d: g.home ? 1e9 : here(), // two runs can end at the same place, and he may come down the last of it on the other one
       falls,
       text: `${Math.round(here())} m${walked} in ${(t / 60).toFixed(1)} min${falls.length ? ', falls at ' + falls.join(' ') : ''}`,
     };

@@ -1,6 +1,6 @@
 """The marked pistes of the Brévent as one net: pieces that end where two pistes meet or part. (c) OpenStreetMap contributors, ODbL.
     python tools/brevent/pistes.py        pistes.json here: where each piece runs. mountains/brevent/ground/pistes.json: its name, its colour, and what comes after it
-The first piece named under next is the way he is led if he does not choose. Fetched once, and kept in data/brevent/pistes_map.json. A few seconds.
+The first piece named under next is the way he is led if he does not choose. Fetched once, and kept in data/brevent/pistes_map.json. A few seconds. line.json: his first way, from the summit to the lifts.
 One is no piste: the Couloir Bellin (offpiste.py), which has no poles and no signs.
 Left out: the nursery slopes of Planpraz, and what only leads to the cable car to Flégère."""
 import json, pathlib, sys, urllib.request
@@ -13,18 +13,19 @@ HERE = pathlib.Path(__file__).parent
 sys.path[:0] = [str(HERE.parent), str(HERE)]
 from mountain import Mountain
 
-WAYS = dict(vioz=217804691, blanchots=240670200, cornu=217314842, charlanon=22876848, bouquetins=240670204, sources=320042774, sources2=1415966445, sources3=1415966444, down=441750428, nants=531493702)
-PLANPRAZ, VIOZ = 90, 145  # points of line.json, which is Charles Bozon and the Combe Vioz as he skis them
+WAYS = dict(bozon=217804671, verte=463223839, vioz0=463223843, vioz=217804691, variante=1481136983, blanchots=240670200, cornu=217314842, charlanon=22876848, bouquetins=240670204, sources=320042774, sources2=1415966445, sources3=1415966444, down=441750428, nants=531493702)
+TOP, PLANPRAZ, LIFTS = [-2823, -4067], [-1900, -4532], [-1106, -4995]  # the summit, from where he skis onto the piste, where Charles Bozon ends and the blue ones begin, and the foot of the lifts
 STEP = 15
-SHOWN = dict(bellin=205)  # off the pistes: the way is shown for so many metres, to where he drops in
+SHOWN = dict(bellin=115)  # off the pistes: the way is shown for so many metres, to where he drops in
 CLEAR = 12  # metres to the nearest wall or pylon
 
 
 def fetched(m):
     f = m.data / 'pistes_map.json'
-    if not f.exists():
-        out = {}
-        for k, i in WAYS.items():
+    out = json.loads(f.read_text()) if f.exists() else {}
+    if WAYS.keys() - out.keys():
+        for k in WAYS.keys() - out.keys():
+            i = WAYS[k]
             ask = urllib.request.Request(f'https://api.openstreetmap.org/api/0.6/way/{i}/full', headers={'User-Agent': 'ski-game-tools'})
             r = ET.fromstring(urllib.request.urlopen(ask, timeout=60).read())
             at = {n.get('id'): (float(n.get('lon')), float(n.get('lat'))) for n in r.findall('node')}
@@ -44,8 +45,8 @@ def part(line, a=None, b=None):
     return line[near(line, a) if a else 0:near(line, b) + 1 if b else None]
 
 
-def even(m, p, way):
-    """rounded, clear of what stands there unless it is his first way, which is clear already. A point every STEP metres, and both ends where they were"""
+def even(m, p):
+    """rounded, and clear of what stands there. A point every STEP metres, and both ends where they were"""
     p = np.array(p, float)
     d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
     q = np.linspace(0, d[-1], int(d[-1]) + 1)
@@ -53,7 +54,7 @@ def even(m, p, way):
     s = gaussian_filter1d(x, 7, axis=0, mode='nearest')
     far = np.minimum(q, d[-1] - q)[:, None]
     s = x + (s - x) * np.clip(far / 25, 0, 1)
-    s = s if way else round_them(m, s)
+    s = round_them(m, s)
     return s[np.linspace(0, len(s) - 1, max(2, round(d[-1] / STEP) + 1)).round().astype(int)]
 
 
@@ -80,16 +81,15 @@ def round_them(m, p):
 
 
 def net(m):
-    w, line = fetched(m), json.loads((HERE / 'line.json').read_text())
-    P, V, L = line[PLANPRAZ], line[VIOZ], line[-1]
+    w, P, L, V = fetched(m), PLANPRAZ, LIFTS, [-1230, -4939]
     F, R, B, J = [-1185, -6290], [-959, -5986], [-1376, -5150], [-1141, -5077]
     top = [-1333, -6296]  # by the top of the Cornu chairlift, where both red ones begin
     return dict(
-        bozon=('Charles Bozon', 'black', line[:PLANPRAZ + 1], ['vioz', 'blanchots']),
-        vioz=('Combe Vioz', 'blue', line[PLANPRAZ:VIOZ + 1], ['vioz_lifts', 'vioz_down']),
-        vioz_lifts=('Combe Vioz', 'blue', line[VIOZ:], [], 'The lifts'),
+        bozon=('Charles Bozon', 'black', [TOP, [-2844, -4070]] + part(w['bozon'], [-2865, -4072], [-1918, -4529]) + [P], ['vioz', 'blanchots']),
+        vioz=('Combe Vioz', 'blue', [P] + w['verte'][:-1] + w['vioz0'] + part(w['vioz'], [-1555, -4610], V), ['vioz_lifts', 'vioz_down']),
+        vioz_lifts=('Variante Vioz', 'red', part(w['variante'], None, [-1124, -5022]) + [L], [], 'The lifts'),
         vioz_down=('Combe Vioz', 'blue', [V] + part(w['vioz'], [-1226, -4962], J), ['nants', 'lifts'], 'Nants'),
-        blanchots=('Blanchots', 'blue', [P, [-1886, -4542]] + part(w['blanchots'], [-1875, -4568], B), ['meet']),
+        blanchots=('Blanchots', 'blue', [P, [-1886, -4545]] + part(w['blanchots'], [-1875, -4568], B), ['meet']),
         meet=('Blanchots', 'blue', part(w['blanchots'], B, J), ['lifts', 'nants']),
         cornu=('Col Cornu', 'red', [top] + part(w['cornu'], [-1321, -6270], B), ['meet']),
         charlanon=('Charlanon', 'red', [top, [-1330, -6330]] + part(w['charlanon'], [-1309, -6403], F), ['charlanon2', 'bouquetins']),
@@ -106,11 +106,12 @@ def net(m):
 if __name__ == '__main__':
     m = Mountain('brevent')
     n = net(m)
-    pts = {k: np.array(e[2]) if k in SHOWN else even(m, e[2], k in ('bozon', 'vioz', 'vioz_lifts')) for k, e in n.items()}
+    pts = {k: np.array(e[2]) if k in SHOWN else even(m, e[2]) for k, e in n.items()}
     for k, e in n.items():
         for q in e[3]:
             pts[q][0] = pts[k][-1]  # they meet to the metre
     (HERE / 'pistes.json').write_text(json.dumps({k: p.round(1).tolist() for k, p in pts.items()}))
+    (HERE / 'line.json').write_text(json.dumps(np.concatenate([pts['bozon'], pts['vioz'][1:], pts['vioz_lifts'][1:]]).round(1).tolist()))
     m.json('pistes.json', [dict(k=k, n=e[0], grade=e[1], next=e[3], **({'to': e[4]} if len(e) > 4 else {}), **({'shown': SHOWN[k]} if k in SHOWN else {})) for k, e in n.items()])
     for k, p in pts.items():
         print(f'  {k:11} {n[k][0]:14} {n[k][1]:6} {np.hypot(*np.diff(p, axis=0).T).sum():5.0f} m  from {p[0].round()} to {p[-1].round()}')

@@ -1,7 +1,7 @@
 {
   "name": "Brévent on skis",
   "short_name": "Brévent",
-  "description": "Fresh snow above Chamonix: pistes, trees, big jumps and tricks.",
+  "description": "Fresh snow above Chamonix: pistes, trees and a few good jumps.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

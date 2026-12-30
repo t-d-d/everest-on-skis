@@ -10,7 +10,7 @@ sys.path[:0] = [str(HERE.parent), str(HERE)]
 import run
 from mountain import HALF, RES, Mountain, read_heights
 
-IN = [[-2769, -4391], [-2768, -4376], [-2771, -4347], [-2772, -4297], [-2772, -4247], [-2773, -4215], [-2774, -4196]]  # from the gap to where it drops
+IN = [[-2771, -4310], [-2773, -4295], [-2774, -4275], [-2774, -4250], [-2774, -4225], [-2774, -4205], [-2774, -4196]]  # along Charles Bozon, and straight on under the rock where it turns away, to where it drops
 OUT = [-905, -3060]
 MIDDLE = [-2198, -3794]  # the gully is over, and the bowl begins
 
