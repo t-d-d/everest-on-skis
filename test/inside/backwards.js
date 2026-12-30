@@ -116,15 +116,16 @@ export default async function (g) {
     s.trick.rear = back;
     for (let i = 0; i < 600; i++) {
       const [x, z] = g.along(300 + i * 0.35);
+      if (!i) s.balance.clear();
       s.p.set(x, 0, z);
       s.rough(1 / 60, 21, s.n);
-      s.wobble *= 0.98;
-      top = Math.max(top, s.wobble);
+      s.balance.step(1 / 60, { high: 0.8, load: 8, grip: [Infinity, 8] });
+      top += s.balance.out / 600;
     }
     s.fx.length = 0;
     return top;
   };
   const [f1, b1] = [shaky(false), shaky(true)];
-  say(b1 > f1 + 0.05 && b1 < 1, `on the same snow he wobbles ${b1.toFixed(2)} backwards, ${f1.toFixed(2)} forwards`);
+  say(b1 > f1 * 1.15 && b1 < 1, `on the same snow he is out of balance by ${b1.toFixed(2)} backwards, ${f1.toFixed(2)} forwards`);
   return o.join('\n');
 }

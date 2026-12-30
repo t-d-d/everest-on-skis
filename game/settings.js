@@ -36,7 +36,7 @@ export const SETTINGS = {
   },
   // How rough the surface skis. 1 is ordinary wind-packed snow. Speed limits, grip, hops, sound and shake all follow from it
   bumps: { rock: 0.8, glacier: 0.3, carved: 0.5, soft: -0.55, ice: -0.35 },
-  // Speeds in m/s on ordinary snow: the skis start to chatter, start to leave the ground, and are past holding
+  // Speeds in m/s on ordinary snow: the skis start to chatter, start to leave the ground, and leave it at every bump
   speed: { chatter: 9.7, hop: 14.2, wild: 22.5 },
   // Thin air slows him on foot: from the first height to the second, in metres, by up to this much
   air: { from: 5300, to: 8800, slows: 0.4 },

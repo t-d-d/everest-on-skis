@@ -132,7 +132,11 @@ export default async function (g) {
           }
           at(p, v);
           for (i = 0; i < 250 && !s.fall; i++)
-            s.step(0.01, { ...K, steer: s.wash > 0.45 ? 0 : st, stop: s.wash > 0.45 || (s.sv = s.wash > 0.45 || (i && s.sv)) });
+            s.step(0.01, {
+              ...K,
+              steer: s.balance.out > 0.45 ? 0 : st,
+              stop: s.balance.out > 0.45 || (s.sv = s.balance.out > 0.45 || (i && s.sv)),
+            });
           s.sv = 0;
           if (!s.fall) sv++;
         }
@@ -169,12 +173,37 @@ export default async function (g) {
       if (sl) bad.push('slid off when left alone');
     }
   }
+  // Patches of it, as on a real mountain, 30 m of ice and 30 m of firm snow by turns. Sliding on ice with his skis across his way does him no harm: it is where the ice begins and ends under a turn that he is thrown
+  {
+    const { n, res } = { n: 2048, res: 8 },
+      wide = Math.max(1, Math.round(30 / res)),
+      falls = (v, steer) => {
+        let f = 0,
+          runs = 0;
+        for (const p of mid)
+          for (const way of [-1, 1]) {
+            at(p, v);
+            for (let i = 0; i < 350 && !s.fall && !s.lost; i++) s.step(0.01, { ...K, steer: way * steer * (i % 220 < 110 ? 1 : -1) });
+            runs++;
+            if (s.fall && !/rock|control/i.test(s.why)) f++;
+          }
+        return f / runs;
+      };
+    for (let k = 0; k < 4194304; k++) nm[k * 4 + 3] = (Math.floor((k % n) / wide) + Math.floor(k / n / wide)) % 2 ? 0 : 128;
+    const v = 12,
+      l = [0, 0.35, 1].map(st => falls(v, st));
+    o.push(
+      `over patches of ice, 43 km/h, for 3.5 s: he falls in ${l.map((q, i) => Math.round(q * 100) + '% ' + ['straight on', 'in easy turns', 'in hard turns'][i]).join(', ')}`,
+    );
+    if (l[0] > 0.05) bad.push('straight over patches fell');
+    if (l[1] > 0.4) bad.push('an easy turn over patches should mostly hold');
+    if (l[2] < 0.5 || l[2] < l[1]) bad.push('a hard turn over patches should mostly throw him');
+  }
   for (let k = 0; k < 4194304; k++) nm[k * 4 + 3] = keep[k];
   if (R[1].turn > R[0].turn * 0.6) bad.push('turns too well on ice');
   if (R[1]['stop15-26'] < R[0]['stop15-26'] * 1.8) bad.push('stops too well on ice');
   if (R[1].fell) bad.push('Stop made him fall');
   if (R[1].straight > R[0].straight) bad.push('straight over it fell');
-  if (R[1]['12/1'] < 0.8 * mid.length) bad.push('a hard fast turn should fall');
   if (R[1]['5/1'] > 0.2 * flat.length) bad.push('a slow turn should not fall');
   if (R[1]['sv12/1'] < 0.8 * mid.length) bad.push('Stop should save him');
   // along the line: how much ice, the longest stretch, and whether snow can be reached within 25 m either side
