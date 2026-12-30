@@ -11,7 +11,7 @@ const seeded = () => {
   let n = 12345;
   const own = Math.random; Error.stackTraceLimit = 6; // three.js draws a number for the name of every object it makes: from its own chances, or one more object on the mountain would change every fall after it
   Math.random = () => /generateUUID/.test(new Error().stack) ? own() : (n = (n * 16807) % 2147483647) / 2147483647;
-  window.__seed = v => (n = v);
+  window.__seed = v => (n = v, window.__g?.setOff(v)); // the game's own dice too
   const id = setInterval(() => { if (window.__g) { window.__g.manual = true; clearInterval(id); } }, 1);
 };
 
@@ -96,7 +96,7 @@ async function measure([pics, engine]) {
     await p.exposeFunction('__save', (n, url) => { fs.mkdirSync(pics, { recursive: true }); fs.writeFileSync(path.join(pics, `${day}-${n}.png`), Buffer.from(url.split(',')[1], 'base64')); });
     await p.goto(site.at(day)); await ready(p); const now = await p.evaluate(measure, [!!pics, engine]);
     if (record) old[day] = now;
-    else for (const k of new Set([...Object.keys(now), ...Object.keys(old[day] || {})])) if (now[k] !== old[day]?.[k] && !(pics && k.startsWith('run '))) { // drawing uses up chances, so with pictures the runs come out otherwise
+    else for (const k of new Set([...Object.keys(now), ...Object.keys(old[day] || {})])) if (now[k] !== old[day]?.[k] && !(pics && k.startsWith('run '))) { // he skis on a little while his picture is taken, so with pictures the runs come out otherwise
       bad++; console.log(`${day}: ${k}\n   was ${old[day]?.[k]}\n   now ${now[k]}`); }
     console.log(day, Object.keys(now).length, 'things measured');
   }));

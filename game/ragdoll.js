@@ -5,10 +5,12 @@ import { clamp } from './math.js';
 import { MOUNTAIN } from './day.js';
 import { built } from './lifts.js';
 import { RockShade } from './rockshade.js';
+import { dice, range } from './chance.js';
 const V3 = THREE.Vector3,
   Q4 = THREE.Quaternion,
   UP = new V3(0, 1, 0),
-  rnd = (a, b) => a + Math.random() * (b - a),
+  luck = dice('run'), // the skier's own
+  rnd = range(luck),
   { gravity: G, dust: DUST } = MOUNTAIN.world,
   STONE = DUST ? DUST.map(v => 0.05 + v * 0.24) : [0.15, 0.128, 0.112], // bare rock, and what lies on it
   CAP = DUST ?? [0.96, 0.95, 0.95];
@@ -90,7 +92,7 @@ export class Boulders {
     this.shade = new RockShade(scene, this.n);
   }
   update(p) {
-    // laying out the rocks around him takes a while, so when he has only skied on a bit it is spread over a few frames
+    // laying out the rocks around him takes a while, so when he has only skied on a bit it is spread over a tenth of a second
     const far = Math.hypot(p.x - this.at.x, p.z - this.at.z),
       C = 7,
       R = 17;
@@ -102,7 +104,7 @@ export class Boulders {
       this.job = { X: Math.round(p.x / C), Z: Math.round(p.z / C), i: -R, list: [], put: [[], []] };
     }
     const { X, Z, list, put } = this.job,
-      to = far > 40 ? R : Math.min(R, this.job.i + 4);
+      to = far > 40 ? R : Math.min(R, this.job.i + 2);
     for (let i = this.job.i; i <= to; i++)
       for (let j = -R; j <= R; j++) {
         const a = X + i,
@@ -179,7 +181,10 @@ export class Ragdoll {
     this.still = 0;
     this.loose = [];
     this.top = s.v.length();
+    const { eyes } = s;
+    s.eyes = false; // seen through his goggles he carries his hands higher, and that must not change how he falls
     s.pose(false);
+    s.eyes = eyes;
     const g = s.g,
       end = (m, L, k) => g.localToWorld(new V3(0, (k * L) / 2, 0).applyQuaternion(m.quaternion).add(m.position)),
       tor = (x, y) => g.localToWorld(new V3(x, y, 0).applyMatrix4(s.torso.matrix));
@@ -499,17 +504,17 @@ export class Ragdoll {
       this.hitT = 0.13;
       this.fx.push([stony ? 'rock' : 'thud', clamp(best / 13, 0.15, 1)]);
       const p = (clamp((best - 4) / 7, 0, 1) * (stony ? 1.5 : 1) * (1 - soft * 0.6)) / (1 + this.snapped * 0.35); // what breaks is what hit
-      if (Math.random() < p) {
+      if (luck() < p) {
         const hit = this.B.filter(b => b.a === who || b.b === who || (b.b + 2 === who && b.boot)),
           L = hit.filter(b => b.name === 'leg');
-        if (who === 4 || (who < 4 && this.snapped && Math.random() < 0.5)) {
+        if (who === 4 || (who < 4 && this.snapped && luck() < 0.5)) {
           const w = who === 4 ? 'neck' : 'ribs';
           if (!this.hurt.has(w)) {
             this.hurt.add(w);
             this.fx.push(['crunch', 1]);
           }
         } else if (hit.length)
-          this.snap((!this.snapped && L.length ? L : hit)[Math.floor(Math.random() * (!this.snapped && L.length ? L : hit).length)]);
+          this.snap((!this.snapped && L.length ? L : hit)[Math.floor(luck() * (!this.snapped && L.length ? L : hit).length)]);
       }
     }
     for (const e of this.gear) if (!e.free && this.t > e.at) this.release(e);
@@ -529,8 +534,12 @@ export class Ragdoll {
   }
   release(e) {
     // a binding lets go or a strap tears
+    // it sets off from where it is now, whichever pictures were drawn before: how his joints lay in those is left out
+    const { hinge } = this;
+    this.hinge = {};
     this.draw();
     this.let(e);
+    this.hinge = hinge;
   }
   // from where it is now it goes its own way
   let(e) {

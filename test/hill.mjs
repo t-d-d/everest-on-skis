@@ -26,3 +26,6 @@ export const wet = () => '';
 export const overWall = () => null;
 export const figure = () => {};
 export class Ragdoll {}
+// for test/again.mjs, where he has his real body and falls for real: nothing built stands here, and no rock throws a shadow
+export const built = { near: () => [] };
+export class RockShade {}

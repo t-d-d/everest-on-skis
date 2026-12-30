@@ -12,7 +12,10 @@ export const G = (window.__g = {
   bank: 0,
   bankT: 0,
   stats: {},
-  manual: false,
+  manual: false, // a test or a film says when each picture comes, and not the screen
+  rare: true, // the super rare surprises may come. Not in most tests
+  smooth: null, // is he drawn between two steps? Left empty: yes, but not by the clock of a test
+  behind: 0, // seconds of the run by which the picture is behind the last step
   wands: true,
   opt: { lean: false, half: true, samples: 0, eye: false }, // eye: his eye gets used to the light even in the tests, where every picture is otherwise the same each time
 });

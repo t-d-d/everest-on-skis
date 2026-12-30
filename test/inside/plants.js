@@ -217,11 +217,8 @@ export default async function (g) {
     const way = still => {
       if (still) s.turns.step = () => null;
       s.trick.reset();
-      const real = Math.random;
-      let n = 7;
-      Math.random = () => (n = (n * 16807) % 2147483647) / 2147483647;
+      g.setOff(7);
       ski(d, 5, linked);
-      Math.random = real;
       if (still) delete s.turns.step;
       return s.p.clone();
     };

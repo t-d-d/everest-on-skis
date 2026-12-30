@@ -3,13 +3,15 @@
 // 2. The tools know no mountain, except in the folder that is named after it
 // 3. The pages of the website say what the mountains say
 // 4. Every mountain and descent is whole: its maps, its line, its places in order, and a radio clip that says what the file says
-// 5. Two mistakes that drew patterns on the ground are not made again, and somebody has looked at the ground of every descent since it was last changed
+// 5. All luck comes from game/chance.js, and nothing in a step of the run goes by the camera, the clock on the wall or how he is drawn (steps.mjs), so that a run can be had again
+// 6. Two mistakes that drew patterns on the ground are not made again, and somebody has looked at the ground of every descent since it was last changed
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import MOUNTAINS from '../mountains/index.js';
 import { pages } from '../tools/pages.mjs';
 import { drawn, LOOKED } from './drawn.mjs';
+import { steps, readFrom } from './steps.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'),
   at = (...p) => path.join(root, ...p),
@@ -59,8 +61,10 @@ for (const f of fs.readdirSync(at('game'))) {
     if (/(abs\((\w+)\.x\)\s*>\s*abs\(\2\.z\)|\baw\.x\s*>\s*aw\.z)\s*\?\s*vec2/.test(l))
       bad.push(`game/${f}:${i + 1} lays a pattern along one of only two ways`);
   });
+  if (f !== 'chance.js' && /Math\.random/.test(s)) bad.push(`game/${f} rolls dice nobody can roll again. Ask chance.js for some`);
   if (f !== 'day.js' && /from '[^']*mountains\//.test(s)) bad.push(`game/${f} reads a mountain itself. Ask day.js`);
 }
+bad.push(...steps(fs.readdirSync(at('game')).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)), readFrom(at('game')))); // prettier-ignore
 for (const f of fs.readdirSync(at('tools')).filter(f => f.endsWith('.py'))) {
   const s = read('tools', f)
     .replace(/"""[\s\S]*?"""/g, '')

@@ -121,11 +121,11 @@ function same(q, one, two, room) {
   if (Math.abs(m - n) > 20) return `${m}% of runs a hair apart end one way, but ${n}% the other time`;
 }
 always('small steps in time or large, it comes to the same', q =>
-  // the game takes from 180 to 240 a second
+  // the game takes 120 a second. With twice as many nothing else should happen
   same(
     q,
-    h => ski(h, { hz: 180 }),
-    h => ski(h, { hz: 240 }),
+    h => ski(h, { hz: HZ }),
+    h => ski(h, { hz: 2 * HZ }),
     a => 0.5 + a.far * 0.04,
   ),
 );
@@ -263,19 +263,27 @@ for (const snow of ['firm', 'powder', 'deep', 'crust']) {
 }
 {
   // nothing about a steep slope throws him by itself. If there were one as smooth as glass he would go as fast as the air lets him, and stay up. The least roughness, and at such a speed he is down
-  const steep = (slope, rough) => {
+  // where he starts decides which bumps he meets, and at 50° about one in twenty gets by for half a minute. So it is 20 places, not one
+  const steep = (slope, rough, from = [0, 0]) => {
       let top = 0;
-      const a = ski({ slope, snow: { rough }, v: 2, off: 1, thumb: [], secs: 30 }, { seen: ({ s }) => (top = Math.max(top, s.speed)) });
+      const a = ski(
+        { slope, snow: { rough }, v: 2, off: 1, thumb: [], secs: 30, from },
+        { seen: ({ s }) => (top = Math.max(top, s.speed)) },
+      );
       return [a.fell, top * 3.6];
     },
     glass = [50, 60, 70, 80].map(a => steep(a, 0)),
-    real = [50, 60, 70, 80].map(a => steep(a, 0.3)[0]);
+    real = [50, 60, 70, 80].map(a => Array.from({ length: 20 }, (_, i) => steep(a, 0.3, [i * 137.1, i * 71.3])[0]).filter(Boolean).length);
   say(
-    !glass.some(q => q[0]) && rising(glass.map(q => q[1])) < 0 && glass[3][1] < 280 && real.every(Boolean),
+    !glass.some(q => q[0]) &&
+      rising(glass.map(q => q[1])) < 0 &&
+      glass[3][1] < 280 &&
+      real.every(n => n >= 18) &&
+      real.slice(1).every(n => n === 20),
     `straight down 50, 60, 70 and 80° as smooth as glass he stays up, at ${list(
       glass.map(q => q[1]),
       ' km/h',
-    )}. Slightly rough, he falls on all of them`,
+    )}. Slightly rough, he falls: ${real.join(', ')} of 20`,
   );
 }
 if (!PLAY.eases) {

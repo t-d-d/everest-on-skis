@@ -14,8 +14,10 @@ import { CONCRETE, GLASS, PLAINTRACK, SNOW, STONE, Solid, TRACK } from './solid.
 import { built } from './lifts.js';
 import { timetable } from './timetable.js';
 import { snd } from './voice.js';
+import { dice } from './chance.js';
 
-const STEEL = [0.2, 0.2, 0.205],
+const luck = dice('sound'),
+  STEEL = [0.2, 0.2, 0.205],
   RUST = [0.13, 0.085, 0.06],
   BLACK = [0.016, 0.016, 0.018],
   GREEN = [0.014, 0.062, 0.032],
@@ -489,7 +491,7 @@ function lay(R) {
     const s = G.skier;
     let hold = false;
     for (const q of trains) {
-      if (q.far > 140 || G.state !== 'play') continue;
+      if (G.state !== 'play' || off(q, s.p) > 140) continue;
       const h = seen(q, s.p),
         ahead = h.e * (q.up ? 1 : -1) - K.long,
         inWay = Math.abs(h.r) < 2 && Math.abs(h.along) < 2 && h.u > -1.6 && h.u < 4;
@@ -519,8 +521,7 @@ function lay(R) {
   const loud = q => clamp(26 / (q.far + 8), 0, 1),
     pan = q =>
       clamp(((q.p.x - cam.position.x) * Math.cos(G.skier.yaw) + (q.p.z - cam.position.z) * Math.sin(G.skier.yaw)) / (q.far + 6), -0.8, 0.8);
-  const whistle = (q, v) =>
-    q.far < 900 && snd.odd('whistle', v * clamp(110 / (q.far + 60), 0.12, 0.9), pan(q), 0.98 + 0.04 * Math.random());
+  const whistle = (q, v) => q.far < 900 && snd.odd('whistle', v * clamp(110 / (q.far + 60), 0.12, 0.9), pan(q), 0.98 + 0.04 * luck());
   function sounds(dt) {
     for (const q of trains) {
       if (q.far > 260) continue;
@@ -528,26 +529,30 @@ function lay(R) {
       if (q.beat < 1) continue;
       q.beat = 0;
       const v = loud(q) * (q.up ? 1 : 0.4);
-      if (v > 0.02) snd.odd(q.v > 0.15 && going > 0.2 ? 'chuff' : 'hiss', v, pan(q), 0.94 + Math.random() * 0.1);
+      if (v > 0.02) snd.odd(q.v > 0.15 && going > 0.2 ? 'chuff' : 'hiss', v, pan(q), 0.94 + luck() * 0.1);
     }
   }
 
-  // ---- every picture ----
-  function place(t, h) {
+  // ---- where they are ----
+  function place(time) {
     for (const [k, q] of trains.entries()) {
-      const was = q.v;
-      Object.assign(q, line.at(k, clock));
+      Object.assign(q, line.at(k, time));
       q.side = s =>
         R.side.length ? second(s, q.stop === line.top || q.stop === 0 || s < R.side[0].b || s > R.side.at(-1).a ? k % 2 : q.up) : -1;
       q.p.set(...spot(q.s, q.side(q.s)));
-      // from the camera to the nearest part of it
-      q.far = Math.min(
-        ...K.look.map(e => Math.hypot(...spot(clamp(q.s + e, 0, R.long), q.side(q.s)).map((v, i) => v - cam.position.getComponent(i)))),
-      );
+    }
+  }
+  // from there to the nearest part of a train
+  const off = (q, to) =>
+    Math.min(...K.look.map(e => Math.hypot(...spot(clamp(q.s + e, 0, R.long), q.side(q.s)).map((v, i) => v - to.getComponent(i)))));
+  // ---- every picture ----
+  function show(t, h) {
+    place(clock - G.behind * going);
+    for (const [k, q] of trains.entries()) {
+      q.far = off(q, cam.position);
       cars.forEach(({ m, at, half }) =>
         at.forEach((e, i) => put(m, k * at.length + i, q.s + (K.turns && !q.up ? -e : e), half, q.side, m.position.toArray())),
       );
-      if (was === 0 && q.v > 0 && G.state === 'play') whistle(q, 0.7); // it sets off
     }
     for (const { m } of cars) m.instanceMatrix.needsUpdate = true;
     puffs(t, h);
@@ -589,12 +594,21 @@ function lay(R) {
     }
     return when;
   }
-  function step(dt, t, h) {
-    meet(dt);
+  // a step of the run. Nothing in it goes by where the camera is but how loud they are
+  function go(dt) {
     if (K.turns && !clock && G.state === 'play') clock = Math.max(0, due(progress(G.skier.p.x, G.skier.p.z).d));
     else if (!K.turns || clock) clock += dt * going;
-    place(t, h);
+    place(clock);
+    meet(dt);
+    for (const q of trains) {
+      if (q.was === 0 && q.v > 0 && G.state === 'play') whistle(q, 0.7); // it sets off
+      q.was = q.v;
+    }
     if (G.state === 'play') sounds(dt);
+  }
+  function step(dt, t, h) {
+    if (dt) go(dt);
+    show(t, h);
     let made = 0;
     for (const q of pieces) {
       const l = Math.hypot(q.m[0] - cam.position.x, q.m[1] - cam.position.y, q.m[2] - cam.position.z);
@@ -651,7 +665,7 @@ function lay(R) {
     return out;
   };
   reset(0, 1e9);
-  return { R, line, blocks, spot, reset, step, hold: v => (clock = v), clock: () => clock, get trains() { return trains; }, get going() { return going; } }; // prettier-ignore
+  return { R, line, blocks, spot, reset, go, step, hold: v => (clock = v), clock: () => clock, get trains() { return trains; }, get going() { return going; } }; // prettier-ignore
 }
 export const railways = [];
 export const railway = {}; // the first of them, for the tests
@@ -660,6 +674,8 @@ export function railwayInit() {
   if (railways.length) Object.defineProperties(railway, Object.getOwnPropertyDescriptors(railways[0]));
 }
 export const railwayReset = (from = 0, to = 1e9) => railways.forEach(r => r.reset(from, to));
+export const railwayGo = dt => railways.forEach(r => r.go(dt));
+// for each picture. dt: what has gone by, unless the run has taken it there step by step (railwayGo)
 export function railwayStep(dt, t, h) {
   if (G.state !== 'pause') for (const r of railways) r.step(dt, t, h);
 }

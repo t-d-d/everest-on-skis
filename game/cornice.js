@@ -3,8 +3,10 @@
 import * as THREE from 'three';
 import { height, vn } from './core.js';
 import { clamp } from './math.js';
+import { dice, range } from './chance.js';
 const V3 = THREE.Vector3,
-  rnd = (a, b) => a + Math.random() * (b - a),
+  luck = dice('cornice'),
+  rnd = range(luck),
   REACH = 9,
   CELL = 4,
   N = 220;
@@ -338,8 +340,8 @@ export class Cornice {
             .clone()
             .multiplyScalar(rnd(0.35, 0.8))
             .add(new V3(rnd(-2, 2), rnd(0, 3), rnd(-2, 2))),
-          r: rnd(0.06, 0.15) + b.size * 0.17 * Math.random() ** 3,
-          f: Math.floor(Math.random() * 5),
+          r: rnd(0.06, 0.15) + b.size * 0.17 * luck() ** 3,
+          f: Math.floor(luck() * 5),
           a: new V3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(),
           h: 0,
           t: rnd(3.5, 6),

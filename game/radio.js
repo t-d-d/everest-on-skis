@@ -3,7 +3,9 @@
 import { fork, on } from './pistes.js';
 import { T, along, progress, height, out, rockAt, normal, softAt, slickAt, crustAt } from './core.js';
 import { wrap } from './math.js';
+import { dice } from './chance.js';
 import { DAY, MOUNTAIN } from './day.js';
+const luck = dice('radio');
 export class Radio {
   // show(text) puts up a caption. sign(clip) says whether a coloured sign stands for it instead
   constructor(snd, show, sign = () => false) {
@@ -88,7 +90,7 @@ export class Radio {
     g.gain.exponentialRampToValueAtTime(0.001, t + d);
     s.connect(g);
     g.connect(this.inp);
-    s.start(t, Math.random() * 3, d);
+    s.start(t, luck() * 3, d);
   }
   stop() {
     this.rem = 0;
@@ -176,7 +178,7 @@ export class Radio {
         m = Math.abs(r),
         sd = r > 0 ? 'r' : 'l';
       const uphill = height(a[0], a[1], 4) > p.y + 9;
-      c = m > 112 && uphill ? 'up' : m < 17 ? (Math.random() < 0.5 ? 'dn' : 'dn2') : sd + (m < 45 ? 1 : m < 76 ? 2 : 3);
+      c = m > 112 && uphill ? 'up' : m < 17 ? (luck() < 0.5 ? 'dn' : 'dn2') : sd + (m < 45 ? 1 : m < 76 ? 2 : 3);
     } else {
       const r = wrap(b - s.yaw) * 57.3;
       c = Math.abs(r) > 125 ? 'c6' : 'c' + (((Math.round(r / 30) + 12 - 1) % 12) + 1);
@@ -349,7 +351,7 @@ export class Radio {
       if (st) this.cool.steep = t + 40;
       if (same && x.off < 22 && t > this.praise) {
         this.praise = t + 38;
-        return this.say(['good' + (1 + Math.floor(Math.random() * 3))]);
+        return this.say(['good' + (1 + Math.floor(luck() * 3))]);
       }
       this.say(st ? [x.c, 'steep'] : [x.c, x.dist]);
     }

@@ -131,6 +131,7 @@ export async function speedTest() {
   while (G.busy || G.state !== 'play') await next();
   G.radio.stop();
   G.manual = true;
+  G.rare = false;
   G.fade = 1;
   const free = [],
     times = SPOTS.map(() => WAYS.map(() => []));

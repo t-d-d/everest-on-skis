@@ -25,7 +25,7 @@ async function everything() {
 
 function start() {
   const id = setInterval(() => { if (window.__g) { window.__g.manual = true; clearInterval(id); } }, 1);
-  let sd = 12345; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647; window.__seed = v => (sd = v);
+  let sd = 12345; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647; window.__seed = v => (sd = v, window.__g?.setOff(v)); // the game's own dice too
 }
 async function one([name, day], site) {
   const t = Date.now(), out = [], b = await browser(), p = await b.newPage({ viewport: { width: 160, height: 120 } }); let bad = false;

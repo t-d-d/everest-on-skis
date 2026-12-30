@@ -21,6 +21,9 @@ import { $ } from './dom.js';
 import { mapHome, VIEW } from './overview.js';
 import { mine } from './maplines.js';
 import { V3 } from './render.js';
+import { deal } from './chance.js';
+import { setOff } from './run.js';
+import { TICK } from './steps.js';
 
 const { top } = MOUNTAIN;
 // on the line, d metres down it, facing the way it goes
@@ -34,8 +37,8 @@ export function newWay() {
   measurePlaces();
   shotList();
 }
-// set off from the place called k
-export async function begin(k) {
+// set off from the place called k. seed: the luck he had on another run, to have the same again
+export async function begin(k, seed) {
   if (G.busy) return;
   G.busy = true;
   guard();
@@ -45,6 +48,7 @@ export async function begin(k) {
   snd.on ? snd.again() : snd.start();
   await Promise.all([fade(0), Promise.race([snd.c.resume().catch(() => {}), new Promise(r => setTimeout(r, 800))])]);
   G.from = p;
+  seed = G.seed = deal(seed);
   if (p.way) {
     take(p.way);
     newWay();
@@ -55,6 +59,7 @@ export async function begin(k) {
   trackBack({ seg: 0, path: 0 });
   T.corn?.reset();
   const first = p === PLACES[0];
+  G.skier.afresh();
   standAt(p.d + (first ? 0.2 : 0), p.d + 14, p.foot);
   tread();
   if (!first && p.k !== ROPE?.rope.to) arrived(p.d);
@@ -62,7 +67,6 @@ export async function begin(k) {
   railwayReset(p.d, END.d);
   G.path = [];
   G.stats = { t0: 0, max: 0, falls: 0, off: 0, dist: 0, top: G.skier.p.y };
-  G.skier.trick.reset();
   surpriseEnd();
   $('score').textContent = '';
   G.seen = new Set(PLACES.filter(q => q.d < p.d + (p.way ? 120 : -5)).map(q => q.k));
@@ -96,6 +100,7 @@ export async function begin(k) {
     shotEnd();
     hud();
   }
+  setOff(seed);
   G.busy = false;
   G.keysT = 16;
   radio.reset();
@@ -138,7 +143,7 @@ export async function hurry() {
   // a small one, from which he gets up where he is: the rest of it goes by in the dark
   G.busy = true;
   await fade(0, 180);
-  for (let t = 0; t < 14 && s.fall && !s.rag && !s.lost; t += 0.011) s.step(0.011, { steer: 0, go: false, back: 0, stop: true });
+  for (let t = 0; t < 14 && s.fall && !s.rag && !s.lost; t += TICK) s.step(TICK, { steer: 0, go: false, back: 0, stop: true });
   if (s.rag) s.lost = s.why;
   s.fx.length = 0;
   G.busy = false;

@@ -19,12 +19,10 @@ export default async function (g) {
   const { Sound } = await import('/game/audio.js'),
     { snd } = g.radio,
     o = [],
-    ok = (good, t) => o.push((good ? 'ok   ' : 'FAILED ') + t),
-    own = Math.random;
+    ok = (good, t) => o.push((good ? 'ok   ' : 'FAILED ') + t);
   while (!snd.bk && !snd.failed) await new Promise(r => setTimeout(r, 50));
   const play = async (secs, of) => {
-    let n = 777;
-    Math.random = () => (n = (n * 16807) % 2147483647) / 2147483647;
+    g.setOff(777);
     const c = new OfflineAudioContext(1, RATE * secs, RATE),
       s = new Sound();
     Object.defineProperty(c, 'state', { get: () => 'running' });
@@ -37,7 +35,6 @@ export default async function (g) {
         OfflineAudioContext.prototype.resume.call(c);
       });
     const a = (await c.startRendering()).getChannelData(0).slice(RATE);
-    Math.random = own;
     // what an ear makes of it: the lowest is hardly heard
     for (let i = a.length - 1; i > 0; i--) a[i] -= 0.95 * a[i - 1];
     return a;

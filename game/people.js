@@ -6,6 +6,7 @@ import { MOUNTAIN, DESCENTS, DAY } from './day.js';
 import { tents, ends } from './camps.js';
 import { END, PLACES } from './places.js';
 import { clamp } from './math.js';
+import { dice, range } from './chance.js';
 const V3 = THREE.Vector3,
   UP = new V3(0, 1, 0),
   M4 = THREE.Matrix4;
@@ -137,7 +138,10 @@ function body(k, o) {
       : [],
   ]));
 }
-const R = (a, b) => a + Math.random() * (b - a),
+// Walkers can get in his way, so when they stop and go has dice of its own. What anybody does with his hands meanwhile is only looked at
+const WAY = dice('walkers'),
+  LUCK = dice('people'),
+  R = range(LUCK),
   sm = x => {
     x = clamp(x, 0, 1);
     return x * x * (3 - 2 * x);
@@ -210,10 +214,10 @@ class Person {
     Object.assign(
       this,
       {
-        s: Math.random() * 40,
-        ph: Math.random() * 9,
+        s: LUCK() * 40,
+        ph: LUCK() * 9,
         lit: 0,
-        litT: Math.random(),
+        litT: LUCK(),
         yaw: 0,
         act: 'idle',
         u: 0,
@@ -240,7 +244,7 @@ class Person {
         size: R(0.95, 1.04),
         l: [-HANG[0], HANG[1], HANG[2]],
         r: [...HANG],
-        keen: Math.random(),
+        keen: LUCK(),
       },
       o,
     );
@@ -303,7 +307,6 @@ class Person {
   }
   // put him together. feet: where the soles are, from his own position, in his own frame: [x, y, z, pitch]
   pose(dt, feet, slope, moving) {
-    this.u += dt;
     const A = ACTS[this.act](this.u, this, this.T),
       e = r => 1 - Math.exp(-dt * r),
       mix = (k, v, r) => (this[k] += ((v ?? 0) - this[k]) * e(r)),
@@ -466,13 +469,14 @@ export class People {
     this.list.push(new Person(this.scene, suit, o));
   }
   walk({ suit, when, from, pace, to, inTrail, follows, said, beside = 0 }) {
-    const wide = (Math.random() - 0.5) * 0.8;
     this.add(suit, {
       am: WHEN[when] ?? null,
       d0: this.at(from),
       v: pace,
       axe: true,
-      off: beside + (inTrail || follows ? 0 : wide),
+      beside,
+      off: beside,
+      wide: inTrail || follows ? 0 : 0.8, // so much from side to side they may be
       end: to ? this.at(to) : pace > 0 ? this.L.len - 60 : 40,
       follows: follows && this.at(follows),
       said,
@@ -536,8 +540,14 @@ export class People {
       p.wait = 0;
       p.litT = 0;
       p.met = 0;
+      p.cue = undefined;
       p.stops = 0;
-      p.go = R(12, 40);
+      p.s = LUCK() * 40;
+      p.ph = LUCK() * 9;
+      p.clapF = R(2.9, 3.7);
+      p.keen = WAY();
+      p.go = range(WAY)(12, 40);
+      if (p.wide) p.off = p.beside + (WAY() - 0.5) * p.wide;
       p.seen = 0;
       p.y = null;
       p.ft = null;
@@ -606,7 +616,14 @@ export class People {
     out.y = (W[j][1] * (1 - f) + W[j + 1][1] * f) * clamp(1 + (this.wayEnd - d) * 2, 0, 1);
     return out;
   }
+  // what goes by for them, and then how they look from cam
   step(dt, s, cam, sun, active) {
+    const hit = this.go(dt, s, active);
+    this.show(dt, s, cam, sun);
+    return hit;
+  }
+  // A step of the run. Says so if he has run into somebody. active: he can. Nothing in it goes by where the camera is, but for people far away from him
+  go(dt, s, active) {
     let hit = null;
     this.near = null;
     if (active && s.speed > 2)
@@ -616,9 +633,9 @@ export class People {
       if (!p.on) continue;
       let x,
         z,
-        moving = 0,
-        slope = 0;
+        moving = 0;
       p.ph += dt;
+      p.u += dt;
       if (p.v) {
         const w = Math.sign(p.v),
           left = (p.end - p.d) * w;
@@ -632,9 +649,9 @@ export class People {
           const sw = Math.max(...st.map(q => (q > 0.62 ? Math.sin(((q - 0.62) / 0.38) * Math.PI) : 0)));
           p.d += p.v * (0.76 + 1.0 * sw) * dt;
           if ((p.go -= dt) < 0 && !p.stops) {
-            p.go = R(18, 45);
-            p.stops = R(3.5, 7);
-            p.set(Math.random() < (w < 0 ? 0.65 : 0.3) ? 'knees' : Math.random() < 0.5 ? 'onehip' : 'idle', p.stops - 0.8);
+            p.go = range(WAY)(18, 45);
+            p.stops = range(WAY)(3.5, 7);
+            p.set(LUCK() < (w < 0 ? 0.65 : 0.3) ? 'knees' : LUCK() < 0.5 ? 'onehip' : 'idle', p.stops - 0.8);
           }
         } // a moment to get his breath back
         const a = along(p.d, this.L),
@@ -650,14 +667,13 @@ export class People {
         x = p.x;
         z = p.z;
       }
-      const dc = Math.hypot(x - cam.x, z - cam.z),
-        vis = dc < 1600;
-      p.g.visible = vis;
-      p.sh.visible = vis && dc < 500;
-      if (!vis) continue;
-      if (dc < 700 || !p.y) p.y = height(x, z, 1) + (p.up || 0);
-      const y = p.y,
-        ds = Math.hypot(x - s.p.x, z - s.p.z);
+      const ds = Math.hypot(x - s.p.x, z - s.p.z);
+      Object.assign(p, { X: x, Z: z, moving });
+      const far = Math.min(ds, p.dc ?? 0); // dc: from the camera, when he was last drawn
+      p.stands = far < 700;
+      if (far > 1600) continue;
+      if (p.stands || !p.y) p.y = height(x, z, 1) + (p.up || 0);
+      const y = p.y;
       if (p.crowd && !p.sit && ds < 1.7) {
         const k = (Math.min(1, dt * 7) * (1.75 - ds)) / (ds || 1);
         p.x += (x - s.p.x) * k;
@@ -670,6 +686,22 @@ export class People {
       p.yaw = p.seen ? p.yaw + e * Math.min(1, dt * 3) : p.face;
       p.seen = 1;
       this.mind(p, dt, x, y, z, ds, s, moving, active || p.crowd);
+    }
+    return hit;
+  }
+  // for each picture
+  show(dt, s, cam, sun) {
+    for (const p of this.list) {
+      if (!p.on) continue;
+      const { X: x, Z: z, moving } = p,
+        dc = (p.dc = Math.hypot(x - cam.x, z - cam.z)),
+        vis = dc < 1600;
+      p.g.visible = vis;
+      p.sh.visible = vis && dc < 500;
+      if (!vis) continue;
+      if (!p.y || (dc < 700 && !p.stands)) p.y = height(x, z, 1) + (p.up || 0); // the camera has only just come to him
+      const y = p.y;
+      let slope = 0;
       p.g.position.set(x, y - 0.02, z);
       p.g.rotation.set(0, -p.yaw, 0);
       if (dc < 60 || (p.skip = (p.skip || 0) + dt) > (dc < 250 ? 0.05 : 0.25)) {
@@ -746,7 +778,6 @@ export class People {
         p.sh.material.uniforms.a.value = p.lit * 0.5 * clamp(1 - dc / 500, 0, 1);
       }
     }
-    return hit;
   }
   // where each foot is in its stride, 0 to 1; the last .38 is in the air. It comes from how far he has walked, so a planted foot never slides
   stride(p) {
@@ -802,20 +833,21 @@ export class People {
   }
   // what he looks at and what he does about it
   mind(p, dt, x, y, z, ds, s, moving, awake) {
-    const near = p.crowd ? 170 : p.v ? 24 : 38,
+    const own = range(p.v ? WAY : LUCK), // how long he stops for him
+      near = p.crowd ? 170 : p.v ? 24 : 38,
       see = awake && ds < near && !(p.act === 'work' && ds > 16),
       to = (X, Z) => turn(Math.atan2(X - x, -(Z - z)) - p.yaw);
-    if (p.met > 0 && ds > near * 1.6) p.met -= dt; // forgets him a while after he has gone
+    if (awake && p.met > 0 && ds > near * 1.6) p.met -= dt; // forgets him a while after he has gone
     if (see && p.met <= 0) {
       p.met = 14;
-      p.cue = R(0.1, 1.1);
+      p.cue = own(0.1, 1.1);
     }
-    if (p.cue !== undefined && (p.cue -= dt) < 0) {
+    if (awake && p.cue !== undefined && (p.cue -= dt) < 0) {
       p.cue = undefined;
       const k = p.keen,
         a = k < 0.46 ? 'clap' : k < 0.5 && !p.sit ? 'high' : k < 0.7 ? 'wave' : k < 0.82 ? 'thumb' : k < 0.92 && !p.v ? 'film' : '';
       if (a) {
-        const T = { clap: R(3, 6), high: R(2.2, 3.6), wave: R(1.7, 2.6), thumb: 2.2, film: R(6, 11) }[a];
+        const T = { clap: own(3, 6), high: own(2.2, 3.6), wave: own(1.7, 2.6), thumb: 2.2, film: own(6, 11) }[a];
         p.set(a, T);
         if (p.v) p.stops = Math.max(p.stops, T + 0.8);
       } else {
@@ -827,7 +859,7 @@ export class People {
       const c = p.crowd && see;
       let a = 'idle',
         T = R(3, 8);
-      const r = Math.random();
+      const r = LUCK();
       if (c) {
         a = r < 0.55 ? 'clap' : r < 0.6 && !p.sit ? 'high' : r < 0.7 ? 'wave' : r < 0.84 ? 'film' : 'idle';
         T = a === 'wave' ? 2.4 : a === 'high' ? 2.5 : a === 'idle' ? 1.5 : R(3, 7);
@@ -873,7 +905,7 @@ export class People {
       else if (!p.v) p.face = p.yaw + turn(p.face - p.yaw) * Math.exp(-dt);
     } else if ((p.lookT -= dt) < 0) {
       p.lookT = R(1.2, 4.5);
-      const pal = p.pal && Math.random() < (p.act === 'talk' || p.pal.act === 'talk' ? 0.85 : 0.3);
+      const pal = p.pal && LUCK() < (p.act === 'talk' || p.pal.act === 'talk' ? 0.85 : 0.3);
       p.look = p.act === 'work' ? R(-0.15, 0.15) : pal ? clamp(to(p.pal.x, p.pal.z), -1.3, 1.3) : moving ? R(-0.35, 0.35) : R(-1, 1);
       p.lookUp = moving ? -0.22 : R(-0.12, 0.16);
       if (pal && !p.sit && Math.abs(to(p.pal.x, p.pal.z)) > 1) p.face = p.yaw + to(p.pal.x, p.pal.z) * 0.75;
