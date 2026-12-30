@@ -366,6 +366,28 @@ for (const snow of ['firm', 'powder', 'deep', 'crust']) {
   const l = [5, 8, 11, 14, 17].map(v => ski({ slope: 20, snow, v, off: 0, thumb: t => [Math.sin(t * 1.6) * 0.6, 0], secs: 8 }).fell);
   say(!l.some(Boolean), `${snow}: easy, round turns never throw him, at 18 to 60 km/h: ${l.join('')}`);
 }
+if (!PLAY.eases) {
+  // what is too much for him has to stay too much, whatever makes him steadier. Many throws, each a little different, as one says little
+  const R = dice(9),
+    l = [50, 58, 65, 72].map(k => {
+      let f = 0;
+      for (let i = 0; i < 200; i++)
+        f += ski({
+          slope: 8 + R() * 10,
+          snow: { rough: 0.5 + R() },
+          v: (k / 3.6) * (0.98 + R() * 0.04),
+          off: R() * 20 - 10,
+          thumb: [[0, 1, 0]],
+          throws: [[0.02, 1]],
+          secs: 1.3,
+        }).fell;
+      return f / 2;
+    });
+  say(
+    l[0] < 20 && l[1] > 30 && l[2] > 85 && l[3] > 90,
+    `a full throw is too much for him at speed. At 50, 58, 65 and 72 km/h he falls in ${list(l, '%')}`,
+  );
+}
 for (const wide of [0.5, 5, 20, 50]) {
   const l = [6, 9, 12, 15, 18, 22].map(
     v => ski({ slope: 20, snow: { soft: d => 0.85 * clamp((d - 1) / wide, 0, 1) }, v, off: 0, thumb: [], secs: 6 }).fell,

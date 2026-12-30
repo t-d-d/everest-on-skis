@@ -27,7 +27,7 @@ export default async function (g) {
       return l.filter((_, i) => i % Math.ceil(l.length / n) === 0);
     };
   const steep = find(34, 47, 16),
-    easy = find(8, 22, 12);
+    easy = find(8, 22, 60);
   // from one traverse, over to the other
   const across = (v, thrown) => {
     const T = [],

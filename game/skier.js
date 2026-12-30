@@ -32,8 +32,8 @@ const BODY = { takes: 13, legs: 20, falls: 0.35, back: 4 };
 // ---- how low he is
 // He goes lower as it gets steep, fast or rough and as he turns, and stands up again when it eases. crouch says how far: 0 is standing tall, 1 is as low as he skis. All of it is in m
 // eyes: how much lower that takes his eyes, and ahead how far forward over his skis. hips: how far it bends his legs, and travel: how far they can bend in all. What he has bent he can stretch again, and only what is left can he still bend: going over a bump he bends over the top of it and stretches down behind it, so he takes the most of it from the middle, and on rough snow that is where he goes
-// weight: how high his weight is standing tall, and drops: how much of the way his eyes go it goes down with them. usual: how low he mostly is when it matters
-const LOW = { eyes: 0.46, ahead: 0.16, hips: 0.22, travel: 0.46, spare: 0.03, bump: 0.3, weight: 1.05, drops: 0.72, usual: 0.33 };
+// weight: how high his weight is standing tall, and drops: how much of the way his eyes go it goes down with them. usual: how low he is at speed, when it matters. BODY.takes is for him as he is then: standing taller he takes less, and he never takes much more
+const LOW = { eyes: 0.46, ahead: 0.16, hips: 0.22, travel: 0.46, spare: 0.03, bump: 0.3, weight: 1.05, drops: 0.72, usual: 0.44 };
 const POLE = 1.07; // m from his hand to the point
 const REAR = 1.3; // backwards, rough snow is as hard as it is this much faster
 const HOP = 1.7; // m/s: how hard he jumps. A little more air off a bump, and not enough for a trick
