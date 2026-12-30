@@ -21,6 +21,8 @@ const unpack = (b, rate = 44100) => new (window.OfflineAudioContext || window.we
       if (!r.ok) throw new Error(f + ' ' + r.status);
       return r;
     });
+const WIND = 7.5, // how loud the wind of his speed is at 86 km/h, and his skis on firm snow at 50
+  SKIS = 0.42;
 export class Sound {
   constructor() {
     this.on = false;
@@ -233,7 +235,8 @@ export class Sound {
     if (!this.on || !this.bk || this.bed) return;
     const c = this.c;
     this.bed = {};
-    for (const k of ['storm', 'howl', 'whoosh', 'ski', 'skid', 'grind']) {
+    // rush: the wind of his own speed, the mountain's recording with its gusts evened out, on its own, so that it can climb in pitch
+    for (const k of ['storm', 'howl', 'whoosh', 'rush', 'ski', 'skid', 'grind']) {
       const [b, at, d] = this.ix[k][0],
         s = c.createBufferSource(),
         f = c.createBiquadFilter(),
@@ -248,7 +251,14 @@ export class Sound {
       f.Q.value = 0.4;
       g.gain.value = 0;
       s.connect(f);
-      f.connect(g);
+      if (k === 'rush') {
+        // without its lowest rumble, which a phone can not play and which would only push the rest down
+        const h = c.createBiquadFilter();
+        h.type = 'highpass';
+        h.frequency.value = 160;
+        f.connect(h);
+        h.connect(g);
+      } else f.connect(g);
       g.connect(this.fx);
       s.start(0, at + Math.random() * d);
       this.bed[k] = { s, f, g };
@@ -413,42 +423,50 @@ export class Sound {
       gust = o.gust ?? 0.5 + 0.5 * Math.sin(t * 0.23) * Math.sin(t * 0.37 + 1) + 0.2 * Math.sin(t * 1.7);
     const hi = o.high,
       loud = 1 - 0.85 * (o.hush || 0),
-      v = Math.min(1, o.speed / 24),
+      sp = o.speed,
+      u = Math.min(1.2, sp / 24), // his speed: 1 at 86 km/h
+      rush = u ** 2.2, // wind in the ears climbs far faster than speed does: twice as fast is more than four times as strong
       on = o.air || o.held ? 0 : 1,
       snow = on * (1 - o.rock * 0.8),
       sl = on * o.scrapes,
       B = this.bed;
     if (B) {
-      const w = (0.2 + 0.5 * hi) * (0.55 + 0.9 * gust) * loud + 0.8 * v;
+      const w = (0.2 + 0.5 * hi) * (0.55 + 0.9 * gust) * loud;
       set(B.storm.g.gain, 0.56 * w, 0.3);
-      set(B.storm.f.frequency, Math.min(20000, 2500 + 6000 * gust * hi + 14000 * v), 0.4);
-      set(B.howl.g.gain, 0.28 * hi * (0.3 + gust) * loud + 0.1 * v, 0.5);
-      set(B.whoosh.g.gain, 0.2 * hi * gust * loud + 0.25 * v + o.cloud * 0.06, 0.4);
-      const m = Math.min(1, o.speed / 14);
-      set(B.ski.g.gain, snow * Math.min(1, o.speed / 8) * (0.75 - 0.2 * m) * (1 + 0.5 * (o.soft || 0)) * (1 - 0.6 * (o.slick || 0)), 0.08);
+      set(B.storm.f.frequency, Math.min(20000, 2500 + 6000 * gust * hi), 0.4);
+      set(B.howl.g.gain, 0.28 * hi * (0.3 + gust) * loud, 0.5);
+      set(B.whoosh.g.gain, 0.2 * hi * gust * loud + o.cloud * 0.06, 0.4);
+      // quick to follow, so that every bit of speed won or lost is heard at once
+      set(B.rush.g.gain, WIND * rush, 0.07);
+      set(B.rush.f.frequency, Math.min(18000, 300 + 7000 * u ** 1.6), 0.07);
+      set(B.rush.s.playbackRate, 0.65 + 0.6 * u, 0.07);
+      const m = Math.min(1, sp / 22);
+      set(B.ski.g.gain, snow * SKIS * Math.min(1.25, (sp / 14) ** 0.9) * (1 + 0.5 * (o.soft || 0)) * (1 - 0.6 * (o.slick || 0)), 0.08);
+      set(B.ski.s.playbackRate, 0.8 + 0.3 * Math.min(1.4, sp / 18), 0.1);
       const so = o.soft || 0,
         ic = o.slick || 0,
         cr = o.crust || 0,
         ha = (o.hard || 0) * (1 - ic) * (1 - cr);
-      set(B.ski.f.frequency, (1500 + 15000 * m * m) * (1 - 0.86 * Math.min(1, so * 1.15 + (o.under || 0) * 0.3)), 0.12);
+      set(B.ski.f.frequency, (1100 + 15500 * m ** 1.5) * (1 - 0.86 * Math.min(1, so * 1.15 + (o.under || 0) * 0.3)), 0.12);
       /* deep snow: a low, dull hiss */ set(
         B.skid.g.gain,
         snow *
-          Math.min(1, o.speed / 5) *
+          Math.min(1.1, (sp / 11) ** 0.8) *
           (sat(sl * 1.3 - 0.25) * 0.8 * (1 - 0.7 * so) +
             ic * (0.35 + 0.4 * sl) * (0.45 + 0.9 * Math.random()) +
             cr * (0.22 + 0.25 * sl) +
             ha * (0.1 + 0.3 * sl) * (0.5 + 0.8 * Math.random())),
         ic > 0.1 || ha > 0.1 ? 0.02 : 0.07,
       );
-      set(B.skid.s.playbackRate, 1 + 0.4 * ic - 0.38 * cr + 0.2 * ha, 0.05);
+      set(B.skid.s.playbackRate, (1 + 0.4 * ic - 0.38 * cr + 0.2 * ha) * (0.86 + 0.2 * Math.min(1.5, sp / 14)), 0.05);
       /* ice: a loud, hard scrape that chatters */ set(B.skid.f.frequency, (18000 - 15500 * Math.min(1, so * 1.2)) * (1 - 0.82 * cr), 0.12);
       /* on crust that holds: a lower scrape, hollow underneath */ set(
         B.grind.g.gain,
-        on * o.rock * Math.min(1, o.speed / 2.5) * 1.1,
+        on * o.rock * Math.min(1.3, (sp / 5) ** 0.7) * 1.1,
         0.05,
       );
-      const dig = (k, v) => this.play(k, { v: v * snow * Math.min(1, o.speed / 11), r: rnd(0.93, 1.07), to: this.fx });
+      set(B.grind.s.playbackRate, 0.85 + 0.2 * Math.min(1.5, sp / 8), 0.08);
+      const dig = (k, v) => this.play(k, { v: v * snow * Math.min(1.05, sp / 11), r: rnd(0.93, 1.07), to: this.fx });
       if (o.stop && sl > 0.3 && !this.stopped && o.speed > 3) {
         this.stopped = true;
         this.next.dig = t + 1.5;
@@ -461,9 +479,13 @@ export class Sound {
         }
       }
       this.dug = sl > (this.dug ? 0.25 : 0.42); // the edges bite
-      if (o.speed > 8 && t > (this.next.flap || 0)) {
-        this.next.flap = t + rnd(0.1, 0.34) * (1.5 - gust * 0.5);
-        this.play('flap', { v: sat((o.speed - 6) / 14) * rnd(0.4, 1) * 0.8, r: rnd(0.9, 1.1), to: this.fx });
+      if (sp > 7 && t > (this.next.flap || 0)) {
+        this.next.flap = t + rnd(0.1, 0.34) * (1.5 - gust * 0.5) * Math.max(0.45, 14 / (sp + 4)); // his clothes flap quicker, harder and higher
+        this.play('flap', {
+          v: Math.min(1.4, ((sp - 5) / 15) ** 1.6) * rnd(0.4, 1) * 0.8,
+          r: rnd(0.9, 1.1) * (0.85 + 0.2 * Math.min(1.5, sp / 16)),
+          to: this.fx,
+        });
       }
       if (o.ice) {
         this.next.ice ??= t + rnd(5, 14);
