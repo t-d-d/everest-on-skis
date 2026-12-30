@@ -120,9 +120,9 @@ function frame(dt) {
   terrain(G.state === 'play' ? 3 : 9, G.state === 'play');
   draw(dt);
   labels();
-  if (G.keysT > 0 && G.state === 'play') {
-    G.keysT -= dt;
-    $('keys').classList.toggle('on', G.keysT > 0);
+  if (G.state === 'play') {
+    G.keysT = Math.max(0, G.keysT - dt);
+    $('keys').classList.toggle('on', G.keysT > 0); // every frame: the time may also be set to nothing from outside
   }
   const s = G.skier,
     near = ['wait', 'fly', 'menu'].includes(G.state) ? 0 : G.state === 'intro' && shot ? ss(0.45, 1, shot.t / SHOT) : 1; // how near to him you are: in the opening shot his breath comes up as the camera closes in
