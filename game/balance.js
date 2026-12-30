@@ -48,7 +48,7 @@ export class Balance {
   // no further out than this part of what he can save
   ease(to) {
     const k = Math.min(1, to / (this.reach() || 1));
-    for (const q of [this.at, this.v]) for (const i of [0, 1]) q[i] *= k;
+    for (const q of [this.at, this.v, this.unfelt]) for (const i of [0, 1]) q[i] *= k;
     this.reach();
   }
   reach() {

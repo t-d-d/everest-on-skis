@@ -187,18 +187,20 @@ export default async function (g) {
           at(p, 12.5);
           s.yaw += y;
           s.v.applyAxisAngle(new s.p.constructor(0, 1, 0), -y);
-          let l = s.crust > 0.5;
+          let l = s.crust > 0.5,
+            broke = false;
           for (let i = 0; i < 350 && !s.fall && !s.lost; i++) {
             s.step(0.01, { ...K, steer: Math.sin(i / 45) * 0.4 });
             const c = s.crust > 0.5;
+            broke ||= s.through > 0.5;
             if (c !== l) {
               cr++;
               l = c;
             }
           }
-          if (s.fall && /tips|crust/i.test(s.why)) f++;
+          if (s.fall && !broke && /tips|crust|edge|did not/i.test(s.why)) f++; // broken through by a landing, it may well throw him: that is not its edge
         }
-      o.push(`in and out over ragged edges at 45 km/h: ${cr} crossings, his tips caught ${f} times`);
+      o.push(`in and out over ragged edges at 45 km/h: ${cr} crossings, they threw him ${f} times`);
       if (f) bad.push('the edge of a crust trips him up');
       if (cr < 10) bad.push('the edge test crosses no edges');
     }

@@ -165,5 +165,22 @@ say(
   say(Math.abs(Math.abs(b.v[0]) - 0.3) < 1e-9 && Math.abs(b.v[1]) < 1e-9, 'his skis turn under him and his weight goes on the way it went');
   say(run([[0, 0, m * 2]]).b.why === 'a push', 'it is known what did it');
 }
+{
+  // whatever knocked him, and however hard: eased back to what he can save, he saves it
+  const fell = [];
+  for (const hard of [0.5, 2, 6, 15])
+    for (const [f, s] of [
+      [1, 0],
+      [-1, 0.3],
+      [0, 1],
+    ]) {
+      const b = new Balance();
+      b.push(f * hard, s * hard, 'land');
+      b.ease(0.8);
+      for (let i = 0; i < 600 && !b.down; i++) b.step(1 / 120, FIRM);
+      if (b.down || b.out > 0.05) fell.push(`${hard}: ${f}, ${s}`);
+    }
+  say(!fell.length, `eased to 0.8 after a knock of any size, he stands ${fell.join('; ')}`);
+}
 console.log(failed ? `\n${failed} FAILED` : '\nall hold');
 process.exit(failed ? 1 : 0);
