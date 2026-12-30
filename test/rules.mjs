@@ -3,7 +3,8 @@
 // 2. The tools know no mountain, except in the folder that is named after it
 // 3. The pages of the website say what the mountains say
 // 4. Every mountain and descent is whole: its maps, its line, its places in order, and a radio clip that says what the file says
-// 5. Two mistakes that drew patterns on the ground are not made again, and somebody has looked at the ground of every descent since it was last changed
+// 5. The crew on the radio are on the mountain with him. They talk about skiing, snow and the way down, and never about the controls, the screen or the game
+// 6. Two mistakes that drew patterns on the ground are not made again, and somebody has looked at the ground of every descent since it was last changed
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -76,9 +77,34 @@ for (const { k } of MOUNTAINS.flatMap(m => m.descents))
     );
 for (const [f, want] of Object.entries(pages()))
   if (!fs.existsSync(at(f)) || read(f) !== want) bad.push(`${f} is not what the mountains say now. Run node tools/pages.mjs`);
+// what nobody on a mountain would say to a skier. How the controls work is for the screen to show, never for the crew
+const GAME = new RegExp(
+    '\\b(' +
+      [
+        'thumbs?|fingers?|tap(s|ped|ping)?|swip(e|es|ed|ing)|drag(s|ged|ging)?|press(es|ed|ing)?|pinch|scroll|click(s|ed|ing)?', // what his hands do
+        'buttons?|keys?|keyboard|arrows?|space ?bar|joystick|mouse|controls?|touch ?screen', // on what
+        'screen|phone|menu|settings|icons?|captions?|badge', // what is on the screen
+        'game|players?|score|respawn|checkpoint|dots', // and that it is a game at all
+      ].join('|') +
+      ')\\b',
+    'i',
+  ),
+  STILL = { 'brevent.bellin': 'dots' }; // said before there was this rule. To go when it is next recorded
+for (const [words, wrong] of [
+  ['Thumb up to go.', true],
+  ['Press and hold to stop.', true],
+  ['Tap Hop at the edge.', true],
+  ['A touch left. Eleven o’clock.', false],
+  ['Good. Hold that line.', false],
+  ['Hop off the edge of it, if you like.', false],
+])
+  if (GAME.test(words) !== wrong) bad.push(`the rule for the radio ${wrong ? 'lets through' : 'forbids'}: ${words}`);
 const general = json('assets', 'radio.json'),
   phrases = json('tools', 'phrases.json'),
   same = (ix, k, words, from) => {
+    const [said] = words.match(GAME) ?? [];
+    if (said && STILL[k] !== said)
+      bad.push(`${from}: in ${k} the radio says "${said}". The crew never talk about the controls or the game`);
     if (!ix[k]) bad.push(`${from}: nothing recorded for ${k}. Run tools/say.py`);
     else if (ix[k][2] !== words) bad.push(`${from}: ${k} was recorded with other words. Run tools/say.py`);
   };
@@ -101,6 +127,7 @@ for (const m of MOUNTAINS) {
   if (m.woods && !m.built) bad.push(`${home}: woods need built as well, for their shadows and to run into`);
   const lines = json(home, 'ground/routes.json'),
     radio = json(home, 'radio.json');
+  for (const k in m.phrases) same(radio, k, m.phrases[k], `${home}/mountain.js`);
   if (Math.abs(Math.hypot(...m.wind) - 1) > 0.02) bad.push(`${home}: wind must have length 1`);
   const net = m.pistes ? json(home, 'ground/pistes.json') : null;
   for (const p of net ?? []) {
