@@ -30,7 +30,7 @@ export default async function (g) {
       out.push(`${Math.round(end * f)} m: no hop here`);
       continue;
     }
-    for (let i = 0; i < 30 && !s.air; i++) g.sim(1 / 120); // he pushes himself off first
+    for (let i = 0; i < 80 && !s.air; i++) g.sim(1 / 120); // he pushes himself off first
     p.copy(s.p);
     n.copy(s.n);
     const up = s.v.dot(n) - (MOUNTAIN.freestyle ? 0 : v0);
