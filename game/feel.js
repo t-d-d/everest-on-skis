@@ -11,7 +11,6 @@ const LIST = {
   takes: ['and that swing takes about', 0.5, 0.9, 1.6, v => `${v.toFixed(1)} s`],
   across: ['Thumb right back: skis across his path by', 40, 60, 85, v => `${Math.round(v)}°`],
   carve: ['A clean carve from thumb forward by', 0.25, 0.5, 0.95, v => `${Math.round(v * 100)}%`], // of its way. The further, the more his skis skid with the thumb in the middle
-  catches: ['Sideways, he catches an edge at', 5, 8.5, 14, v => `${Math.round(v * 3.6)} km/h`], // m/s
 };
 export const FEEL = {};
 const at = {}; // where each slider is, 0 to 1

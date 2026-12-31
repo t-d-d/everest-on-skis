@@ -2,7 +2,8 @@
 // A new rule belongs here if the skiing would be truer without it. Before adding one, see whether the physics does not give it already
 export const PLAY = {
   // A help, in control.js: turning hard he feels it when the snow begins to push harder than he can stand, and lets his skis run a little, from the first part of that to the second. The turn comes out wider and he keeps his speed. false: he does as he is told
-  eases: [0.45, 0.9],
+  // Off, while the skiing is tried out as it is. It was [0.45, 0.9]
+  eases: false,
   // Setting off he turns by himself: to the way he should go, or until his skis run. rad/s
   start: { aim: 2.4, drop: 1.1 },
   // Up let go while he was pushing uphill: he sets his skis and stands, and does not slide back. And with up held while he slides back he digs in, m/s2
