@@ -9,6 +9,7 @@ const LIST = {
   slow: ['Only steering: your thumb takes', 0.25, 0.5, 1, v => `${v.toFixed(2)} s or more`],
   swing: ['On the flat, a full throw swings his skis', 0.9, 1.7, 2.8, v => `${Math.round((v * 57.3) / 5) * 5}°`], // rad
   takes: ['and that swing takes about', 0.5, 0.9, 1.6, v => `${v.toFixed(1)} s`],
+  tips: ['Close to what he can hold in a skid, the picture tips by', 5, 14, 28, v => `${Math.round(v)}°`],
   across: ['Thumb right back: skis across his path by', 40, 60, 85, v => `${Math.round(v)}°`],
   carve: ['A clean carve from thumb forward by', 0.25, 0.5, 0.95, v => `${Math.round(v * 100)}%`], // of its way. The further, the more his skis skid with the thumb in the middle
 };
