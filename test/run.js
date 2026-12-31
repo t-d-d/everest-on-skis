@@ -9,7 +9,7 @@
 const fs = require('fs'), path = require('path');
 const { serve, browser, offline, ready } = require('./lib');
 
-const args = process.argv.slice(2), names = [], values = {}, opt = { day: '', png: '', at: 4, limit: 110 };
+const args = process.argv.slice(2), names = [], values = {}, opt = { day: '', png: '', at: 4, limit: 400 };
 for (let i = 0; i < args.length; i++) {
   if (args[i].startsWith('--')) opt[args[i].slice(2)] = args[++i];
   else if (args[i].includes('=')) { const [k, v] = args[i].split('='); values[k] = /^(true|false|[\d.]+)$/.test(v) ? JSON.parse(v) : v; }
@@ -25,7 +25,7 @@ async function everything() {
 
 function start() {
   const id = setInterval(() => { if (window.__g) { window.__g.manual = true; clearInterval(id); } }, 1);
-  let sd = 12345; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647; window.__seed = v => (sd = v);
+  let sd = 12345; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647; window.__seed = v => (sd = v, window.__g?.setOff(v)); // the game's own dice too
 }
 async function one([name, day], site) {
   const t = Date.now(), out = [], b = await browser(), p = await b.newPage({ viewport: { width: 160, height: 120 } }); let bad = false;

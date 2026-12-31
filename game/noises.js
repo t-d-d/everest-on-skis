@@ -1,5 +1,7 @@
 // Sounds nobody recorded: worked out sample by sample, each once, the first time it is wanted. Plain sums, with no game attached
-const TAU = Math.PI * 2;
+import { dice } from './chance.js';
+const TAU = Math.PI * 2,
+  luck = dice('sound');
 // a filter that rings at one pitch
 const ring = (f, q, rate) => {
   const w = (TAU * f) / rate,
@@ -58,12 +60,12 @@ function fart(rate, long, echo) {
     const t = i / rate / long;
     if (ph >= 1) {
       ph -= 1;
-      f = at(pitch, t) * (0.8 + Math.random() * 0.4);
-      shut = t > 0.6 && Math.random() < 0.28 ? 0.06 : 0.75 + Math.random() * 0.5; // it splutters as it runs out
+      f = at(pitch, t) * (0.8 + luck() * 0.4);
+      shut = t > 0.6 && luck() < 0.28 ? 0.06 : 0.75 + luck() * 0.5; // it splutters as it runs out
     }
     ph += f / rate;
     const flap = Math.exp(-ph * 5) * Math.min(1, ph * 30) * shut,
-      x = (flap * (1 + 0.7 * (Math.random() * 2 - 1)) - 0.12 * shut) * at(loud, t);
+      x = (flap * (1 + 0.7 * (luck() * 2 - 1)) - 0.12 * shut) * at(loud, t);
     let y = 0;
     rs.forEach((r, k) => (y += r(x) * ws[k]));
     low += (y - low) * ((TAU * 330) / rate);
@@ -92,7 +94,7 @@ function scream(rate) {
       k = t < 0.5 ? t / 0.5 : (t - 0.55) / 0.9;
     if (k < 0 || k > 1) continue;
     ph += (2900 - 1300 * k * k + 160 * Math.sin(t * TAU * 27) * k) / rate;
-    n += (Math.random() * 2 - 1 - n) * 0.5;
+    n += (luck() * 2 - 1 - n) * 0.5;
     d[i] = (Math.sin(ph * TAU) + 0.4 * Math.sin(ph * 2 * TAU) + n * 0.5) * Math.min(1, k * 14) * (1 - k) ** 0.7;
   }
   return loudest(d, 0.6);
@@ -105,7 +107,7 @@ function whoosh(rate, long, low, high) {
   for (let i = 0; i < d.length; i++) {
     const k = i / d.length,
       s = Math.sin(k * Math.PI),
-      w = Math.random() * 2 - 1,
+      w = luck() * 2 - 1,
       f = low + (high - low) * s;
     a += (w - a) * Math.min(1, (TAU * f) / rate);
     b += (a - b) * Math.min(1, (TAU * low) / 2 / rate);
@@ -118,10 +120,10 @@ function splash(rate) {
   const d = new Float32Array(Math.floor(rate * 0.95)),
     lo = ring(240, 1.2, rate),
     hi = ring(1500, 0.8, rate),
-    drops = Array.from({ length: 12 }, () => [0.12 + Math.random() * 0.65, 380 + Math.random() * 900, 0.3 + Math.random() * 0.7]);
+    drops = Array.from({ length: 12 }, () => [0.12 + luck() * 0.65, 380 + luck() * 900, 0.3 + luck() * 0.7]);
   for (let i = 0; i < d.length; i++) {
     const t = i / rate,
-      w = Math.random() * 2 - 1;
+      w = luck() * 2 - 1;
     d[i] = lo(w) * 5 * Math.exp(-t * 13) + hi(w) * 3 * Math.min(1, t * 25) * Math.exp(-t * 5.5);
     for (const [a, f, v] of drops)
       if (t > a && t < a + 0.06) d[i] += 0.12 * v * Math.sin(TAU * f * (1 + (t - a) * 6) * (t - a)) * Math.sin(((t - a) / 0.06) * Math.PI);
@@ -137,17 +139,17 @@ function brook(rate, long = 7) {
     hi = ring(1300, 0.6, rate),
     hush = new Float32Array(n + m);
   for (let i = 0; i < n + m; i++) {
-    const w = Math.random() * 2 - 1;
+    const w = luck() * 2 - 1;
     hush[i] = lo(w) * 1.6 + hi(w) * 0.7;
   }
   for (let i = 0; i < n; i++) d[i] = i < m ? hush[i] * Math.sqrt(i / m) + hush[n + i] * Math.sqrt(1 - i / m) : hush[i];
   loudest(d, 0.3);
   for (let k = 0; k < long * 75; k++) {
-    const f = 330 * 2 ** (Math.random() ** 1.3 * 2.6),
-      l = Math.floor(rate * (0.012 + (9 / f) * (0.6 + Math.random()))),
-      from = Math.floor(Math.random() * n),
-      v = 0.05 + 0.2 * Math.random() ** 3,
-      up = 0.1 + Math.random() * 0.5;
+    const f = 330 * 2 ** (luck() ** 1.3 * 2.6),
+      l = Math.floor(rate * (0.012 + (9 / f) * (0.6 + luck()))),
+      from = Math.floor(luck() * n),
+      v = 0.05 + 0.2 * luck() ** 3,
+      up = 0.1 + luck() * 0.5;
     let a = 0;
     for (let i = 0; i < l; i++) {
       const t = i / l;
@@ -164,7 +166,7 @@ function pop(rate) {
     c = ring(1100, 2, rate);
   for (let i = 0; i < d.length; i++) {
     const t = i / rate,
-      x = (Math.random() * 2 - 1) * (Math.exp(-t * 90) + 0.12 * Math.exp(-t * 14));
+      x = (luck() * 2 - 1) * (Math.exp(-t * 90) + 0.12 * Math.exp(-t * 14));
     d[i] = r(x) * 3 + c(x) * 6;
   }
   return loudest(d, 0.9);
@@ -181,7 +183,7 @@ function whistle(rate) {
       long = t < 0.42 ? t / 0.36 : (t - 0.5) / 1.1, // a short one and a long one
       k = Math.max(0, Math.min(1, long)),
       l = long > 0 && long < 1 ? Math.min(1, k * 9) * Math.min(1, (1 - k) * 7) : 0,
-      w = Math.random() * 2 - 1;
+      w = luck() * 2 - 1;
     lo += (w - lo) * 0.45;
     hi += (lo - hi) * 0.12;
     let y = (lo - hi) * 0.5;
@@ -206,7 +208,7 @@ function chuff(rate, long, low) {
   let a = 0;
   for (let i = 0; i < d.length; i++) {
     const t = i / rate,
-      w = Math.random() * 2 - 1;
+      w = luck() * 2 - 1;
     a += (w - a) * 0.5;
     d[i] = (r(a) * 4 + s(a) * 3 + a * 0.25) * Math.min(1, t * 70) * Math.exp((-t * 7) / long) * (1 - i / d.length);
   }
