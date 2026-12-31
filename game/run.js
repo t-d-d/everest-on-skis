@@ -131,7 +131,7 @@ export function game(dt) {
   }
   if (G.home) {
     inp.stop = G.skier.speed > 0.3;
-    inp.steer = inp.back = 0;
+    inp.steer = inp.back = inp.fore = 0;
     inp.go = false;
   }
   G.skier.rocks.update(G.skier.p);

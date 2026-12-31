@@ -8,7 +8,7 @@ import { FEEL } from './feel.js';
 
 export const act = {}; // { nextCam, nthCam, hurry, hop, skis, flying, scout, map, pause, recover, skip, back, zoomBy, mapZoom, mapSlide }
 export const K = {};
-export const inp = { steer: 0, go: false, back: 0, stop: false, throw: 0, flick: null, hold: false }; // throw: how much of his weight he has thrown over since the last step, to his right (1 is all of it) or left. flick, hold: a trick, see tricks.js
+export const inp = { steer: 0, go: false, back: 0, fore: 0, stop: false, throw: 0, flick: null, hold: false }; // throw: how much of his weight he has thrown over since the last step, to his right (1 is all of it) or left. flick, hold: a trick, see tricks.js
 export const look = { x: 0, y: 0, t: 9 }; // how far the player has turned the view, and how long ago
 let drag = null,
   stick = null;
@@ -385,6 +385,7 @@ export function readInput(dt = 0) {
   tricking = on;
   if (on || inp.flick) {
     inp.steer = inp.back = 0;
+    inp.fore = tuck ? 1 : 0;
     inp.go = !!tuck || (inp.go && !on);
     inp.stop = false;
     return;
@@ -405,6 +406,9 @@ export function readInput(dt = 0) {
   inp.steer += (s - inp.steer) * soon(0.16);
   if (Math.abs(inp.steer) < 0.01) inp.steer = 0;
   if (b || inp.stop) tuck = 0;
+  const y = u || b || !stick || stop ? (u ? 1 : 0) - b : 0,
+    fore = stick && !stop ? -stick.dy : y; // 1 all the way forward, -1 right back, and nothing in between is a step
+  inp.fore += ((tuck > 0 ? 1 : fore) - inp.fore) * soon(0.16);
   inp.go = !!u || tuck > 0;
   inp.back += (b - inp.back) * soon(b > inp.back ? 0.1 : 0.25);
   if (inp.back < 0.02) inp.back = 0;

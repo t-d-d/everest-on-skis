@@ -1,4 +1,4 @@
-// While the feel of it is being tried out: a few numbers in how he throws his weight and side-slips, on sliders in the settings. The middle of each is the best guess so far, and what the tests are run with.
+// While the feel of it is being tried out: a few numbers in how he turns his skis across and throws his weight, on sliders in the settings. The middle of each is the best guess so far, and what the tests are run with.
 // Once they are settled they go back to where they belong, in skier.js and gameplay.js, and this file and its sliders go
 import { $ } from './dom.js';
 
@@ -9,8 +9,8 @@ const LIST = {
   slow: ['Only steering: your thumb takes', 0.25, 0.5, 1, v => `${v.toFixed(2)} s or more`],
   swing: ['On the flat, a full throw swings his skis', 0.9, 1.7, 2.8, v => `${Math.round((v * 57.3) / 5) * 5}°`], // rad
   takes: ['and that swing takes about', 0.5, 0.9, 1.6, v => `${v.toFixed(1)} s`],
-  back: ['Side-slip: thumb pulled back by', 0.35, 0.6, 0.85, v => `${Math.round(v * 100)}%`], // half way into it
-  under: ['Side-slip: slower than about', 3, 5, 9, v => `${Math.round(v * 3.6)} km/h`], // m/s, half way into it
+  across: ['Thumb right back: skis across his path by', 40, 60, 85, v => `${Math.round(v)}°`],
+  carve: ['A clean carve from thumb forward by', 0.25, 0.5, 0.95, v => `${Math.round(v * 100)}%`], // of its way. The further, the more his skis skid with the thumb in the middle
   catches: ['Sideways, he catches an edge at', 5, 8.5, 14, v => `${Math.round(v * 3.6)} km/h`], // m/s
 };
 export const FEEL = {};
