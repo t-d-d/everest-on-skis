@@ -4,6 +4,12 @@ export const PLAY = {
   // A help, in control.js: turning hard he feels it when the snow begins to push harder than he can stand, and lets his skis run a little, from the first part of that to the second. The turn comes out wider and he keeps his speed. false: he does as he is told
   // Off, while the skiing is tried out as it is. It was [0.45, 0.9]
   eases: false,
+  // His thumb quickly across throws his weight over: he goes light and swings his skis round by force (throwing, in skier.js). It turns him without any push from the snow, and has a dozen numbers of its own. Off, while the skiing is tried out as it is
+  throws: false,
+  // Getting about where skis do not run: how fast he steps round on the spot, skates round on the flat, and turns in the air, rad/s
+  about: { step: 0.6, skate: 0.45, air: 0.5 },
+  // Backwards, rough snow is as hard as it is this much faster
+  rear: 1.3,
   // Setting off he turns by himself: to the way he should go, or until his skis run. rad/s
   start: { aim: 2.4, drop: 1.1 },
   // Up let go while he was pushing uphill: he sets his skis and stands, and does not slide back. And with up held while he slides back he digs in, m/s2

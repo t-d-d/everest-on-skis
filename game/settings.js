@@ -28,7 +28,7 @@ export const SETTINGS = {
     depth: [0.03, 0.16, 0.56, 0.82], // it lies on soft snow this deep (0 to 1): comes in from the first to the second, goes out from the third to the fourth
     edge: [0.4, 0.58],
     ragged: [0.6, 0.5],
-    strain: { turn: 1.7, brake: 1.9, stop: 2.5, landing: 0.4 }, // how fast each of these breaks it. At 1.7 a full turn at speed takes 0.6 seconds
+    strain: { turn: 1.7, stop: 2.5, landing: 0.4 }, // how fast each of these breaks it. At 1.7 a full turn at speed takes 0.6 seconds
     mend: 1.3, // how fast the strain goes again when he eases off
     up: 0.55, // seconds of easing off before he is back on top of it
     tips: 2.1, // how fast his tips catch if he goes on forcing it when he is through

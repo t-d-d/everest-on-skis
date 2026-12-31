@@ -1,6 +1,7 @@
 // While the feel of it is being tried out: a few numbers in how he turns his skis across and throws his weight, on sliders in the settings. The middle of each is the best guess so far, and what the tests are run with.
 // Once they are settled they go back to where they belong, in skier.js and gameplay.js, and this file and its sliders go
 import { $ } from './dom.js';
+import { PLAY } from './gameplay.js';
 
 const KEPT = 'feel';
 // [what it says, all the way left, the middle, all the way right, how it reads]
@@ -29,10 +30,12 @@ for (const k in LIST) put(k, kept[k] >= 0 && kept[k] <= 1 ? kept[k] : 0.5);
 // those he has moved, to go with the figures of his runs
 export const moved = () => Object.fromEntries(Object.keys(LIST).flatMap(k => (at[k] === 0.5 ? [] : [[k, +FEEL[k].toFixed(2)]])));
 
+// those of the throw do nothing while it is off
+const SHOWN = Object.keys(LIST).filter(k => PLAY.throws || !['quick', 'slow', 'swing', 'takes'].includes(k));
 export function feelInit() {
   const p = document.createElement('details');
   p.id = 'feel';
-  p.innerHTML = `<summary>Try the feel (for testing)</summary>${Object.keys(LIST)
+  p.innerHTML = `<summary>Try the feel (for testing)</summary>${SHOWN
     .map(
       k =>
         `<label for="feel-${k}"><span>${LIST[k][0]} <b></b></span><input type="range" id="feel-${k}" min="0" max="1" step="0.05"></label>`,
@@ -49,7 +52,7 @@ export function feelInit() {
         localStorage.setItem(KEPT, JSON.stringify(at));
       } catch {}
     };
-  for (const k in LIST) {
+  for (const k of SHOWN) {
     show(k);
     $('feel-' + k).oninput = e => {
       put(k, +e.target.value);
@@ -58,7 +61,7 @@ export function feelInit() {
     };
   }
   $('feel0').onclick = () => {
-    for (const k in LIST) {
+    for (const k of SHOWN) {
       put(k, 0.5);
       show(k);
     }

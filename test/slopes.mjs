@@ -373,10 +373,8 @@ console.log('\nhow low he is');
   const s = new Skier(null),
     set = l => ((s.crouch = l), (s.deep = 0)),
     each = f => [0, 0.25, 0.5, 0.75, 1].map(l => (set(l), f()));
-  const air = each(() => 1000 * s.drag()),
-    firm = each(() => 100 * s.steady());
+  const air = each(() => 1000 * s.drag());
   say(rising(air.toReversed(), 0) < 0, `the lower, the less the air holds him: ${list(air)}`);
-  say(rising(firm, 0) < 0 && firm[4] < 115, `and the harder a push it takes to tip him over: ${list(firm, '%')}`);
   const legs = [0, 0.05, 0.1, 0.23, 0.36, 0.41, 0.46],
     missed = legs.map(b => 100 * s.missed(0.3, b));
   say(
