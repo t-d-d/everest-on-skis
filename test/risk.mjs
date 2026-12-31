@@ -2,7 +2,7 @@
 // node test/risk.mjs: what must be true of it. node test/risk.mjs [snow] [rough] [runs for each] [slopes] [speeds, km/h]: a table of it
 // He makes easy, linked turns and is held at that speed, each time on another piece of the hill. Prints the share of runs in which he falls, in %
 import { spawn } from 'node:child_process';
-import { ski, PLAY, KNOCK, SNOW } from './ski.mjs';
+import { ski, PLAY, LUMPS, SNOW } from './ski.mjs';
 import { BALANCE } from '../game/balance.js';
 import { limits, Risky } from '../game/risky.js';
 PLAY.eases = false;
@@ -178,7 +178,7 @@ const PARTS = {
       [BALANCE, 'side'],
       [BALANCE, 'reacts'],
       [BALANCE, 'pulls'],
-      [KNOCK, 'uneven'],
+      [LUMPS.snow, 'high'],
     ]) {
       const was = o[k],
         l = [0.85, 1.15].map(m => ((o[k] = was * m), risk({ slope: 25, snow: { rough: 1 }, kmh: 65, n: 300 }).share));

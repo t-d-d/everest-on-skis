@@ -31,9 +31,11 @@ const LIMIT = SET.speed,
 // takes: the most he can hold across his skis, m/s2, about 1.3 times his weight, with his hip nearly on the snow. legs: the most his legs can press against the snow in all, whichever way, m/s2: twice his weight. back: what his back takes up by folding when his legs are bent to the end, m/s
 const BODY = { takes: 13, legs: 20, back: 2.5 };
 // What knocks him off his balance. All of it goes to balance.js, and whether he falls is settled there.
-// uneven: how hard the bumps of ordinary snow knock him, for each m/s he goes. Each bump has its own size and its own way to push, always the same in the same place. Most are small and a few are several times as big, so there is no speed at which he is safe and none at which he is sure to fall. across: how much of that goes to the side
-// trips: how much of his speed a step in the snow higher than his legs can bend throws him over it with, for each m it is too high. stones: how hard loose stones knock him, for each m/s. tips: how hard his tips pull him over once they are caught under broken crust, m/s2 for each (m/s)2. braced: how much of the stop as the crust breaks still catches him out. folds: how much of a landing too hard for his legs throws him, once his back has folded over them and taken its share
-export const KNOCK = { uneven: 0.0047, tail: 1.2, across: 0.7, every: 2.2, trips: 1, stones: 0.012, tips: 0.045, braced: 0.4, folds: 0.5 };
+// trips: how much of his speed a step in the snow higher than his legs can bend throws him over it with, for each m it is too high.  tips: how hard his tips pull him over once they are caught under broken crust, m/s2 for each (m/s)2. braced: how much of the stop as the crust breaks still catches him out. folds: how much of a landing too hard for his legs throws him, once his back has folded over them and taken its share
+export const KNOCK = { trips: 1, tips: 0.045, braced: 0.4, folds: 0.5 };
+// What lies in his way that is too small for the ground to show. high: from bottom to top, m, on ordinary wind-packed snow (roughness 1), and long: from one to the next, m. The slopes of it are spread by chance as they are on any rough ground, and always the same in the same place: most are gentle and a few are steep. What that does to him is in meets
+export const LUMPS = { snow: { high: 0.13, long: 2.2 }, stones: { high: 0.07, long: 0.5 } };
+const UNDER = 17; // kg, his skis, bindings and boots and his legs below the knee: what goes over every lump, however well he bends
 const WHY = {
   bump: 'You lost control',
   land: 'You fell',
@@ -48,7 +50,7 @@ const WHY = {
 // He goes lower as it gets steep, fast or rough and as he turns, and stands up again when it eases. crouch says how far: 0 is standing tall, 1 is as low as he skis. All of it is in m
 // eyes: how much lower that takes his eyes, and ahead how far forward over his skis. hips: how far it bends his legs, and travel: how far they can bend in all. What he has bent he can stretch again, and only what is left can he still bend: going over a bump he bends over the top of it and stretches down behind it, so he takes the most of it from the middle, and on rough snow that is where he goes
 // weight: how high his weight is standing tall, and drops: how much of the way his eyes go it goes down with them.
-const LOW = { eyes: 0.46, ahead: 0.16, hips: 0.22, travel: 0.46, spare: 0.03, bump: 0.3, weight: 1.05, drops: 0.72 };
+const LOW = { eyes: 0.46, ahead: 0.16, hips: 0.22, travel: 0.46, spare: 0.03, weight: 1.05, drops: 0.72 };
 const POLE = 1.07; // m from his hand to the point
 const HOP = { lasts: 0.35, room: 0.13 }; // lasts: he pushes with his legs until they are stretched, and for no longer than this, s. room: bent less than this, m, there is nothing to push with, and he bends them that far first
 const MASS = 90; // kg, with all he carries
@@ -269,13 +271,27 @@ export class Skier {
   high() {
     return Math.max(0.35, LOW.weight - LOW.drops * this.low() + this.flex);
   }
-  // How big the bump is that he is going over: 1 on average, and one in twenty is three times that. turned: which way it pushes him, rad
-  bumped(x, z) {
-    const of = k => {
-      const q = Math.sin(Math.floor(x / KNOCK.every) * 127.1 + Math.floor(z / KNOCK.every) * 311.7 + k * 74.7) * 43758.5453;
-      return q - Math.floor(q);
-    };
-    return { size: (-Math.log(1 - 0.9999 * of(0))) ** KNOCK.tail, turned: of(1) * 2 * Math.PI };
+  // The skis meet a lump. What of their speed runs into the slope of it is gone, and they are pushed back and to the side it leans to. His legs bend for the rest of him, and as much of him as they can not lift over it is stopped with them.
+  // So it goes by how steep the lump is, twice over, by how fast he goes, and by how ready his legs are. The same push slows him and tips him over his skis: forward, and to the side. Down the back of one nothing is in his way.
+  // high, long: how big these lumps are, m. where: tells one kind from another. Gives back how steep this one was, against what is usual
+  meets({ high, long }, sp, why, where = 0) {
+    const { x, z } = this.p,
+      of = k => {
+        const q = Math.sin(Math.floor(x / long) * 127.1 + Math.floor(z / long) * 311.7 + (k + where) * 74.7) * 43758.5453;
+        return q - Math.floor(q);
+      },
+      usual = (Math.PI * high) / long / Math.SQRT2, // how steep waves of that size are, on average
+      size = Math.sqrt(-2 * Math.log(1 - 0.9999 * of(0))),
+      ahead = usual * size * Math.cos(of(1) * 2 * Math.PI),
+      aside = usual * size * Math.sin(of(1) * 2 * Math.PI);
+    if (ahead <= 0) return 0;
+    const under = UNDER / MASS,
+      k = ((under + (1 - under) * this.missed(high)) * sp * ahead) / (1 + ahead ** 2 + aside ** 2),
+      [sin, cos] = [Math.sin(this.yaw), Math.cos(this.yaw)];
+    this.balance.push(k * ahead, k * aside, why);
+    this.v.x -= k * (ahead * sin + aside * cos);
+    this.v.z += k * (ahead * cos - aside * sin);
+    return ahead / usual;
   }
   // The one push the snow gives him, square to his skis, m/s2. All that it does comes of it: along his path it turns him, across it it slows him (ride), and what is more than he can lean against tips him over (thrownBy).
   // tip: how far his skis are on edge, + to his right. yo: how far they lie across his path, rad
@@ -341,23 +357,20 @@ export class Skier {
   drag() {
     return DRAG - LOWER * Math.min(1, this.low() / LOW.eyes) ** 2;
   }
-  // How much of a bump his legs can not take up, as a part of it: size is how high it is, m, and bent how far they are bent already. Over the top he runs out of bend, and behind it out of stretch
+  // How much of a lump his legs can not bend for as his skis go up it, as a part of it: size is how high it is, m, and bent how far they are bent already. The lower he is, the less is left to bend
   missed(size, bent = clamp(this.crouch * LOW.hips + this.deep - this.flex, 0, LOW.travel)) {
-    const over = x => 0.05 * Math.log(1 + Math.exp(x / 0.05));
-    return (over(size - LOW.spare - bent) + over(size - LOW.travel + bent)) / size;
+    return Math.min(1, (0.05 * Math.log(1 + Math.exp((size - LOW.travel + bent) / 0.05))) / size);
   }
-  // small bumps at speed: rattle and lost grip first, then hops. Each knocks him off his balance a little, and a few of them a lot
+  // small bumps at speed: rattle first, then hops. Each knocks him off his balance a little, and a few of them a lot
   rough(dt, sp, n) {
     const b = (this.bump = bumpAt(this.p.x, this.p.z)),
       rear = this.trick.rear;
     if (rear) sp *= PLAY.rear; // he feels it as if he went faster
     this.rattle = clamp((sp - LIMIT.chatter) / (LIMIT.wild - LIMIT.chatter), 0, 1.5) * b;
     this.went += (rear ? sp / PLAY.rear : sp) * dt;
-    if (b && this.went > KNOCK.every) {
+    if (b && this.went > LUMPS.snow.long) {
       this.went = 0;
-      const { size, turned } = this.bumped(this.p.x, this.p.z),
-        k = KNOCK.uneven * sp * b * size * (1 + this.missed(LOW.bump * b) - this.missed(LOW.bump * b, LOW.travel / 2));
-      this.balance.push(k * Math.cos(turned), k * KNOCK.across * Math.sin(turned), 'bump');
+      this.meets({ high: LUMPS.snow.high * b, long: LUMPS.snow.long }, sp, 'bump');
     }
     this.run += (rear ? sp / PLAY.rear : sp) * dt;
     if (this.run < 2.2 || !this.rattle) return;
@@ -445,23 +458,22 @@ export class Skier {
   stretch() {
     return LOW.spare + this.crouch * LOW.hips + this.deep;
   }
-  // skis on bare rock: they knock from stone to stone, catch, and get kicked off line
+  // skis on bare rock: they knock from stone to stone
   stones(dt, sp, n) {
     const k = this.stony;
     this.judder += (k * Math.min(1, 0.25 + sp / 5) * (sp > 0.15 ? 1 : 0) - this.judder) * Math.min(1, dt * 12);
     if (k < 0.05 || sp < 0.15) return;
     this.gap -= sp * dt;
     if (this.gap > 0) return;
-    this.gap = 0.18 + Math.random() * 0.5 + sp * 0.05;
-    const f = k * clamp(0.25 + sp * 0.09 + Math.random() * 0.35, 0, 1);
+    const { long } = LUMPS.stones;
+    this.gap = long;
+    if (vn(this.p.x / long + 3, this.p.z / long) > k) return; // where they lie apart he goes between some of them
+    const size = this.meets(LUMPS.stones, sp, 'rock', 2),
+      f = k * clamp((0.25 + sp * 0.09) * size, 0, 1);
+    if (!f) return;
     this.fx.push(['stone', f]);
     this.shake = Math.max(this.shake, f * 0.55);
     this.chips = Math.round(f * 3 * Math.random());
-    this.yaw += (Math.random() - 0.5) * 0.22 * f;
-    this.v.multiplyScalar(1 - f * Math.random() * 0.3);
-    const { size, turned } = this.bumped(this.p.x + 7, this.p.z),
-      hard = k * KNOCK.stones * sp * size;
-    this.balance.push(hard * Math.abs(Math.cos(turned)), hard * KNOCK.across * Math.sin(turned), 'rock'); // stones hold his skis back, so it is always forward
   }
   // Deep snow. Slow, his skis plough along well under it, and he bogs down on gentle ground. Fast, they rise and run near the top with their tips showing. A hard turn or a brake presses them back in.
   // Going straight into it only slows him: what it takes off him along his skis is far less than he can stand against. What it does to skis that go sideways is in holds and shoved.

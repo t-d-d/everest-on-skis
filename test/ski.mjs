@@ -13,7 +13,7 @@ registerHooks({
     return next(what, from);
   },
 });
-export const { Skier, KNOCK } = await import('../game/skier.js'),
+export const { Skier, LUMPS } = await import('../game/skier.js'),
   { lay, height } = await import(HILL),
   { PLAY } = await import('../game/gameplay.js');
 

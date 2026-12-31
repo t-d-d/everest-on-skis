@@ -34,8 +34,8 @@ export const SETTINGS = {
     tips: 2.1, // how fast his tips catch if he goes on forcing it when he is through
     rise: [0.55, 2], // and how fast they come up again: by themselves, and on top of that for pulling back
   },
-  // How rough the surface skis. 1 is ordinary wind-packed snow. Speed limits, grip, hops, sound and shake all follow from it
-  bumps: { rock: 0.8, glacier: 0.3, carved: 0.5, soft: -0.55, ice: -0.35 },
+  // How rough the surface skis. 1 is ordinary wind-packed snow. The lumps in it, sound and shake all follow from it. Loose stones are not in this: they are LUMPS.stones in skier.js
+  bumps: { glacier: 0.3, carved: 0.5, soft: -0.55, ice: -0.35 },
   // Speeds in m/s on ordinary snow: the skis start to chatter, start to leave the ground, and leave it at every bump
   speed: { chatter: 9.7, wild: 22.5 },
   // Thin air slows him on foot: from the first height to the second, in metres, by up to this much
