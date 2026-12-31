@@ -10,6 +10,9 @@ export const PLAY = {
   about: { step: 0.6, skate: 0.45, air: 0.5 },
   // Backwards, rough snow is as hard as it is this much faster
   rear: 1.3,
+  // Holding still stops him. It does what a skier does, with his edges and the angle of his skis, in control.js: all the way on edge, and his skis across his path to the side that is nearest to across the hill. The snow does the rest.
+  // across: how far, degrees. up: no further than this past straight across the hill, or his tips would point up it. leaves: he knows how fast his skis can go sideways before they throw him, and goes no nearer to it than this part
+  stop: { across: 85, up: 60, leaves: 0.85 },
   // Setting off he turns by himself: to the way he should go, or until his skis run. rad/s
   start: { aim: 2.4, drop: 1.1 },
   // Up let go while he was pushing uphill: he sets his skis and stands, and does not slide back. And with up held while he slides back he digs in, m/s2
