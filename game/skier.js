@@ -279,10 +279,10 @@ export class Skier {
       shoved = Math.max(slides, turns);
     this.strained = shoved / takes; // how near it is to that, 1 is all he can take
     // pressing harder on the snow he is shoved harder, and can stand as much more against it
-    this.balance.push(0, (slides > turns ? Math.sign(vs) : -Math.sign(push)) * Math.max(0, shoved - takes) * press * dt, 'edge');
-    this.balance.push(0, across * dt, this.slick > 0.3 ? 'ice' : 'edge');
-    this.balance.push(along * dt, 0, this.through ? 'crust' : this.stony > 0.2 ? 'rock' : 'snow');
-    if (more) this.balance.push(more * dt, 0, 'crust');
+    this.balance.shove(0, (slides > turns ? Math.sign(vs) : -Math.sign(push)) * Math.max(0, shoved - takes) * press, 'edge', dt);
+    this.balance.shove(0, across, this.slick > 0.3 ? 'ice' : 'edge', dt);
+    this.balance.shove(along, 0, this.through ? 'crust' : this.stony > 0.2 ? 'rock' : 'snow', dt);
+    if (more) this.balance.shove(more, 0, 'crust', dt);
   }
   // how high his weight is over the snow, m
   high() {
@@ -793,7 +793,7 @@ export class Skier {
       ask = asks(this, inp, steer, down),
       { body } = this;
     body.step(dt, ask.tip, FEEL.over);
-    const tip = body.at, // his skis are on edge as far as he is out over them
+    const tip = body.mean, // his skis are on edge as far as he is out over them, in the middle of this step
       across = ask.across * clamp(tip / 0.25, -1, 1); // and turned to that side
     let turned = 0,
       snowPush = 0,
@@ -920,7 +920,8 @@ export class Skier {
     } else this.felt = { holds: this.bite() / Math.max(0.05, press), mu };
     this.room = [Infinity, holds * Math.sqrt(1 - Math.min(0.94, used) ** 2)]; // what his edges have left, to push himself back with
     // his edges push him straight across his skis all the while they turn, and not across where they point in the end: that would take speed off him that no snow took, and more on a slow phone
-    ef += ((es - vs) * wrap(this.yaw - faced) * n.y) / (1 - (n.x * Math.sin(this.yaw) - n.z * Math.cos(this.yaw)) ** 2) / 2;
+    const round = (wrap(this.yaw - faced) * n.y) / (1 - (n.x * Math.sin(this.yaw) - n.z * Math.cos(this.yaw)) ** 2); // how far he has turned, on the slope and not on the map
+    ef += ((es - vs) * round) / 2;
     const l = Math.hypot(ef, es),
       c = l ? Math.max(0, 1 - (snowPush * dt * Math.abs(Math.sin(this.yo))) / l) : 1; // the further his skis are across his path, the more of that push slows him
     ef *= c;
@@ -996,7 +997,7 @@ export class Skier {
     this.thrownBy(
       dt,
       snowPush * side,
-      ((slid + vs) / 2) * Math.cos(this.yo) - vf * Math.sin(this.yo), // how fast his skis go sideways
+      ((slid * Math.cos(round) + came * Math.sin(round) + vs) / 2) * Math.cos(this.yo) - vf * Math.sin(this.yo), // how fast his skis go sideways: before he turned in this step, and after the snow has brought them round, half of each. In between it only looks as if they slid
       Math.max(this.edged, used), // sliding though he holds on, they are all the way on edge
       along + caught,
       side * lacks,

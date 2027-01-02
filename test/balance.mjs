@@ -155,6 +155,20 @@ say(
   say(Math.max(...l) / Math.min(...l) < 1.06, `the same on a slow phone: at 30, 60, 120 and 240 a second he can take ${list(l)} m/s`);
 }
 {
+  // a push that goes on for 0.3 s: how far out it takes him
+  const l = [30, 60, 120, 240, 960].map(hz => {
+    const b = new Balance();
+    let out = 0;
+    for (let i = 0; i < 2 * hz; i++) {
+      if (i < 0.3 * hz - 1e-6) b.shove(0.5, 1.5, 'snow', 1 / hz);
+      b.step(1 / hz, FIRM);
+      out = Math.max(out, b.out);
+    }
+    return out;
+  });
+  say(l[4] > 0.4 && l.slice(1).every(v => Math.abs(v / l[4] - 1) < 0.01) && Math.abs(l[0] / l[4] - 1) < 0.03, `and so is a push that goes on: it takes him out to ${list(l)} of what he can save, the last at 960 a second`);
+}
+{
   const m = most(0, 1);
   let lost = 0;
   const r = run([[0, 0, m * 1.05]], { seen: (t, b) => (lost ||= b.out > 1 ? t : 0) });

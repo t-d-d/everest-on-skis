@@ -56,7 +56,7 @@ export function ski(q, { hz = HZ, mirror = 1, face = 0, seen } = {}) {
   const last = []; // his body feels a tenth of a second of it at a time, not each hundredth
   for (let i = 0; i < Math.round((q.secs ?? 4) * hz); i++) {
     const t = i * dt,
-      [st, y] = typeof q.thumb === 'function' ? q.thumb(t) : at(q.thumb ?? [], t),
+      [st, y] = typeof q.thumb === 'function' ? q.thumb(t) : at(q.thumb ?? [], t + dt / 2), // as it is in the middle of the step: at its start it would lag, and more the longer the step
       stop = q.stop !== undefined && t >= q.stop,
       inp = {
         steer: stop ? 0 : mirror * st,

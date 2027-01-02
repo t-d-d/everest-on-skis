@@ -6,6 +6,7 @@ export class Across {
   }
   rest(at = 0) {
     this.at = at; // how far out he is, -1 (left) to 1, 1 being as far as he leans in the hardest turn
+    this.mean = at; // and how far he was on average in the last step, on the side he ended on
     this.v = 0; // and how fast he goes, 1/s
     this.stops = 0; // how hard he has to be stopped, going out to the side he is on, 1/s2
   }
@@ -14,10 +15,15 @@ export class Across {
     const far = this.at - to,
       b = this.v + quick * far,
       e = Math.exp(-quick * dt),
+      from = this.at,
       was = this.v;
     this.at = to + (far + b * dt) * e;
     this.v = (b - quick * (far + b * dt)) * e;
-    const out = Math.sign(this.at);
-    this.stops = this.v * out > 0 && dt ? Math.max(0, (was - this.v) * out) / dt : 0;
+    // Only what he does on the side he ends on, and only while he still goes out, has to be stopped. Either may begin or end within a step, and then only that part of it counts
+    const out = Math.sign(this.at),
+      late = from * this.at < 0 ? from / (from - this.at) : 0, // the part of the step that is gone as he crosses over
+      outward = v => Math.max(0, v * out);
+    this.mean = late ? (this.at * (1 - late)) / 2 : (from + this.at) / 2;
+    this.stops = dt ? Math.max(0, outward(was + (this.v - was) * late) - outward(this.v)) / dt : 0;
   }
 }

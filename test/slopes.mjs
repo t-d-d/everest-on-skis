@@ -69,8 +69,10 @@ function always(name, bad, n = N, make = chance) {
   }
   say(!wrong.length, `${name}${wrong.length ? `: broken in ${wrong.length} of ${n} runs` : ''}`);
   if (wrong.length) {
-    const q = simplest(wrong[0][0], bad, make === chance);
+    const n = forks, // the runs it takes to find a simple one do not count
+      q = simplest(wrong[0][0], bad, make === chance);
     console.log(`       such as ${told(q)}\n       ${bad(q)}`);
+    forks = n;
   }
 }
 const f1 = v => v.toFixed(1),
@@ -171,6 +173,21 @@ always('a hair more with the thumb makes hardly any difference', q => {
     a => 0.6 + 0.03 * a.far,
   );
 });
+{
+  // near the edge of falling a little more decides. So larger steps must not make him wobble more, run by run a little either way and on average not at all
+  const R = dice(SEED + 77),
+    wobble = (q, hz) => {
+      let m = 0;
+      const a = ski(q, { hz, seen: ({ s }) => (m = Math.max(m, s.balance.out)) });
+      return a.fell ? 9 : m;
+    },
+    l = Array.from({ length: 150 }, () => ({ ...chance(R), stop: undefined, secs: 3 }))
+      .map(q => [wobble(q, HZ), wobble(q, 8 * HZ)])
+      .filter(([a, b]) => b > 0.1 && Math.max(a, b) < 0.97)
+      .map(([a, b]) => (a / b - 1) * 100),
+    mean = l.reduce((a, b) => a + b, 0) / l.length;
+  say(l.length > 20 && Math.abs(mean) < 2, `and he wobbles no more for larger steps: ${f1(mean)}% on average over ${l.length} runs, ${HZ} steps a second against ${8 * HZ}`);
+}
 say(
   forks <= N * 0.04,
   `he is seldom at a fork, where a hair decides: ${forks} times in ${2 * N}, and there it comes out each way as often`,

@@ -10,6 +10,7 @@ export class Balance {
     this.at = [0, 0]; // along his skis and to his right, m
     this.v = [0, 0]; // m/s
     this.unfelt = [0, 0]; // what of it he has not felt yet
+    this.shoves = [0, 0]; // what goes on pushing him all through the next step, m/s2
     this.did = {};
     this.w = 3.3;
     this.out = 0;
@@ -18,7 +19,7 @@ export class Balance {
   clear() {
     Object.assign(this, new Balance());
   }
-  // his weight is given this much speed, m/s
+  // his weight is given this much speed at once, m/s: a knock
   push(fore, side, why) {
     this.v[0] += fore;
     this.v[1] += side;
@@ -26,10 +27,16 @@ export class Balance {
     this.unfelt[1] += side / this.w;
     this.did[why] = (this.did[why] ?? 0) + Math.hypot(fore / BALANCE.fore, side / BALANCE.side);
   }
+  // and this pushes him steadily for the whole of the next step, which lasts dt: fore and side in m/s2
+  shove(fore, side, why, dt) {
+    this.shoves[0] += fore;
+    this.shoves[1] += side;
+    this.did[why] = (this.did[why] ?? 0) + Math.hypot(fore / BALANCE.fore, side / BALANCE.side) * dt;
+  }
   // his skis turn under him by so much, rad, + to his right. He does not turn with them
   turn(by) {
     const [c, s] = [Math.cos(by), Math.sin(by)];
-    for (const q of ['at', 'v', 'unfelt']) {
+    for (const q of ['at', 'v', 'unfelt', 'shoves']) {
       const [f, r] = this[q];
       this[q] = [f * c + r * s, r * c - f * s];
     }
@@ -50,30 +57,43 @@ export class Balance {
     const { at, v, w } = this;
     return (this.out = Math.hypot((at[0] + v[0] / w) / BALANCE.fore, (at[1] + v[1] / w) / BALANCE.side));
   }
+  // how he sways in dt with his weight put at u, no further off than reach. Exact, however long it is
+  sways(dt, u, reach) {
+    const { w } = this,
+      k = w - 1 / BALANCE.reacts;
+    for (const i of [0, 1]) {
+      const a = this.shoves[i],
+        x = Math.max(this.at[i] - reach[i], Math.min(this.at[i] + reach[i], u[i])) - a / w ** 2,
+        // where he is heading grows, and where he came from dies away
+        to = x + (this.at[i] + this.v[i] / w - x) * Math.exp(w * dt),
+        from = x + (this.at[i] - this.v[i] / w - x) * Math.exp(-w * dt);
+      this.at[i] = (to + from) / 2;
+      this.v[i] = ((to - from) / 2) * w;
+      this.unfelt[i] = this.unfelt[i] * Math.exp(k * dt) + (a / w) * (Math.abs(k) < 1e-6 ? dt : Math.expm1(k * dt) / k);
+    }
+  }
   // high: how high his weight is over the snow, m. load: what presses him on it, m/s2, nothing in the air. grip: the most the snow can push him, along his skis and across them, m/s2
   step(dt, { high, load, grip }) {
     if (load > 0.5) {
       const w2 = load / high,
-        w = (this.w = Math.sqrt(w2)),
-        u = this.puts();
-      for (const i of [0, 1]) {
-        const most = grip[i] / w2,
-          x = Math.max(this.at[i] - most, Math.min(this.at[i] + most, u[i])),
-          // where he is heading grows, and where he came from dies away: both exactly, however long the step
-          to = x + (this.at[i] + this.v[i] / w - x) * Math.exp(w * dt),
-          from = x + (this.at[i] - this.v[i] / w - x) * Math.exp(-w * dt);
-        this.at[i] = (to + from) / 2;
-        this.v[i] = ((to - from) / 2) * w;
-        this.unfelt[i] *= Math.exp((w - 1 / BALANCE.reacts) * dt);
-      }
+        was = { at: [...this.at], v: [...this.v], unfelt: [...this.unfelt] },
+        reach = grip.map(g => g / w2);
+      this.w = Math.sqrt(w2);
+      // He goes on putting it right all through the step. So what counts is how he stands in the middle of it, and not at its start: otherwise he would be late by half a step, and fall more often the longer it is
+      this.sways(dt / 2, this.puts(), reach);
+      const u = this.puts();
+      Object.assign(this, was);
+      this.sways(dt, u, reach);
     } else
       for (const i of [0, 1]) {
         // nothing holds him up there, but he can swing his skis back under his weight: not fast
         const k = Math.exp(-dt * BALANCE.swings);
+        this.v[i] += this.shoves[i] * dt;
         this.at[i] = (this.at[i] + this.v[i] * dt) * k;
         this.v[i] *= k;
         this.unfelt[i] *= Math.exp(-dt / BALANCE.reacts);
       }
+    this.shoves = [0, 0];
     for (const k in this.did) this.did[k] *= Math.exp(-dt * 1.5);
     this.reach();
     const { at } = this;
