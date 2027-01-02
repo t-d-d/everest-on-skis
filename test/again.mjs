@@ -165,16 +165,17 @@ const hands = i => {
     way = t % 2.4;
   return {
     steer: way < 0.7 ? -1 : way > 1.2 && way < 1.9 ? 1 : 0,
+    fore: way > 1.9 ? 1 : t % 5 > 4.5 ? -0.6 : 0,
     go: way > 1.9,
     back: t % 5 > 4.5 ? 0.6 : 0,
     stop: false,
-    throw: 0,
     flick: null,
     hold: false,
   };
 };
 // pictures: seconds between two, by number, or none at all. eyes: seen through his goggles. gaze: where the player looks
-function ride(s, { snow, seed = 5, secs = 9, falls = 6, frame, eyes = false, gaze = [0, 0] }) {
+// falls: when he has a bad fall, s. On ice sooner, before he slides over by himself
+function ride(s, { snow, seed = 5, secs = 9, falls = snow === 'ice' ? 4 : 6, frame, eyes = false, gaze = [0, 0] }) {
   lay(KINDS[snow]);
   s.afresh();
   s.place(0, 0, 0.4);

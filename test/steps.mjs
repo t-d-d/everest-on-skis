@@ -4,7 +4,7 @@ import fs from 'node:fs';
 
 // Files that are nothing but the run. They may ask only each other and the ground
 const RUN =
-    'skier ragdoll balance legs turns tricks walk pack moved control gameplay cornice timetable risky odds steps chance between'.split(' '),
+    'skier ragdoll balance across legs turns tricks walk pack moved control gameplay cornice timetable risky odds steps chance between'.split(' '),
   GROUND = 'core map math ground surface cover measured lines glacier pistes places settings defaults snow'.split(' '),
   // and these few more: what he looks like, the numbers to try out, and what is built on the mountain, for he runs into it
   ALSO = {

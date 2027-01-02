@@ -47,6 +47,20 @@ const quat = (a, b, g) => {
     [cx, cy, cz, sx, sy, sz] = [Math.cos(x), Math.cos(y), Math.cos(z), Math.sin(x), Math.sin(y), Math.sin(z)];
   return [cx * cy * cz - sx * sy * sz, sx * cy * cz - cx * sy * sz, cx * sy * cz + sx * cy * sz, cx * cy * sz + sx * sy * cz];
 };
+// How far the picture tips to the side he leans, 0 to 1. It stays level in any turn he can hold, and tips as the snow comes to push his skis harder than he can lean against: tipped means he is about to go over.
+// nears: from how much of what he can take it begins, and where it is all the way. up, back: how fast it goes there and comes back, 1/s. leans: how far he has to lean for it to be sure of the side, rad
+export const TIPS = { nears: [0.6, 1.1], up: 12, back: 3, leans: 0.2 };
+export class Tips {
+  constructor() {
+    this.by = 0;
+  }
+  // strained: how much of what he can take the snow pushes, 1 is all of it. lean: how far he leans, + to his right, rad
+  step(dt, strained, lean) {
+    const to = ss(...TIPS.nears, strained) * clamp(lean / TIPS.leans, -1, 1);
+    this.by += (to - this.by) * (1 - Math.exp(-dt * (Math.abs(to) > Math.abs(this.by) ? TIPS.up : TIPS.back)));
+    return this.by;
+  }
+}
 export class Tilt {
   x = 0;
   y = 0;

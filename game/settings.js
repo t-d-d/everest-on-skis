@@ -28,14 +28,14 @@ export const SETTINGS = {
     depth: [0.03, 0.16, 0.56, 0.82], // it lies on soft snow this deep (0 to 1): comes in from the first to the second, goes out from the third to the fourth
     edge: [0.4, 0.58],
     ragged: [0.6, 0.5],
-    strain: { turn: 1.7, brake: 1.9, stop: 2.5, landing: 0.4 }, // how fast each of these breaks it. At 1.7 a full turn at speed takes 0.6 seconds
+    strain: { turn: 1.7, landing: 0.4 }, // how fast his skis break it, pushing as hard as he can stand, and how far a landing does, for each m/s
     mend: 1.3, // how fast the strain goes again when he eases off
     up: 0.55, // seconds of easing off before he is back on top of it
     tips: 2.1, // how fast his tips catch if he goes on forcing it when he is through
     rise: [0.55, 2], // and how fast they come up again: by themselves, and on top of that for pulling back
   },
-  // How rough the surface skis. 1 is ordinary wind-packed snow. Speed limits, grip, hops, sound and shake all follow from it
-  bumps: { rock: 0.8, glacier: 0.3, carved: 0.5, soft: -0.55, ice: -0.35 },
+  // How rough the surface skis. 1 is ordinary wind-packed snow. The lumps in it, sound and shake all follow from it. Loose stones are not in this: they are LUMPS.stones in skier.js
+  bumps: { glacier: 0.3, carved: 0.5, soft: -0.55, ice: -0.35 },
   // Speeds in m/s on ordinary snow: the skis start to chatter, start to leave the ground, and leave it at every bump
   speed: { chatter: 9.7, wild: 22.5 },
   // Thin air slows him on foot: from the first height to the second, in metres, by up to this much

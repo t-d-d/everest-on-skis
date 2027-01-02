@@ -3,7 +3,8 @@ import { V3, cam, setFov } from './render.js';
 import { G, drone, tilt, centre } from './state.js';
 import { PLACES } from './places.js';
 import { progress, along, base, height, T, floor } from './core.js';
-import { Course, lookDown } from './view.js';
+import { Course, lookDown, Tips } from './view.js';
+import { FEEL } from './feel.js';
 import { ss, wrap, clamp } from './math.js';
 import { $ } from './dom.js';
 import { toast } from './hud.js';
@@ -27,6 +28,7 @@ let falling = false,
   lookYaw = 0,
   camInit = true,
   roll = 0;
+const tips = new Tips();
 const eye = new V3(); // his eyes, from his feet, with the jolts taken out
 let nodding = 0, // how far down he looks
   away = 0,
@@ -312,11 +314,12 @@ export function camera(dt) {
     cam.rotateX(Math.atan(Math.tan(cam.fov * 0.00873) * 0.74 * Math.tanh(0.55 * drone.sky)));
   }
   /* he is in the lower part of the picture, with the way ahead and the mountains above him. The phone does nothing here: only the player's fingers move it */ roll +=
-    ((G.cam !== DRONE ? -s.lean * (G.cam === HEAD || G.cam === GOGGLES ? 0.24 : 0.14) : 0) +
-      (G.cam === HEAD ? -s.lie * s.hs * 0.55 : mine ? -s.lie * s.hs * 0.3 : 0) -
-      roll) *
+    ((G.cam === HEAD ? -s.lie * s.hs * 0.55 : mine ? -s.lie * s.hs * 0.3 : 0) - roll) *
     Math.min(1, dt * 4);
   cam.rotateZ(roll);
+  // a turn does not tip it, only coming near to what he can hold does
+  const near = tips.step(dt, s.air || s.rag || s.fall || G.home ? 0 : s.strained, s.lean);
+  if (!fly) cam.rotateZ((-near * FEEL.tips) / 57.3);
   if (s.speed > 12 && G.cam === HEAD) {
     const k = (s.speed - 12) * 0.0003;
     cam.rotateX((shake() - 0.5) * k);

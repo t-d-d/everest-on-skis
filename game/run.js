@@ -172,13 +172,12 @@ function step() {
   }
   if (G.home) {
     inp.stop = G.skier.speed > 0.3;
-    inp.steer = inp.back = 0;
+    inp.steer = inp.back = inp.fore = 0;
     inp.go = false;
   }
   G.skier.rocks.update(G.skier.p);
   if (!G.busy) G.skier.step(TICK, inp);
   if (!flying() || G.skier.taken) inp.flick = null; // a quick thumb may be ahead of him: it waits until he is off the snow
-  inp.throw = 0;
   surpriseStep(TICK);
   trackAdd();
   sprayStep(TICK);

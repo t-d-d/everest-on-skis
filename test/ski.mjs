@@ -13,7 +13,7 @@ registerHooks({
     return next(what, from);
   },
 });
-export const { Skier, KNOCK } = await import('../game/skier.js'),
+export const { Skier, LUMPS } = await import('../game/skier.js'),
   { lay, height } = await import(HILL),
   { PLAY } = await import('../game/gameplay.js'),
   { deal } = await import('../game/chance.js');
@@ -34,14 +34,13 @@ export const D = 57.29578,
   };
 // snow: a name from SNOW, or numbers. v: how fast he starts, m/s. off: which way, degrees from straight down, + to his right. thumb: a list of [seconds, left (-1) to right (1), forward (-1) to back (1)], or what gives those two at a time
 // from: where he starts, as every bump has its place
-// throws: a list of [seconds, how much, - to the left]. stop: seconds from which he stops
+// stop: seconds from which he stops
 export function ski(q, { hz = HZ, mirror = 1, face = 0, seen } = {}) {
   const start = [q.slope, q.v, q.off ?? 0, ...(q.from ?? [])];
   deal(start.reduce((n, x) => (Math.imul(n, 31) + Math.round(x * 1000)) | 0, 7)); // his luck goes by how he sets out, so the same run has the same luck each time, and at every size of step
   lay({ slope: q.slope, face, ...(typeof q.snow === 'string' ? SNOW[q.snow] : q.snow) });
   const s = new Skier(null),
     dt = 1 / hz,
-    thrown = (q.throws ?? []).map(t => [...t]),
     off = (mirror * (q.off ?? 0)) / D;
   s.place(...(q.from ?? [0, 0]), face);
   s.held = s.fresh = false;
@@ -57,14 +56,13 @@ export function ski(q, { hz = HZ, mirror = 1, face = 0, seen } = {}) {
   const last = []; // his body feels a tenth of a second of it at a time, not each hundredth
   for (let i = 0; i < Math.round((q.secs ?? 4) * hz); i++) {
     const t = i * dt,
-      [st, y] = typeof q.thumb === 'function' ? q.thumb(t) : at(q.thumb ?? [], t),
+      [st, y] = typeof q.thumb === 'function' ? q.thumb(t) : at(q.thumb ?? [], t + dt / 2), // as it is in the middle of the step: at its start it would lag, and more the longer the step
       stop = q.stop !== undefined && t >= q.stop,
       inp = {
         steer: stop ? 0 : mirror * st,
         back: stop ? 0 : clamp((y - 0.25) / 0.75, 0, 1),
         go: !stop && y < -0.3,
         stop,
-        throw: 0,
         flick: null,
         hold: false,
       },
@@ -72,7 +70,6 @@ export function ski(q, { hz = HZ, mirror = 1, face = 0, seen } = {}) {
       climbed = s.climb, // being thrown, past saving it, is no skiing. Stepping up the hill is walking, and not sliding
       x0 = s.p.x,
       z0 = s.p.z;
-    if (thrown.length && t >= thrown[0][0]) inp.throw = mirror * thrown.shift()[1];
     s.step(dt, inp);
     r.t = t + dt;
     r.far += Math.hypot(s.p.x - x0, s.p.z - z0);

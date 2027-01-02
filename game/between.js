@@ -1,7 +1,7 @@
 // How he is drawn between two steps. The run goes on in steps of its own (run.js), and a picture is seldom due just as one ends. So he is drawn somewhere between the last two, and is that much behind: at most one step, 1/120 s.
 // It is his numbers that are blended, where he is, how he leans, where each knee is in a fall, and then he is drawn once. He has the blended ones only while the picture is made, and gets his own back before the next step: the run must never go on from them
 const TAU = 2 * Math.PI;
-const PLAIN = 'sink tip dive sit brace lie lean crouch tuck still phase fold flex deep lift sway wobble rattle judder shake slip speed slope stony soft slick glance clock kit pace stride gait'.split(' '); // prettier-ignore
+const PLAIN = 'sink tip dive sit brace lie lean crouch still phase fold flex deep lift sway wobble rattle judder shake slip speed slope stony soft slick glance clock kit pace stride gait'.split(' '); // prettier-ignore
 const XYZ = ['x', 'y', 'z'];
 // Shows f all there is to blend, always in the same order: f(what, name, turn). turn: how much is once round, for what goes round
 function each(s, f) {

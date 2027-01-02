@@ -1,7 +1,8 @@
 // The snow his skis move, and where it goes. It follows from how they lie across his way, how deep they are in it and how hard he presses. His track, the spray, the snow that slides away below him and the sound of it all go by this, so they always agree.
-// It is only looked at and heard: nothing in here changes where he goes
+// How deep his edges cut and how long his skis are also say how hard the snow pushes back when he slides sideways: that is ploughs, and skier.js goes by it
 const SKI = { long: 1.7, wide: 0.09 }, // m, each
   CUT = 0.012, // m: how deep an edge goes into firm snow under his own weight
+  FIRM = 450, // kg/m3: what a pressed piste weighs
   RUNS = 0.25; // how much of the snow under a ski that runs straight is pushed aside. The rest is pressed down where it lies
 
 // lies: how far they lie across his way, 0 (they run along it) to 1. wide: how wide a strip they go over, m, and deep: how deep, m
@@ -21,6 +22,9 @@ export function moved({ along, across, press, sink, slick }) {
     row = wide * deep * (lies + RUNS * (1 - lies));
   return { lies, wide, deep, much: row * v, scrapes: wide * deep * lies * v, row, side: Math.sign(across), across: Math.abs(across) };
 }
+// Skis that slide sideways throw the snow they cut out of their way, and it pushes back as hard as that takes: the weight of the snow they meet in a second, times how fast they throw it. So twice as fast is four times as hard.
+// across: how fast they go sideways, m/s. edge: how far they are on edge, 0 to 1: the further, the deeper they cut. mass: his, kg. Gives m/s2, on firm snow under his own weight, for both skis
+export const ploughs = (across, edge, mass) => (2 * SKI.long * CUT * (1 - 0.45) * edge * FIRM * across ** 2) / mass;
 // down and sliding he ploughs through it with all of himself, on both sides of him
 export function ploughed(v, soft, slick) {
   if (v < 0.2) return NONE;
