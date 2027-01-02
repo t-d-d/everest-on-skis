@@ -137,7 +137,6 @@ export function game(dt) {
   G.skier.rocks.update(G.skier.p);
   if (!G.busy) for (let i = 0; i < n; i++) G.skier.step(dt / n, inp);
   if (!flying() || G.skier.taken) inp.flick = null; // a quick thumb may be ahead of him: it waits until he is off the snow
-  inp.throw = 0;
   surpriseStep(dt);
   scored();
   trackAdd();

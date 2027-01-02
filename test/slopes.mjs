@@ -2,6 +2,7 @@
 // Every rule in here is true of a real skier on real snow, whatever the game does today. If one fails, ask first whether the skiing is wrong. Change a rule only if a real skier would break it
 // Needs no browser and no mountain. THREE_JS: a local three.module.js
 import { LEGS } from '../game/legs.js';
+import { ss } from '../game/math.js';
 import { ski, Skier, PLAY, D, G, HZ, clamp, wrap, SNOW, height } from './ski.mjs';
 if (!process.argv.includes('help')) PLAY.eases = false; // by itself: whatever helps the player must not hide a fault. With help: node test/slopes.mjs 1500 1 help
 
@@ -19,7 +20,6 @@ function chance(R) {
     v: near(R, 1, 20, 1),
     off: near(R, -80, 80, 0) || 1, // dead straight down there is no telling to which side he goes
     thumb,
-    throws: R() < 0.3 ? [[near(R, 0, 2), near(R, -1, 1)]] : [],
     ...(R() < 0.15 ? { stop: near(R, 0.5, 3) } : {}),
     secs: 4,
   };
@@ -27,7 +27,6 @@ function chance(R) {
 // the simplest run that still breaks the rule: anything that can go without mending it goes
 function simplest(q, bad, snows) {
   const tries = q => [
-    ...(q.throws?.length ? [{ ...q, throws: [] }] : []),
     ...(q.stop !== undefined ? [{ ...q, stop: undefined }] : []),
     ...(q.thumb.length > 1 ? q.thumb.map((_, i) => ({ ...q, thumb: q.thumb.filter((_, j) => j !== i) })) : []),
     ...q.thumb.flatMap((p, i) =>
@@ -51,7 +50,7 @@ function simplest(q, bad, snows) {
   return q;
 }
 const told = q =>
-  `${q.slope}° ${typeof q.snow === 'string' ? q.snow : JSON.stringify(q.snow)}, ${(q.v * 3.6).toFixed(0)} km/h, ${q.off}° off, thumb ${JSON.stringify(q.thumb)}${q.throws?.length ? ', throws ' + JSON.stringify(q.throws) : ''}${q.stop !== undefined ? ', stop at ' + q.stop : ''}, ${q.secs} s`;
+  `${q.slope}° ${typeof q.snow === 'string' ? q.snow : JSON.stringify(q.snow)}, ${(q.v * 3.6).toFixed(0)} km/h, ${q.off}° off, thumb ${JSON.stringify(q.thumb)}${q.stop !== undefined ? ', stop at ' + q.stop : ''}, ${q.secs} s`;
 
 let failed = 0;
 const say = (good, text) => {
@@ -96,8 +95,8 @@ always('it does not matter which way the hill faces', q => {
   return (apart(a, b) > 0.01 || a.fell !== b.fell) && `${f1(apart(a, b))} m apart, fell ${a.fell} and ${b.fell}`;
 });
 let forks = 0;
-// Two ways to run what ought to come to the same. Mostly they do. Where they do not he may be at a fork: his edges just hold or he just slides, half a throw takes him over or it does not, and a hair decides.
-// There one run of each says nothing. So each is run a hundred times over, with his speed, his heading, the thumb, his throw and when he stops a hair different each time, and they have to come out one way and the other as often
+// Two ways to run what ought to come to the same. Mostly they do. Where they do not he may be at a fork: his edges just hold or he just slides, his edge catches him or it does not, and a hair decides.
+// There one run of each says nothing. So each is run a hundred times over, with his speed, his heading, the thumb and when he stops a hair different each time, and they have to come out one way and the other as often
 function same(q, one, two, room) {
   const a = one(q),
     b = two(q),
@@ -107,7 +106,7 @@ function same(q, one, two, room) {
   forks++;
   const R = dice(Math.round(q.v * 997 + q.slope * 31)),
     hair = Array.from({ length: 100 }, () => {
-      const [x, y, z, w] = [R(), R(), R(), R()].map(k => k * 2 - 1);
+      const [x, y] = [R(), R()].map(k => k * 2 - 1);
       const thumb = q.thumb.map(([t, a, b]) => [t, ...[a, b].map(k => Math.max(-1, Math.min(1, k + (R() * 2 - 1) * 0.02)))]);
       return {
         ...q,
@@ -115,7 +114,6 @@ function same(q, one, two, room) {
         v: q.v * (1 + x * 0.015),
         stop: q.stop && q.stop + (R() * 2 - 1) * 0.03,
         off: q.off + y,
-        throws: q.throws?.map(([t, m]) => [t + w * 0.015, m * (1 + z * 0.03)]),
       };
     }),
     [m, n] = [one, two].map(f => hair.filter(h => like(f(h))).length);
@@ -144,10 +142,10 @@ always(`snow and air never take hold of him with more than ${G2} times his weigh
 });
 const onIce = R => ({ ...chance(R), snow: 'ice' });
 always(
-  'on ice it hardly takes hold of him at all: at most two thirds of his weight, and a little more as he throws himself round, coming down hard on them, with his pole in it as well',
+  'on ice it hardly takes hold of him at all: at most two thirds of his weight',
   q => {
     const a = ski(q);
-    return a.most > (q.throws?.length ? 0.85 : 0.67) * G && `${f1(a.most / G)} times his weight`;
+    return a.most > 0.67 * G && `${f1(a.most / G)} times his weight`;
   },
   Math.round(N / 3),
   onIce,
@@ -227,10 +225,10 @@ for (const snow of Object.keys(SNOW))
     );
   }
 // how far his skis come off the way he goes, degrees
-const twist = (soft, y, thrown) => {
+const twist = (soft, y) => {
   let m = 0;
   ski(
-    { slope: 20, snow: { soft }, v: 8, off: 0, thumb: [[0, 1, y]], throws: thrown ? [[0.02, thrown]] : [], secs: 0.8 },
+    { slope: 20, snow: { soft }, v: 8, off: 0, thumb: [[0, 1, y]], secs: 0.8 },
     { seen: o => (m = Math.max(m, Math.abs(wrap(o.s.yaw + o.s.yo - Math.atan2(o.s.v.x, -o.s.v.z))))) },
   );
   return m * D;
@@ -245,20 +243,7 @@ for (const [how, y] of [
     `${how}, the deeper the snow, the less he can twist his skis across it: deep to firm ${list(l, '°')}`,
   );
 }
-{
-  const [a, b] = [twist(0.85, 0), twist(0.85, 0, 1)];
-  say(b > a + 12 && b > a * 3, `in deep snow his weight thrown over frees them: ${f1(a)}° without, ${f1(b)}° with`);
-}
 console.log('\nfalling');
-const V = [3, 5, 7, 9, 11, 13, 15, 18, 22];
-for (const snow of Object.keys(SNOW)) {
-  const l = V.map(v => ski({ slope: 20, snow, v, off: 0, thumb: [[0, 1, 0]], throws: [[0.02, 1]], secs: 1.5 }).fell),
-    i = l.indexOf(1);
-  say(
-    i < 0 || l.slice(i).every(Boolean),
-    `${snow}: if a throw is too much at one speed it is too much at any higher one. Falls from ${i < 0 ? 'no speed' : (V[i] * 3.6).toFixed(0) + ' km/h'}: ${l.join('')}`,
-  );
-}
 for (const snow of ['firm', 'powder', 'deep', 'crust']) {
   const l = [5, 8, 11, 14, 17].map(v => ski({ slope: 20, snow, v, off: 0, thumb: t => [Math.sin(t * 1.6) * 0.6, 0], secs: 8 }).fell);
   say(!l.some(Boolean), `${snow}: easy, round turns never throw him, at 18 to 60 km/h: ${l.join('')}`);
@@ -280,28 +265,6 @@ for (const snow of ['firm', 'powder', 'deep', 'crust']) {
     )}. Slightly rough, he falls on all of them`,
   );
 }
-if (!PLAY.eases) {
-  // what is too much for him has to stay too much, whatever makes him steadier. Many throws, each a little different, as one says little
-  const R = dice(9),
-    l = [50, 58, 65, 72].map(k => {
-      let f = 0;
-      for (let i = 0; i < 200; i++)
-        f += ski({
-          slope: 8 + R() * 10,
-          snow: { rough: 0.5 + R() },
-          v: (k / 3.6) * (0.98 + R() * 0.04),
-          off: R() * 20 - 10,
-          thumb: [[0, 1, 0]],
-          throws: [[0.02, 1]],
-          secs: 2.5, // he goes over in about a second
-        }).fell;
-      return f / 2;
-    });
-  say(
-    l[0] < 30 && l[1] > 30 && l[2] > 85 && l[3] > 90,
-    `a full throw is too much for him at speed. At 50, 58, 65 and 72 km/h he falls in ${list(l, '%')}`,
-  );
-}
 for (const wide of [0.5, 5, 20, 50]) {
   const l = [6, 9, 12, 15, 18, 22].map(
     v => ski({ slope: 20, snow: { soft: d => 0.85 * clamp((d - 1) / wide, 0, 1) }, v, off: 0, thumb: [], secs: 6 }).fell,
@@ -309,43 +272,40 @@ for (const wide of [0.5, 5, 20, 50]) {
   say(!l.some(Boolean), `hands off, from firm snow into deep over ${wide} m, at 22, 32, 43, 54, 65 and 79 km/h he stays up: ${l.join('')}`);
 }
 
-console.log('\nthrowing his weight, the thumb back in the middle at once');
-// how far his skis swing round. off: where they point first, from straight down the hill
-const swung = (slope, much, off, snow = 'firm', v = 2.5) => {
-  let y0 = null,
-    most = 0;
-  ski(
-    { slope, snow, v, off, thumb: [], throws: [[0.2, much]], secs: 1.6 },
-    {
-      seen: ({ s, t }) => {
-        const y = s.yaw + s.yo;
-        if (t < 0.2 || y0 === null) y0 = y;
-        else most = Math.max(most, wrap(y - y0) * Math.sign(much) * D);
-      },
+console.log('\ngoing across, from one edge to the other');
+{
+  // takes: s the thumb takes from side to side. much: how far to each side. Gives back how near he came to falling, 1 being the most he can save, and how long until his skis bite on the other side, s
+  const two = l => l.map(v => v.toFixed(2)).join(', '),
+    over = (takes, { much = 1, v = 11, snow = {}, fore = 0, hz } = {}) => {
+      let most = 0,
+        bites = NaN;
+      const a = ski(
+        { slope: 18, snow, v, off: -30, thumb: t => [much * (t < 1 ? -ss(0, 0.8, t) : Math.min(1, ((t - 1) / takes) * 2 - 1)), -fore], secs: 2.2 + takes },
+        {
+          hz,
+          seen: ({ s, t }) => {
+            if (t < 1) return;
+            most = Math.max(most, s.balance.out);
+            if (Number.isNaN(bites) && s.body.at > much * 0.7) bites = t - 1;
+          },
+        },
+      );
+      return { most: a.fell ? 9 : most, bites };
     },
-  );
-  return most;
-};
-const STEEP = [5, 15, 25, 35, 45],
-  up = l => l.every((q, i) => !i || q > l[i - 1] - 1),
-  deg = l => l.map(q => q.toFixed(0)).join(', ') + '°';
-for (const snow of ['firm', 'powder', 'deep']) {
-  const all = STEEP.map(q => swung(q, 1, -80, snow)),
-    half = STEEP.map(q => swung(q, 0.5, -80, snow)),
-    hill = STEEP.map(q => swung(q, 1, 0, snow));
+    T = [0.05, 0.2, 0.4, 0.7, 1.2],
+    all = T.map(t => over(t)),
+    off = l => two(l.map(q => (q.most > 8 ? 9 : q.most)));
+  say(rising(all.map(q => q.bites)) < 0, `the quicker the thumb, the sooner he is on his other edge. Across in ${two(T)} s: ${two(all.map(q => q.bites))} s`);
   say(
-    up(all) && all[4] > all[0] + 25,
-    `${snow}: thrown down the hill, it helps him round, the more the steeper. On 5, 15, 25, 35 and 45°: ${deg(all)}`,
+    all.every((q, i) => !i || q.most <= all[i - 1].most + 0.1) && all[0].most > 1 && all[4].most < 0.7,
+    `and the harder he is to catch. 1 is the most he can save, 9 a fall: ${off(all)}`,
   );
-  say(all[4] > 130 && all[0] < 115, `${snow}: right round on the steepest, not on the gentlest`);
-  say(
-    all.every((q, i) => q > half[i] + 15),
-    `${snow}: half a throw takes him less far: ${deg(half)}`,
-  );
-  say(
-    up([...hill].reverse()) && hill[4] < hill[0] - 10,
-    `${snow}: thrown up the hill from straight down, it works against him: ${deg(hill)}`,
-  );
+  const half = T.map(t => over(t, { much: 0.5 }));
+  say(half.every(q => q.most < 0.6), `half way over each side he is always caught: ${off(half)}`);
+  const slow = T.map(t => over(t, { v: 4 }));
+  say(slow.every(q => q.most < 1), `and so he is slowly, for then he hardly leans: at 14 km/h ${off(slow)}`);
+  const hz = [30, 60, 120, 240].map(hz => over(0.4, { much: 0.8, hz }).most);
+  say(Math.max(...hz) - Math.min(...hz) < 0.25, `as hard on a slow phone: ${two(hz)}`);
 }
 say(
   ![6, 10, 15, 20, 25].some(v => ski({ slope: 25, snow: 'ice', v, off: 0, thumb: [], secs: 4 }).fell),

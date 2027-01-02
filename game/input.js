@@ -4,35 +4,16 @@ import { cv } from './render.js';
 import { $ } from './dom.js';
 import { clamp } from './math.js';
 import { toast } from './hud.js';
-import { FEEL } from './feel.js';
 
 export const act = {}; // { nextCam, nthCam, hurry, hop, skis, flying, scout, map, pause, recover, skip, back, zoomBy, mapZoom, mapSlide }
 export const K = {};
-export const inp = { steer: 0, go: false, back: 0, fore: 0, stop: false, throw: 0, flick: null, hold: false }; // throw: how much of his weight he has thrown over since the last step, to his right (1 is all of it) or left. flick, hold: a trick, see tricks.js
+export const inp = { steer: 0, go: false, back: 0, fore: 0, stop: false, flick: null, hold: false }; // flick, hold: a trick, see tricks.js
 export const look = { x: 0, y: 0, t: 9 }; // how far the player has turned the view, and how long ago
 let drag = null,
   stick = null;
 export const dragging = () => !!drag;
 // A thumb put down and held still where it landed stops him. Once it has moved it only steers, until it is lifted
-// How far over the thumb is steers. How quickly it goes over throws his weight: slowly none, for the snow under his skis takes up what little there is, and from there the quicker, the more. So there is no line to cross between the two.
-// ALL: this much of the way from one side to the other counts as all of it, 2 being the whole of it
-const ALL = 1.5;
-const throwStep = t => {
-  const l = stick.way,
-    x = stick.dx,
-    none = Math.min(0.9, FEEL.quick / FEEL.slow); // what goes over in that time at the slow pace, as a part of ALL
-  l.push([t, x]);
-  while (l[1] && l[1][0] < t - FEEL.quick * 1000) l.shift(); // the first is where it was when that time began
-  let far = 0;
-  for (const q of l) if (Math.abs(x - q[1]) > Math.abs(far)) far = x - q[1];
-  const way = Math.sign(far),
-    now = clamp((Math.abs(far) / ALL - none) / (1 - none), 0, 1) * way;
-  // a throw grows as the thumb goes, and each bit of it counts once
-  if (!now || now * stick.gave < 0) stick.gave = 0;
-  if (Math.abs(now) <= Math.abs(stick.gave)) return;
-  inp.throw += now - stick.gave;
-  stick.gave = now;
-};
+// How far over the thumb is says where he wants to be over his skis. How quickly it goes there counts too, and needs no rule here: see across.js
 const SLACK = 0.07; // of its whole way to the side, before it steers
 const STILL = { after: 0.25, within: 0.22 }; // seconds, and how far of its whole way it may tremble
 // One button hops and does the tricks, so that what steers only ever steers: a tap hops, and in the air a quick move of the thumb from there does one, any way.
@@ -82,7 +63,6 @@ addEventListener('keydown', e => {
       inp.flick = { x: WAYS[k][0], y: WAYS[k][1] };
       flicked.keys.add(k);
     }
-    if (e.shiftKey && WAYS[k]?.[0]) inp.throw += WAYS[k][0];
     if (k === 'b') act.hop();
     if (k === 'x') act.skis();
     if (k === 'c') act.nextCam();
@@ -162,7 +142,7 @@ const press = e => {
     }
   }
   if (e.pointerType !== 'mouse' && G.state === 'play' && !stick && !drag) {
-    stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, t: e.timeStamp, still: 0, way: [[e.timeStamp, 0]], gave: 0 };
+    stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, t: e.timeStamp, still: 0 };
     $('stick').style.cssText = `left:${e.clientX}px;top:${e.clientY}px;display:block`;
   } else {
     drag ??= { at: new Map() };
@@ -253,7 +233,6 @@ cv.addEventListener('pointermove', e => {
   if (stick?.id === e.pointerId) {
     stick.dx = clamp((e.clientX - stick.x) / 55, -1, 1);
     stick.dy = clamp((e.clientY - stick.y) / 55, -1, 1);
-    throwStep(e.timeStamp);
     if (Math.hypot(stick.dx, stick.dy) > STILL.within) stick.still = -1; // it steers from now on
     $('nub').style.transform = `translate(${stick.dx * 34}px,${stick.dy * 34}px)`;
   } else if (drag?.at.has(e.pointerId)) {
@@ -403,7 +382,7 @@ export function readInput(dt = 0) {
     b = clamp((stick.dy - 0.25) / 0.75, 0, 1);
   }
   const soon = k => 1 - (1 - k) ** ((dt || 1 / 60) * 60); // as quick on a slow phone as on a fast one
-  inp.steer += (s - inp.steer) * soon(0.16);
+  inp.steer += (s - inp.steer) * soon(stick ? 0.4 : 0.11); // a thumb only trembles a little, and how quick it is has to come through. A key is down at once, and nobody means to throw himself over with it
   if (Math.abs(inp.steer) < 0.01) inp.steer = 0;
   if (b || inp.stop) tuck = 0;
   const y = u || b || !stick || stop ? (u ? 1 : 0) - b : 0,

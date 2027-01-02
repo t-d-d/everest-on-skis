@@ -13,6 +13,7 @@ import { FEEL } from './feel.js';
 import { packed } from './pack.js';
 import { moved, ploughs, ploughed, NONE } from './moved.js';
 import { asks } from './control.js';
+import { Across } from './across.js';
 import { Balance, BALANCE } from './balance.js';
 import { Legs, LEGS } from './legs.js';
 import { swap, walk, feet, swing, carry } from './walk.js';
@@ -69,10 +70,6 @@ const TURN = { up: 2.9, hill: 9 };
 const CARVE = { tight: 6, comes: 12, bites: 0.05 };
 // An edge that runs in the groove it cuts holds this much more than one that slides, and slides from the first of these to the second: how fast it goes sideways, for each m/s he goes. With it a carved turn presses him down with up to 1.7 times his weight, as measured on good skiers
 const GROOVE = { holds: 1.4, slides: [0.06, 0.2] };
-// His weight thrown over: he goes light and his skis swing round, the further the harder he threw it, and the swing dies away. How far and for how long is in feel.js, with how fast sideways they catch.
-// The hill helps: hill is how hard it swings him as he falls over his skis, like a pendulum of 1 / hill metres, and falls how much of what holds him up he lets go of as he does, for each m/s2 of it. So his skis are light while they swing, and when their edges take hold he has to catch himself and presses hard: see legs.js. He comes well round on a steep slope and half way on the flat, with no rule for steep ground.
-// in: s before it has got to his skis. hold: how much harder than his edges alone he can push then, as his legs and his pole take part of his way over. slow: landing on his edges takes off what the hill has added, m/s2. bite: how far past straight down his edges take hold of the hill on the other side, rad, and bites: how fast that stops the swing, a second
-const THROW = { hill: 1.9, falls: 0.35, in: 0.05, hold: 0.9, slow: 9, bite: [0.95, 1.35], bites: 14 };
 const REACH = 1.3; // how far he goes on one push of his poles, m
 export class Skier {
   constructor(scene) {
@@ -91,7 +88,7 @@ export class Skier {
     this.slope = 0;
     this.edge = 0;
     this.lean = 0;
-    this.thrown = null; // his weight is on its way over, see THROW
+    this.body = new Across(); // where he is over his skis, left to right
     this.rate = 0; // how fast he is turning, rad/s
     this.crouch = 0.1;
     this.still = 1;
@@ -178,7 +175,7 @@ export class Skier {
     this.sit = this.brace = 0;
     this.climb = '';
     this.yo = 0;
-    this.thrown = null;
+    this.body.rest();
     this.air = 0;
     this.fall = 0;
     this.rattle = this.wobble = this.run = this.went = 0;
@@ -297,7 +294,7 @@ export class Skier {
   // tip: how far his skis are on edge, + to his right. yo: how far they lie across his path, rad
   // It takes as much as the curve does: the faster and the tighter, the more, and what the hill pulls at him on top. Skis that go sideways it pushes against as hard as they are on edge, however slowly they go. The further his skis are across, the harder they have to be pushed for the same turn. The snow has only so much to give, and he uses as much of that as he has them on edge
   // Sliding fast enough, his skis throw so much snow that it pushes harder than he asked for
-  // Gives back push, way: the side it pushes him to, turns: what is left of it to turn him once it has held him against the hill, and lacks: how much more than it he leans for. He leans for the snow he feels under him, and feels it a moment late: on to ice he leans too far in, and falls that way
+  // Gives back push, way: the side it pushes him to, turns: what is left of it to turn him once it has held him against the hill, and lacks: how much more than it he leans for. He leans for the snow he feels under him, and feels it a moment late: on to ice he leans too far in, and falls that way. And so he does when he comes across faster than his edge can stop him
   pushed(tip, yo) {
     const { n } = this,
       sp = this.speed,
@@ -310,39 +307,20 @@ export class Skier {
       holds = this.bite() * this.groove,
       needs = ((much * sp ** 2) / CARVE.tight / flat + hill) / on + (sp * Math.abs(Math.sin(yo))) / CARVE.bites, // for the curve, for the hill, and to stop his skis going sideways
       of = holds => clamp(Math.min(needs, much * Math.max(0, holds - Math.max(0, hill)) + Math.max(0, hill)), 0, holds),
-      edges = of(holds),
+      turn = of(holds),
+      // going over to that side he has to be caught: his edge stops him, on top of what it turns him with. It can not do more than the snow holds
+      reach = this.high() * Math.sin(Math.atan(Math.min(sp ** 2 / CARVE.tight, holds) / G)), // how far out over his skis he leans in the hardest turn he can make here, m: slowly, hardly at all
+      catches = way === Math.sign(tip) ? this.body.stops * reach : 0,
+      edges = Math.min(holds, turn + catches),
       edged = (this.edged = Math.min(1, edges / Math.max(holds, 1e-6))),
-      push = Math.max(edges, this.shoved(sp * Math.sin(yo), edged) * this.support.press);
-    return { push, way, turns: Math.max(0, push * Math.cos(yo) - hill) * flat, lacks: this.felt ? of(this.felt.holds * this.support.press * this.groove) - edges : 0 };
-  }
-  // way: which way he threw it. much: how hard, 0 to 1. w: how fast his skis swing round from it, rad/s, and more: what is still on its way to them. t: how long ago it began, and v: how fast he went then
-  throwing(inp, down, dt) {
-    const q = PLAY.throws ? inp.throw : 0;
-    inp.throw = 0;
-    if (q && !this.held && !this.air && this.speed > 0.5) {
-      const way = Math.sign(q);
-      if (this.thrown?.way !== way) this.thrown = { way, much: 0, w: this.thrown?.w ?? 0, more: 0, t: 0, v: this.speed }; // thrown back again, it first has to stop the other
-      this.thrown.much = Math.min(1, this.thrown.much + Math.abs(q));
-      this.thrown.more += (q * FEEL.swing) / (FEEL.takes / 2);
-    }
-    const w = this.thrown;
-    if (!w) return;
-    w.t += dt;
-    const steep = Math.hypot(this.n.x, this.n.z),
-      load = this.n.y * this.support.press, // how much of his weight is on his skis: a steep hill carries less of it, and less still while he falls over them. The lighter they are, the less they rub as they swing
-      k = w.more * (1 - Math.exp(-dt / THROW.in)),
-      a = (w.a = wrap(this.yaw + this.yo - down) * w.way);
-    const was = w.w;
-    w.more -= k;
-    w.w += k;
-    // His edges held him against the hill. As far as he has let go of them, it pulls him over his skis: round to straight down, the harder the steeper it is, and past that it holds him back
-    w.w -= w.way * THROW.hill * w.much * steep * G * Math.sin(a) * dt;
-    w.w *= Math.exp(
-      -dt *
-        ((2 * load) / FEEL.takes + THROW.bites * this.support.press * ss(...THROW.bite, a) * (1 - ss(2, 2.3, a)) * ss(4, 12, this.slope)),
-    );
-    w.mean = (was + w.w) / 2; // over this step, so that long steps swing them as far as short ones
-    if (this.air || inp.stop || (w.t > 0.15 && w.w * w.way < 0.25)) this.thrown = null;
+      push = Math.max(edges, this.shoved(sp * Math.sin(yo), edged) * this.support.press),
+      change = this.felt ? of(this.felt.holds * this.support.press * this.groove) - turn : 0; // what he leans for that is not there any more, or is more than he leaned for
+    return {
+      push,
+      way,
+      turns: Math.max(0, (push - (edges - turn)) * Math.cos(yo) - hill) * flat,
+      lacks: change + (catches && Math.max(0, turn + catches - push)),
+    };
   }
   across(down) {
     const a = wrap(down + Math.PI / 2 - this.yaw),
@@ -417,15 +395,11 @@ export class Skier {
         if (this.stretch() - legs.flex > HOP.room) [this.dips, this.jumps] = [false, HOP.lasts];
       }
       if (this.landed) legs.land(this.landed);
-      // throwing his weight over on a slope he falls over his skis until their edges take hold on the other side, and there he catches himself: that is what makes them light, and then bite
-      const w = this.thrown,
-        lets = w && w.a < THROW.bite[0] ? THROW.falls * w.much * Math.hypot(n.x, n.z) * G : 0;
       const { hit, over } = legs.step(dt, {
         want,
         top: this.stretch(),
         under: LOW.travel - bent - this.deep + this.soft * DEEP,
         weighs,
-        lets,
         jumps: this.jumps > 0,
         dips: this.dips,
         kick: this.kick,
@@ -607,8 +581,6 @@ export class Skier {
     if (at && at !== this.planted) this.fx.push(['pole', turns.steep * 0.6 + this.slick * 2]);
     this.planted = at;
     turns.step(dt, {
-      thrown: this.thrown?.much ?? 0,
-      since: this.thrown?.t ?? 0,
       steer: inp.steer,
       off: wrap(Math.atan2(n.x, -n.z) - yaw),
       speed: this.speed,
@@ -799,26 +771,25 @@ export class Skier {
     if (sp > 1 || upAng < 1.5) this.heads = null;
     const snow = (this.pack = packed(this, iceAt(p.x, p.z), HEAVY)),
       ask = asks(this, inp, steer, down),
-      { tip } = ask;
-    this.throwing(inp, down, dt);
-    const toss = this.thrown,
-      { across } = ask,
-      turn = this.air > 0 ? 0.35 : 1;
+      { body } = this;
+    body.step(dt, ask.tip, FEEL.over);
+    const tip = body.at, // his skis are on edge as far as he is out over them
+      across = ask.across * clamp(tip / 0.25, -1, 1); // and turned to that side
     let turned = 0,
       snowPush = 0,
       side = 0,
       lacks = 0; // the push of the snow for the turn he makes, m/s2, see pushed
     const faced = this.yaw;
     {
-      // the lighter they are the quicker they come round, and the heavier the snow the slower: on ice at once, in deep snow last of all
-      this.yo += (across - this.yo) * (1 - Math.exp((-dt * CARVE.comes) / (1 + snow.weight) / clamp(this.support.press, 0.4, 2.5)));
+      // the lighter they are the quicker they come round, and the heavier the snow the slower: on ice at once, in deep snow last of all. Flat on firm snow nothing holds them, so they come round as he goes across
+      this.yo += (across - this.yo) * (1 - Math.exp((-dt * CARVE.comes) / (1 + snow.weight * lerp(Math.abs(tip), 1, snow.deep)) / clamp(this.support.press, 0.4, 2.5)));
       const by = this.pushed(tip, this.yo),
         rate = this.air ? tip * PLAY.about.air : this.turnRate(tip, by.turns / Math.max(1, sp) / Math.max(0.05, Math.abs(tip)), this.about(tip, down, inp.go));
       snowPush = this.air ? 0 : by.push;
       side = by.way;
       lacks = by.lacks;
       this.pushes = snowPush / BODY.takes;
-      turned = rate + (toss ? toss.mean * turn : 0);
+      turned = rate;
       this.yaw += turned * dt;
     }
     this.rate = turned;
@@ -910,7 +881,7 @@ export class Skier {
     this.pull = Math.sign(vf) * mu * weighs + drag; // what the snow and the air take off him along his skis, m/s2
     this.groove = lerp(1, GROOVE.holds, 1 - ss(...GROOVE.slides, Math.abs(Math.sin(this.yo)) + Math.abs(vs) / Math.max(2, sp)));
     // His edges, and what is in front of them. All they can do is hold him back: nothing in here ever pushes him along
-    const edge = this.bite() * Math.max(this.groove, 1 + (toss ? THROW.hold * toss.much : 0)),
+    const edge = this.bite() * this.groove,
       halfway = Math.max(0, Math.abs(vs) - (this.shoved(vs) * press * dt) / 2), // the snow slows them all the while, so what counts is how fast they go in the middle of this step
       shove = press * this.shoved(halfway),
       grip = Math.max(edge, shove, snowPush) * dt; // the push that turns him also takes his skis along
@@ -936,9 +907,6 @@ export class Skier {
     es *= c;
     vf = ef;
     vs = es;
-    if (toss) {
-      if (wrap(this.yaw - down) * toss.way > 0.3 && vf > toss.v) vf = Math.max(toss.v, vf - THROW.slow * toss.much * (1 - sl) * dt);
-    }
     if (this.jolt) {
       const most = Math.min(this.jolt, BODY.takes * dt); // broken through, the snow under the crust stops his skis as hard as his legs can bear, for as long as it lasts
       this.jolt -= most;
@@ -1188,7 +1156,7 @@ export class Skier {
     return this.slope < PLAY.small.slope && this.speed < PLAY.small.speed + this.soft * PLAY.small.soft;
   }
   crash(why, hard) {
-    this.taken = this.thrown = null;
+    this.taken = null;
     if (this.trick.turn) this.yaw = wrap(this.yaw + this.trick.angles[1]); // he falls the way he was facing
     this.trick.lose();
     this.turns.reset();
@@ -1347,9 +1315,9 @@ export class Skier {
   poseVars(dt, vf, steer, inp) {
     const k = 1 - Math.exp(-dt * 7),
       sp = this.speed;
-    // he leans into a turn as far as his speed and the curve ask, no more than the snow can hold. Light on his feet, less
+    // he leans into a turn as far as his speed and the curve ask, no more than the snow can hold. Light on his feet, less. Going across takes him a moment already, see across.js, so he is drawn there without another
     const pull = this.held || this.climb || this.air || this.fall ? 0 : clamp(this.rate * sp, -this.bite(), this.bite());
-    this.lean += (Math.atan(pull / G) * (1 - 0.6 * this.turns.steep) - this.lean) * k;
+    this.lean += (Math.atan(pull / G) * (1 - 0.6 * this.turns.steep) - this.lean) * (1 - Math.exp(-dt * 16));
     if (this.held || this.climb || this.air || this.fall) {
       this.oar.on = false;
       this.oar.a *= Math.exp(-dt * 5);

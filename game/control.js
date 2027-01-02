@@ -8,23 +8,23 @@ const TO = 57.3; // degrees in a radian
 // the thumb from all the way forward (1) to right back (-1), as one even way. What only knows forward and back, such as the tests, is one end or the other
 const fore = inp => inp.fore ?? (inp.go ? 1 : -(inp.back || 0));
 
-// The two controls when he is to stop. Fast, he can not have his skis all the way across without being thrown, so he brings them further across as he slows
+// The two controls when he is to stop. Fast, he can not have his skis all the way across without being thrown, so he brings them further across as he slows. And he goes over on to that edge no quicker than it can catch him
 function stops(s, down) {
-  const { across, up, leaves } = PLAY.stop,
+  const { across, up, leaves, over } = PLAY.stop,
     a = wrap(s.yaw - down), // how far round from straight down he is going
     way = (s.slope > 3 && Math.sign(a)) || Math.sign(s.yo) || 1,
     past = s.slope > 3 ? Math.PI / 2 + up / TO - Math.abs(a) : Infinity,
     most = Math.asin(Math.min(1, s.slides(leaves) / Math.max(0.1, s.speed)));
-  return { tip: way, across: way * clamp(Math.min(across / TO, past, most), 0, across / TO) };
+  return { tip: clamp(way, s.body.at - over, s.body.at + over), across: clamp(Math.min(across / TO, past, most), 0, across / TO) };
 }
 
 // s: the skier. inp: the thumb. steer: how far that is to the side. down: which way the hill goes down. Gives back
-// tip: how far he tips his skis on edge, -1 (left) to 1. across: how far he turns them across his path, to the side he tips them, rad: nothing with the thumb forward, and evenly more to right back. With nothing to the side they lie flat and point where he goes
+// tip: how far out over his skis he wants to be, and so how far on edge they are, -1 (left) to 1. He takes a moment to get there: see across.js. across: how far he turns them across his path, to the side he is on, rad: nothing with the thumb forward, and evenly more to right back. Flat, they point where he goes
 export function asks(s, inp, steer, down) {
   if (inp.stop) return stops(s, down);
-  const eased = PLAY.eases && !s.thrown ? 1 - ss(...PLAY.eases, s.strained) : 1; // he feels it come and lets his skis run. Once he has thrown his weight over he can not
+  const eased = PLAY.eases ? 1 - ss(...PLAY.eases, s.strained) : 1; // he feels it come and lets his skis run.
   return {
     tip: steer * eased,
-    across: (clamp((FEEL.carve - fore(inp)) / (FEEL.carve + 1), 0, 1) * FEEL.across * clamp((steer * eased) / 0.25, -1, 1)) / TO,
+    across: (clamp((FEEL.carve - fore(inp)) / (FEEL.carve + 1), 0, 1) * FEEL.across) / TO,
   };
 }
