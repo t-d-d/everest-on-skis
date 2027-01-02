@@ -8,9 +8,11 @@ import { PLUME_V, PLUME_F, WISP_V, WISP_F } from './shaders.js';
 import { U, litS } from './light.js';
 import { terr } from './tiles.js';
 import { G } from './state.js';
+import { dice, seed } from './chance.js';
 
 // snow streaming off the high ridges. Finds the crests that stand across the wind by itself, plus the one great plume off the summit
 let plume;
+const luck = dice('wisps');
 const { heights, plume: P } = MOUNTAIN,
   H = heights.plumes;
 export function plumes() {
@@ -80,7 +82,7 @@ export function wispInit() {
   ])
     g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(nv * n), n).setUsage(THREE.DynamicDrawUsage));
   for (let w = 0; w < WN; w++) {
-    WP.push({ t: 1, T: 0, wait: Math.random() * 3 });
+    WP.push({ t: 1, T: 0, wait: luck() * 3 });
     for (let i = 0; i < WS - 1; i++) {
       const a = (w * WS + i) * 2;
       ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
@@ -110,23 +112,23 @@ function wispStart(w) {
   let best = null,
     bs = -1e9;
   for (let k = 0; k < 4; k++) {
-    const b = a + (Math.random() - 0.5) * 1.7,
-      r = 10 + 75 * Math.random() ** 1.3,
+    const b = a + (luck() - 0.5) * 1.7,
+      r = 10 + 75 * luck() ** 1.3,
       x = cam.position.x + Math.sin(b) * r,
       z = cam.position.z - Math.cos(b) * r,
       h = height(x, z, 4);
     if (rockAt(x, z) > 0.4) continue;
-    const s = Math.min(9, h * 2 - height(x + wx * 16, z + wz * 16, 4) - height(x - wx * 12, z - wz * 12, 4)) + Math.random() * 7;
+    const s = Math.min(9, h * 2 - height(x + wx * 16, z + wz * 16, 4) - height(x - wx * 12, z - wz * 12, 4)) + luck() * 7;
     if (s > bs) {
       bs = s;
       best = [x, z];
     }
   }
   if (!best) return false;
-  const L = 9 + 36 * Math.random() ** 1.6,
+  const L = 9 + 36 * luck() ** 1.6,
     st = L / (WS - 1),
-    sw = (Math.random() - 0.5) * 0.45,
-    fat = 0.65 + Math.random(),
+    sw = (luck() - 0.5) * 0.45,
+    fat = 0.65 + luck(),
     dx = wx - wz * sw,
     dz = wz + wx * sw,
     x0 = best[0] - dx * L * 0.4,
@@ -155,8 +157,8 @@ function wispStart(w) {
   w.L = L;
   w.t = 0;
   w.T = (L * 1.7) / (9 + 8 * G.gust);
-  w.r = Math.random();
-  w.k = 0.24 + 0.32 * Math.random();
+  w.r = luck();
+  w.k = 0.24 + 0.32 * luck();
   w.new = true;
   return true;
 }
@@ -170,13 +172,13 @@ function wispStep(dt) {
     const o = j * WS * 2;
     if (w.t >= 1) {
       if ((w.wait -= dt) > 0) return;
-      if (Math.random() > on || !wispStart(w)) {
-        w.wait = 0.4 + Math.random();
+      if (luck() > on || !wispStart(w)) {
+        w.wait = 0.4 + luck();
         return;
       }
     }
     w.t = Math.min(1, w.t + dt / w.T);
-    if (w.t >= 1) w.wait = Math.random() * 1.5;
+    if (w.t >= 1) w.wait = luck() * 1.5;
     const head = w.t * 1.7; // a stretch of snow runs along the path from end to end
     for (let i = 0; i < WS; i++) {
       const p = w.p[i],
@@ -203,8 +205,7 @@ function wispStep(dt) {
   A.aB.needsUpdate = true;
 }
 // the wind: one gust drives what you hear and what you see
-const day0 = Math.random() * 1e4,
-  chance = i => {
+const chance = i => {
     const q = Math.sin(i * 127.1 + 11.7) * 43758.5453;
     return q - Math.floor(q);
   },
@@ -213,7 +214,7 @@ const day0 = Math.random() * 1e4,
       f = t - i;
     return lerp(chance(i), chance(i + 1), f * f * (3 - 2 * f));
   };
-const breeze = t =>
+const breeze = (t, day0 = seed % 1e4) =>
   clamp(
     0.5 + ((puff(day0 + t / 6.1) - 0.5) * 0.62 + (puff(day0 * 2 + t / 2.3) - 0.5) * 0.28 + (puff(day0 * 3 + t / 0.8) - 0.5) * 0.1) * 1.7,
     0,

@@ -15,12 +15,14 @@ registerHooks({
 });
 export const { Skier, LUMPS } = await import('../game/skier.js'),
   { lay, height } = await import(HILL),
-  { PLAY } = await import('../game/gameplay.js');
+  { PLAY } = await import('../game/gameplay.js'),
+  { deal } = await import('../game/chance.js');
+deal(1);
 
 // ---- one run
 export const D = 57.29578,
   G = 9.81,
-  HZ = 180,
+  HZ = 120, // steps a second, as in the game
   clamp = (v, a, b) => Math.min(b, Math.max(a, v)),
   wrap = a => Math.atan2(Math.sin(a), Math.cos(a)),
   SNOW = {
@@ -34,6 +36,8 @@ export const D = 57.29578,
 // from: where he starts, as every bump has its place
 // stop: seconds from which he stops
 export function ski(q, { hz = HZ, mirror = 1, face = 0, seen } = {}) {
+  const start = [q.slope, q.v, q.off ?? 0, ...(q.from ?? [])];
+  deal(start.reduce((n, x) => (Math.imul(n, 31) + Math.round(x * 1000)) | 0, 7)); // his luck goes by how he sets out, so the same run has the same luck each time, and at every size of step
   lay({ slope: q.slope, face, ...(typeof q.snow === 'string' ? SNOW[q.snow] : q.snow) });
   const s = new Skier(null),
     dt = 1 / hz,

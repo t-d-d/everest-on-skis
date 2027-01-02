@@ -9,12 +9,12 @@ import { TR } from './track.js';
 import { T } from './core.js';
 import { WIND } from './surface.js';
 import { fills } from './moved.js';
+import { dice } from './chance.js';
 
 const v3 = new V3(),
   before = new V3();
-// Luck of its own for snow that is only to be looked at, so that it takes none from the skiing: the same descent goes the same way with it and without
-let luck = 1;
-const any = () => (luck = (luck * 48271) % 2147483647) / 2147483647;
+const luck = dice('snow'),
+  any = dice('powder');
 const { gravity: FALLS, air: THICK, dust: DUST } = MOUNTAIN.world; // thick air holds the powder up; where there is next to none it flies in long arcs
 // ice crystals turn as they fall: each is all but unseen, and flashes now and then, most of all towards the sun
 const GLINT = MOUNTAIN.halo
@@ -26,7 +26,7 @@ const MOST = 680, // grains a second, at the most
 const SP = { n: 1700, i: 0, c: [], p: [], v: [], l: [] };
 export function particles() {
   const n = 2600,
-    a = new Float32Array(n * 3).map(() => Math.random());
+    a = new Float32Array(n * 3).map(() => luck());
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(a, 3));
   flakes = new THREE.Points(
@@ -157,11 +157,11 @@ function overhang(c, dt) {
   for (const q of c.puffs)
     for (let k = 0; k < q.n; k++) {
       const i = (SP.i = (SP.i + 1) % SP.n),
-        r = () => Math.random() - 0.5;
+        r = () => luck() - 0.5;
       SP.c[i] = 0;
       SP.p[i].copy(q.p).add(v3.set(r(), r() * 0.6, r()).multiplyScalar(q.wide * 1.6));
-      SP.v[i].copy(q.v).add(v3.set(r() * 5, Math.random() * 2.5, r() * 5));
-      SP.l[i] = 0.8 + Math.random() * 0.5;
+      SP.v[i].copy(q.v).add(v3.set(r() * 5, luck() * 2.5, r() * 5));
+      SP.l[i] = 0.8 + luck() * 0.5;
     }
   c.puffs.length = 0;
   if (c.gone) {
@@ -185,14 +185,15 @@ function overhang(c, dt) {
 // snow thrown up by someone else than him: where, how fast, and how wide it scatters
 export function throwUp(p, v, wide) {
   const i = (SP.i = (SP.i + 1) % SP.n),
-    r = () => Math.random() - 0.5;
+    r = () => luck() - 0.5;
   SP.c[i] = 0;
   SP.p[i].copy(p).add(v3.set(r() * 0.8, 0.05, r() * 0.8));
-  SP.v[i].copy(v).add(v3.set(r(), Math.random() * 0.8, r()).multiplyScalar(wide));
-  SP.l[i] = 0.7 + Math.random() * 0.4;
+  SP.v[i].copy(v).add(v3.set(r(), luck() * 0.8, r()).multiplyScalar(wide));
+  SP.l[i] = 0.7 + luck() * 0.4;
 }
 export function sprayStep(dt) {
   if (T.corn) overhang(T.corn, dt);
+  const often = dt * 60; // some of it was found by eye, in grains for each picture of a phone that draws 60 a second
   const s = G.skier,
     m = s.moved;
   let k = 0;
@@ -205,29 +206,31 @@ export function sprayStep(dt) {
   const so = s.air ? 0 : s.soft * ss(0.8, 5, s.speed);
   k *= 1 - 0.8 * s.stony;
   if (s.fall)
-    k = s.rag ? (s.rag.touch ? k + 8 + s.speed * 0.65 : k * 0) : Math.min(23, s.speed * 2.3) + (s.thump === true && k > 52 ? 18 : 0);
+    k = s.rag
+      ? s.rag.touch
+        ? k + (8 + s.speed * 0.65) * often
+        : k * 0
+      : Math.min(23, s.speed * 2.3) * often + (s.thump === true && k > 52 ? 18 : 0);
   k = Math.min(s.fall || s.thump === true || puff ? 44 : MOST * dt, k);
   /* a plume, but never so thick that it hides him */ const ski = s.yaw + s.yo, // it goes off their side, the way they are pushed
     rx = Math.cos(ski),
     rz = Math.sin(ski);
-  let c = Math.floor(k + Math.random());
+  let c = Math.floor(k + luck());
   while (c-- > 0) {
     const i = (SP.i = (SP.i + 1) % SP.n),
-      a = Math.random() - 0.5;
+      a = luck() - 0.5;
     SP.c[i] = 0;
-    SP.p[i]
-      .copy(s.p)
-      .add(new V3(Math.sin(ski) * a * 1.5 + (Math.random() - 0.5) * 0.3, 0.05, -Math.cos(ski) * a * 1.5 + (Math.random() - 0.5) * 0.3));
+    SP.p[i].copy(s.p).add(new V3(Math.sin(ski) * a * 1.5 + (luck() - 0.5) * 0.3, 0.05, -Math.cos(ski) * a * 1.5 + (luck() - 0.5) * 0.3));
     SP.v[i]
       .copy(s.v)
-      .multiplyScalar(0.2 + Math.random() * 0.5)
-      .addScaledVector(s.n, 0.5 + Math.random() * (1 + s.speed * 0.12));
-    const out = (m.side || Math.sign(Math.random() - 0.5)) * Math.random() * Math.min(4, 0.4 + m.across * 0.55);
+      .multiplyScalar(0.2 + luck() * 0.5)
+      .addScaledVector(s.n, 0.5 + luck() * (1 + s.speed * 0.12));
+    const out = (m.side || Math.sign(luck() - 0.5)) * luck() * Math.min(4, 0.4 + m.across * 0.55);
     SP.v[i].x += rx * out;
     SP.v[i].z += rz * out;
-    SP.l[i] = 0.7 + Math.random() * 0.3;
+    SP.l[i] = 0.7 + luck() * 0.3;
     if (so > 0.1 && !s.fall) {
-      const r = Math.random();
+      const r = luck();
       if (r < so * HEAVY * 0.1) {
         SP.c[i] = SP.new = 2;
         SP.v[i].addScaledVector(s.n, r * 5);
@@ -261,24 +264,35 @@ export function sprayStep(dt) {
     SP.v[i]
       .copy(s.v)
       .multiplyScalar(0.35)
-      .addScaledVector(s.n, (1 + Math.random() * 5) * q)
-      .add(new V3((Math.random() - 0.5) * 7, Math.random() * 2, (Math.random() - 0.5) * 7).multiplyScalar(q));
+      .addScaledVector(s.n, (1 + luck() * 5) * q)
+      .add(new V3((luck() - 0.5) * 7, luck() * 2, (luck() - 0.5) * 7).multiplyScalar(q));
     SP.l[i] = 1;
   }
   s.chips = 0; // splinters of rock
   for (let c = s.plates || 0; c-- > 0;) {
     const i = (SP.i = (SP.i + 1) % SP.n),
-      r = () => Math.random() - 0.5;
+      r = () => luck() - 0.5;
     SP.c[i] = SP.new = 3;
     SP.p[i].copy(s.p).add(v3.set(r() * 1.1, 0.05, r() * 1.1));
     SP.v[i]
       .copy(s.v)
-      .multiplyScalar(0.35 + Math.random() * 0.4)
-      .addScaledVector(s.n, 0.6 + Math.random() * (0.8 + s.speed * 0.12))
+      .multiplyScalar(0.35 + luck() * 0.4)
+      .addScaledVector(s.n, 0.6 + luck() * (0.8 + s.speed * 0.12))
       .add(v3.set(r() * 3, 0, r() * 3));
-    SP.l[i] = 0.8 + Math.random() * 0.4;
+    SP.l[i] = 0.8 + luck() * 0.4;
   }
   s.plates = 0; // slabs of crust
+  for (let i = 0; i < SP.n; i++) {
+    if (SP.l[i] <= 0) continue;
+    SP.l[i] -= dt * (i % 3 ? 1.1 : 0.8);
+    SP.v[i].y -= (FALLS + (4.2 - FALLS) * THICK) * dt;
+    SP.v[i].x += 1.8 * THICK * dt;
+    SP.v[i].multiplyScalar(1 - (0.15 + 1.05 * THICK) * dt);
+    SP.p[i].addScaledVector(SP.v[i], dt);
+  }
+}
+// for each picture, where the grains were a moment (back, s) before the last step: he is drawn that much behind it as well
+export function sprayShow(back) {
   const was = spray.visible;
   spray.visible = SP.l.some(l => l > 0);
   if (!was && !spray.visible) return;
@@ -286,16 +300,9 @@ export function sprayStep(dt) {
     L = spray.geometry.attributes.life.array,
     K = spray.geometry.attributes.kind.array;
   for (let i = 0; i < SP.n; i++) {
-    if (SP.l[i] > 0) {
-      SP.l[i] -= dt * (i % 3 ? 1.1 : 0.8);
-      SP.v[i].y -= (FALLS + (4.2 - FALLS) * THICK) * dt;
-      SP.v[i].x += 1.8 * THICK * dt;
-      SP.v[i].multiplyScalar(1 - (0.15 + 1.05 * THICK) * dt);
-      SP.p[i].addScaledVector(SP.v[i], dt);
-    }
-    P[i * 3] = SP.p[i].x;
-    P[i * 3 + 1] = SP.p[i].y;
-    P[i * 3 + 2] = SP.p[i].z;
+    P[i * 3] = SP.p[i].x - SP.v[i].x * back;
+    P[i * 3 + 1] = SP.p[i].y - SP.v[i].y * back;
+    P[i * 3 + 2] = SP.p[i].z - SP.v[i].z * back;
     L[i] = SP.l[i];
     K[i] = SP.c[i] > 3 ? SP.c[i] - 1 : SP.c[i] === 3 ? -2 : SP.c[i] === 2 ? -1 : SP.c[i] ? 2 : i % 3 ? 0 : 1;
   }

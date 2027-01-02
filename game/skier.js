@@ -15,6 +15,7 @@ import { moved, ploughs, ploughed, NONE } from './moved.js';
 import { asks } from './control.js';
 import { Across } from './across.js';
 import { Balance, BALANCE } from './balance.js';
+import { dice } from './chance.js';
 import { Legs, LEGS } from './legs.js';
 import { swap, walk, feet, swing, carry } from './walk.js';
 // This file is the model: the hill, the snow, the skis, and what a body can do on them. The same everywhere: steep, ice and slow should come out of the sums, not have cases of their own. A few limits in here still do (how steep he can climb, where pushing with his poles ends) and are to be looked at.
@@ -53,6 +54,7 @@ const WHY = {
 // weight: how high his weight is standing tall, and drops: how much of the way his eyes go it goes down with them.
 const LOW = { eyes: 0.46, ahead: 0.16, hips: 0.22, travel: 0.46, spare: 0.03, weight: 1.05, drops: 0.72 };
 const POLE = 1.07; // m from his hand to the point
+const luck = dice('run'); // for all that decides where he goes and whether he falls, and nothing else
 const HOP = { lasts: 0.35, room: 0.13 }; // lasts: he pushes with his legs until they are stretched, and for no longer than this, s. room: bent less than this, m, there is nothing to push with, and he bends them that far first
 const MASS = 90; // kg, with all he carries
 const { gravity: G, hold: HOLD, air: THICK } = MOUNTAIN.world,
@@ -76,6 +78,20 @@ export class Skier {
     this.p = new V3();
     this.v = new V3();
     this.n = new V3(0, 1, 0);
+    this.rocks = null;
+    this.fx = [];
+    this.puts = 0; // how often he has been put somewhere
+    this.balance = new Balance();
+    this.support = new Legs();
+    this.body = new Across(); // where he is over his skis, left to right
+    this.trick = new Tricks();
+    this.turns = new Turns();
+    this.rag = null;
+    this.afresh();
+    figure(this, scene);
+  }
+  // as he is before he has skied a metre: at the start of every run, so that nothing of the last one goes into it. place() then puts him somewhere
+  afresh() {
     this.yaw = 0;
     this.held = true;
     this.air = 0;
@@ -88,7 +104,6 @@ export class Skier {
     this.slope = 0;
     this.edge = 0;
     this.lean = 0;
-    this.body = new Across(); // where he is over his skis, left to right
     this.rate = 0; // how fast he is turning, rad/s
     this.crouch = 0.1;
     this.still = 1;
@@ -108,9 +123,6 @@ export class Skier {
     this.steps = false; // he turns where he stands, in small steps
     this.heads = null; // which way he was climbing as he stopped for breath, with his skis across the hill: up again, and he goes on that way
     this.nag = 0;
-    this.rag = null;
-    this.rocks = null;
-    this.fx = [];
     this.shake = 0;
     this.small = this.lie = this.pull = this.pulled = 0;
     this.hs = 1;
@@ -119,16 +131,16 @@ export class Skier {
     this.rattle = this.wobble = this.run = this.went = 0;
     this.slow = 0;
     this.downT = 0;
-    this.balance = new Balance();
-    this.support = new Legs();
+    this.clock = 0;
+    this.bump = 1;
+    this.chips = this.puff = this.wetT = 0;
+    this.slowed = false;
     this.flex = 0; // how his legs are bent for the snow under him: see absorb
     this.kick = this.shift = 0; // what the ground did to his skis in this step, square to the slope: how much faster upwards they go, m/s, and how much higher they are besides, m
-    this.spared = 0; // s after a landing the game goes easy on
+    this.spared = this.spares = 0; // s after a landing the game goes easy on, and how much of what he can save it leaves him then
     this.felt = null; // what he has the snow under him down as: how it was a moment ago
-    this.trick = new Tricks();
-    this.turns = new Turns();
     this.taken = null; // something else has hold of him in the air: see surprise.js
-    this.hopped = this.again = false;
+    this.hopped = this.again = this.dips = false;
     // hopped: he jumped by himself. again: he was standing when he did, and stands again after it. jumps: s for which he is still pushing himself off. dips: he bends his legs for it
     this.jumps = 0;
     this.clamber = 0; // 1: he is climbing over a wall
@@ -147,10 +159,18 @@ export class Skier {
       this.gone =
       this.plates =
         0;
-    figure(this, scene);
+    this.balance.clear();
+    this.support.rest();
+    this.body.rest();
+    this.edged = this.pushes = this.run2 = 0;
+    this.groove = GROOVE.holds;
+    this.thump = false;
+    this.trick.reset();
+    this.turns.reset();
   }
   // yaw: the way he should go. On a slope he is put across it, on that side, and turns to yaw when he sets off. foot: with his skis on his back
   place(x, z, yaw, foot = false) {
+    this.puts++;
     this.endFall();
     this.trick.stop();
     this.turns.reset();
@@ -447,7 +467,7 @@ export class Skier {
     if (!f) return;
     this.fx.push(['stone', f]);
     this.shake = Math.max(this.shake, f * 0.55);
-    this.chips = Math.round(f * 3 * Math.random());
+    this.chips = Math.round(f * 3 * luck());
   }
   // Deep snow. Slow, his skis plough along well under it, and he bogs down on gentle ground. Fast, they rise and run near the top with their tips showing. A hard turn or a brake presses them back in.
   // Going straight into it only slows him: what it takes off him along his skis is far less than he can stand against. What it does to skis that go sideways is in holds and shoved.
@@ -524,8 +544,8 @@ export class Skier {
         this.through = 0;
         this.strain = 0.3;
       } // up again
-      if (!stop && !this.air && sp > 3 && Math.random() < dt * sp * 0.5) this.plates = 2 + Math.round(Math.random() * 3);
-      this.run2 = (this.run2 || 0) + sp * dt;
+      if (!stop && !this.air && sp > 3 && luck() < dt * sp * 0.5) this.plates = 2 + Math.round(luck() * 3);
+      this.run2 = this.run2 + sp * dt;
       if (this.run2 > 2.4 && sp > 1.5 && !this.air) {
         this.run2 = 0;
         this.fx.push(['plate', ss(1, 12, sp)]);
@@ -538,7 +558,7 @@ export class Skier {
   }
   step(dt, inp) {
     this.moved = NONE; // what his skis do to the snow, for as long as they are on it
-    this.clock = (this.clock || 0) + dt;
+    this.clock += dt;
     this.trick.step(dt, inp.hold);
     // slow, pushing or stopping, he comes round to face forwards
     if (
@@ -977,7 +997,7 @@ export class Skier {
       dt,
       snowPush * side,
       ((slid + vs) / 2) * Math.cos(this.yo) - vf * Math.sin(this.yo), // how fast his skis go sideways
-      Math.max(this.edged ?? 0, used), // sliding though he holds on, they are all the way on edge
+      Math.max(this.edged, used), // sliding though he holds on, they are all the way on edge
       along + caught,
       side * lacks,
       KNOCK.tips * this.dive ** 4 * sp ** 2,
@@ -1717,7 +1737,7 @@ export class Skier {
     let e = rel(this.gaze[0]),
       y = e.y;
     const N = this.neck,
-      t = this.clock || 0;
+      t = this.clock;
     if (N && Math.abs(y) > 2.4 && y * N.y < 0) y = N.y; // something right behind him: he does not whip round to the other shoulder
     y = clamp(y, -1.35, 1.35);
     let to = this.gaze[0] + wrap(e.y - y);

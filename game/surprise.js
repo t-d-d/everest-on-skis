@@ -12,6 +12,8 @@ import { flakes, throwUp } from './snowfall.js';
 import { snd } from './voice.js';
 import { toast } from './hud.js';
 import { join, box, rod, ball, ring, cap } from './figure.js';
+import { others } from './between.js';
+import { dice } from './chance.js';
 
 export const ODDS = 500,
   KINDS = ['fart', 'umbrella', 'eagle', 'boarder'],
@@ -19,6 +21,9 @@ export const ODDS = 500,
 const { gravity: GRAV, suit: SUIT, dust: DUST } = MOUNTAIN.world,
   UP = new V3(0, 1, 0),
   BLAST = 10.5 * Math.sqrt(GRAV / 9.81); // as high on every mountain
+const luck = dice('surprise'), // whether, and which
+  looks = dice('cloud'),
+  sound = dice('sound');
 let due = '', // it has come up, and waits for a jump that suits it
   start = null, // { kind, t }: in a moment, in this jump
   flying = false,
@@ -209,7 +214,7 @@ function boarder() {
   const s = G.skier;
   if (s.air || s.held || s.fall || s.climb || s.speed < 5 || s.slope < 6) return false;
   const d = Math.atan2(s.v.x, -s.v.z),
-    side = Math.random() < 0.5 ? -1 : 1,
+    side = luck() < 0.5 ? -1 : 1,
     ahead = s.speed * CROSS;
   for (let k = -1; k <= 4; k++) {
     const x = s.p.x + Math.sin(d) * (ahead + 8) + Math.cos(d) * side * k * -6,
@@ -232,7 +237,7 @@ export const now = () => ({ due, eagle: bird.on, umbrella: brolly.on, boarder: r
 
 // ---- when ------------------------------------------------------------------------------------
 // each jump is one throw of the dice: his own hop, or half a second off the ground
-export const throwDice = (r = Math.random) => (r() < 1 / ODDS ? KINDS[Math.floor(r() * KINDS.length)] : '');
+export const throwDice = (r = luck) => (r() < 1 / ODDS ? KINDS[Math.floor(r() * KINDS.length)] : '');
 // a new run: whatever was still in the air is gone
 export function surpriseEnd() {
   start = null;
@@ -249,7 +254,7 @@ export function surpriseStep(dt) {
     flying = true;
     const left = s.airLeft();
     if (s.hopped || left > 0.5) {
-      if (!due && !G.manual) due = throwDice();
+      if (!due && G.rare) due = throwDice();
       if (due && due !== 'boarder' && left > SOON && !s.taken && room(due === 'eagle' ? 330 : 150)) {
         start = { kind: due, t: due === 'eagle' ? 0 : Math.min(0.3, left * 0.5) };
       }
@@ -265,10 +270,10 @@ export function surpriseStep(dt) {
     start = null;
   }
   const r = s.taken;
-  if (r?.kind === 'fart' && r.t < 0.7 && Math.random() < dt * 60 * (1 - r.t)) puff(1, 0.6);
+  if (r?.kind === 'fart' && r.t < 0.7 && looks() < dt * 60 * (1 - r.t)) puff(1, 0.6);
   if (r?.kind === 'fart' && r.toots.length && r.t > r.toots[0]) {
     r.toots.shift();
-    snd.odd('toot', 0.8, 0, 0.85 + Math.random() * 0.5);
+    snd.odd('toot', 0.8, 0, 0.85 + sound() * 0.5);
     puff(5, 0.4);
   }
   if (bird.on) birdStep(dt, s);
@@ -284,7 +289,7 @@ function puff(n, big) {
     back = new V3(-Math.sin(s.yaw), 0, Math.cos(s.yaw));
   while (n-- > 0) {
     const i = (cloud.i = (cloud.i + 1) % PUFFS),
-      r = () => Math.random() - 0.5;
+      r = () => looks() - 0.5;
     cloud.P[i]
       .copy(s.p)
       .add(new V3(r() * 0.4, 0.75 + r() * 0.3, r() * 0.4))
@@ -292,28 +297,32 @@ function puff(n, big) {
     cloud.V[i]
       .copy(s.v)
       .multiplyScalar(0.75)
-      .addScaledVector(back, (0.5 + Math.random() * 3) * big)
-      .add(new V3(r() * 5, -1 - Math.random() * 6, r() * 5).multiplyScalar(big));
+      .addScaledVector(back, (0.5 + looks() * 3) * big)
+      .add(new V3(r() * 5, -1 - looks() * 6, r() * 5).multiplyScalar(big));
     cloud.L[i] = 1;
-    cloud.B[i] = (0.9 + Math.random() * 0.9) * (0.5 + big * 0.5);
+    cloud.B[i] = (0.9 + looks() * 0.9) * (0.5 + big * 0.5);
   }
 }
 function cloudStep(dt) {
+  const { P, V, L } = cloud;
+  for (let i = 0; i < PUFFS; i++) {
+    if (L[i] <= 0) continue;
+    L[i] -= dt / 4;
+    V[i].multiplyScalar(Math.exp(-dt * 1.1));
+    V[i].y += dt * 0.5;
+    P[i].addScaledVector(V[i], dt);
+    const y = height(P[i].x, P[i].z, 1) + 0.3;
+    if (P[i].y < y) P[i].y = y;
+  }
+}
+function cloudShow(back) {
   const { P, V, L, B, points } = cloud,
     was = points.visible;
   points.visible = L.some(l => l > 0);
   if (!was && !points.visible) return;
   const a = points.geometry.attributes;
   for (let i = 0; i < PUFFS; i++) {
-    if (L[i] > 0) {
-      L[i] -= dt / 4;
-      V[i].multiplyScalar(Math.exp(-dt * 1.1));
-      V[i].y += dt * 0.5;
-      P[i].addScaledVector(V[i], dt);
-      const y = height(P[i].x, P[i].z, 1) + 0.3;
-      if (P[i].y < y) P[i].y = y;
-    }
-    a.position.setXYZ(i, P[i].x, P[i].y, P[i].z);
+    a.position.setXYZ(i, P[i].x - V[i].x * back, P[i].y - V[i].y * back, P[i].z - V[i].z * back);
     a.life.setXY(i, L[i], B[i]);
   }
   a.position.needsUpdate = a.life.needsUpdate = true;
@@ -366,7 +375,7 @@ function birdStep(dt, s) {
   b.beat += dt * (3.4 + work * 3.6);
   b.work = (b.work ?? 1) + (work - (b.work ?? 1)) * Math.min(1, dt * 4);
   if (Math.floor(w / 6.283) !== Math.floor(b.beat / 6.283) && b.left < 5)
-    snd.odd('flap', 0.75 * Math.min(1, b.work), 0, 0.85 + Math.random() * 0.2);
+    snd.odd('flap', 0.75 * Math.min(1, b.work), 0, 0.85 + sound() * 0.2);
   const turn = wrap(yaw - b.yaw);
   b.yaw = b.t <= dt * 1.5 ? yaw : wrap(b.yaw + turn * Math.min(1, dt * 5));
   b.bank += (clamp(turn * 1.6, -0.6, 0.6) - b.bank) * Math.min(1, dt * 3);
@@ -460,15 +469,19 @@ function riderStep(dt, s) {
   if (!r.sky) {
     const o = -Math.sign(r.lean) || 1, // snow goes out of the turn
       v = new V3(Math.cos(a) * o * 3.5, 1.6 + Math.abs(r.lean) * 2, Math.sin(a) * o * 3.5).addScaledVector(r.v, 0.35);
-    for (let k = (30 + 190 * Math.abs(r.lean)) * dt + Math.random(); k >= 1; k--) throwUp(r.p, v, 2.4);
+    for (let k = (30 + 190 * Math.abs(r.lean)) * dt + looks(); k >= 1; k--) throwUp(r.p, v, 2.4);
   }
-  const far = r.p.distanceTo(cam.position),
-    pan = clamp((r.p.x - cam.position.x) * Math.cos(s.yaw) + (r.p.z - cam.position.z) * Math.sin(s.yaw), -8, 8) / 9;
   if ((r.next -= dt) <= 0 || r.t <= dt * 1.5) {
     r.next = 0.55;
-    snd.odd('swish', 1.1 * clamp(9 / far, 0, 1), pan, 0.9 + Math.random() * 0.25);
+    swish(r, s);
   }
-  if (r.t > 16 || far > 260) r.on = false;
+  if (r.t > 16 || r.p.distanceTo(s.p) > 260) r.on = false;
+}
+// as it is heard from where the camera is
+function swish(r, s) {
+  const { x, z } = cam.position,
+    pan = clamp((r.p.x - x) * Math.cos(s.yaw) + (r.p.z - z) * Math.sin(s.yaw), -8, 8) / 9;
+  snd.odd('swish', 1.1 * clamp(9 / r.p.distanceTo(cam.position), 0, 1), pan, 0.9 + sound() * 0.25);
 }
 
 // ---- drawn ----------------------------------------------------------------------------------------
@@ -477,6 +490,7 @@ export function surpriseShow() {
   const s = G.skier,
     seen = !['menu', 'map', 'load', 'fly', 'wait', 'intro'].includes(G.state);
   if (!seen) bird.on = brolly.on = rider.on = false;
+  cloudShow(G.behind);
   bird.g.visible = bird.on;
   brolly.g.visible = brolly.on;
   rider.g.visible = rider.on;
@@ -896,5 +910,6 @@ export function surpriseInit(scene) {
       L: Array(PUFFS).fill(0),
       B: Array(PUFFS).fill(1),
     };
+    others.push(bird.p, rider.p, brolly.g.position);
   }
 }

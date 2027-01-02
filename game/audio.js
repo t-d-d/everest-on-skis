@@ -4,8 +4,10 @@
 // The game picks the notes and their moments. Only the chord playing and the next one are kept unpacked, so the music takes little memory.
 import { lerp } from './math.js';
 import { NOISES } from './noises.js';
+import { dice, range } from './chance.js';
 const sat = x => Math.max(0, Math.min(1, x)),
-  rnd = (a, b) => a + Math.random() * (b - a);
+  luck = dice('sound'),
+  rnd = range(luck);
 const CHORDS = [
   [57, 62, 66, 69],
   [54, 62, 66, 73],
@@ -113,7 +115,7 @@ export class Sound {
         nb = (this.nb = c.createBuffer(2, len, c.sampleRate));
       for (let k = 0; k < 2; k++) {
         const d = nb.getChannelData(k);
-        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        for (let i = 0; i < len; i++) d[i] = luck() * 2 - 1;
       }
     }
     this.mus = c.createGain();
@@ -197,7 +199,7 @@ export class Sound {
     if (!this.on || !this.bk || this.c.state !== 'running') return 0;
     const c = this.c,
       L = this.ix[k];
-    let i = Math.floor(Math.random() * L.length);
+    let i = Math.floor(luck() * L.length);
     if (i === this.was[k]) i = (i + 1) % L.length;
     this.was[k] = i;
     const [b, at, d] = L[i],
@@ -260,7 +262,7 @@ export class Sound {
         h.connect(g);
       } else f.connect(g);
       g.connect(this.fx);
-      s.start(0, at + Math.random() * d);
+      s.start(0, at + luck() * d);
       this.bed[k] = { s, f, g };
     }
   }
@@ -370,7 +372,7 @@ export class Sound {
     if (this.nClap > 5) return;
     this.nClap = (this.nClap || 0) + 1;
     setTimeout(() => this.nClap--, 90);
-    if (this.on) this.play('clap', { v: Math.min(0.4, v * 0.4), r: rnd(0.75, 0.95), t: this.c.currentTime + Math.random() * 0.02 });
+    if (this.on) this.play('clap', { v: Math.min(0.4, v * 0.4), r: rnd(0.75, 0.95), t: this.c.currentTime + luck() * 0.02 });
   }
   hit(k, f) {
     // what the skier runs into, f: how hard
@@ -380,7 +382,7 @@ export class Sound {
     if (k === 'chatter') this.play('clat', { v: 0.25 + f * 0.7, r: rnd(0.85, 1.15) });
     else if (k === 'stone') {
       this.play('stone', { v: 0.25 + f * 0.8, r: rnd(0.8, 1.2) });
-      if (Math.random() < 0.6) this.play('clat', { v: 0.3 + f * 0.6, t: t + rnd(0.02, 0.07), r: rnd(0.9, 1.2) });
+      if (luck() < 0.6) this.play('clat', { v: 0.3 + f * 0.6, t: t + rnd(0.02, 0.07), r: rnd(0.9, 1.2) });
     } else if (k === 'thud' || k === 'rock') {
       this.play(k + (hard ? 1 : 0), { v: k === 'thud' ? 0.7 + f * 1.5 : 0.9 + f * 1.3, r: rnd(0.92, 1.08) });
       if (hard && t > (this.next.oof || 0)) {
@@ -400,7 +402,7 @@ export class Sound {
       this.play('crunch', { v: 1 + f * 0.8, r: rnd(0.72, 0.82) });
       this.play('ice', { v: 1 + f, r: rnd(1.7, 1.95), cut: 0.35 });
       this.play('thud0', { v: 0.3 + f * 0.6, r: 0.8, t: t + 0.03 });
-    } else if (k === 'plate') this.play(Math.random() < 0.5 ? 'step' : 'crunch', { v: 0.2 + f * 0.45, r: rnd(0.85, 1.15), to: this.fx });
+    } else if (k === 'plate') this.play(luck() < 0.5 ? 'step' : 'crunch', { v: 0.2 + f * 0.45, r: rnd(0.85, 1.15), to: this.fx });
     else if (k === 'splash') this.odd('splash', 0.5 + f * 0.5);
     else if (k === 'cornice') {
       this.play('thud1', { v: 2, r: 0.62 });
@@ -453,9 +455,9 @@ export class Sound {
         snow *
           Math.min(1.1, (sp / 11) ** 0.8) *
           (sat(sl * 1.3 - 0.25) * 0.8 * (1 - 0.7 * so) +
-            ic * (0.35 + 0.4 * sl) * (0.45 + 0.9 * Math.random()) +
+            ic * (0.35 + 0.4 * sl) * (0.45 + 0.9 * luck()) +
             cr * (0.22 + 0.25 * sl) +
-            ha * (0.1 + 0.3 * sl) * (0.5 + 0.8 * Math.random())),
+            ha * (0.1 + 0.3 * sl) * (0.5 + 0.8 * luck())),
         ic > 0.1 || ha > 0.1 ? 0.02 : 0.07,
       );
       set(B.skid.s.playbackRate, (1 + 0.4 * ic - 0.38 * cr + 0.2 * ha) * (0.86 + 0.2 * Math.min(1.5, sp / 14)), 0.05);
@@ -536,10 +538,10 @@ export class Sound {
       }
     }
     if (t > this.nextP && this.chord) {
-      const n = this.chord[Math.floor(Math.random() * 4)] + 12;
+      const n = this.chord[Math.floor(luck() * 4)] + 12;
       this.pluck(t + 0.02, n, 0.055);
-      if (Math.random() < 0.5) this.pluck(t + 0.75, n + (Math.random() < 0.5 ? 7 : 5), 0.035);
-      this.nextP = t + (2.8 + Math.random() * 5) * (1 + 1.5 * (o.hush || 0));
+      if (luck() < 0.5) this.pluck(t + 0.75, n + (luck() < 0.5 ? 7 : 5), 0.035);
+      this.nextP = t + (2.8 + luck() * 5) * (1 + 1.5 * (o.hush || 0));
     }
   }
 }

@@ -1,11 +1,13 @@
-// One step of a run: the skier, his crew, the clock, the places he comes to, and the last metres.
+// A run goes on in steps, 120 a second, on a fast phone and a slow one alike: the skier, whoever can get in his way, his crew, the clock, the places he comes to, and the last metres.
+// Nothing in a step may go by how often the game is drawn, by where the camera is or by the clock on the wall: with the same luck (chance.js) and the same steering a run comes out the same to the last digit. test/inside/again.js checks that.
+// How he is drawn between two steps: between.js
 import { Risky } from './risky.js';
 import { END, clockFor, PLACES, ROPE, place } from './places.js';
 import { MOUNTAIN } from './day.js';
 import { G } from './state.js';
 import { radio, snd, arrive } from './voice.js';
 import { snap, camSign, HEAD, GOGGLES, DRONE } from './cameras.js';
-import { look, readInput, inp } from './input.js';
+import { look, readInput, letGo, inp } from './input.js';
 import { fade, toast, note, trickSay } from './hud.js';
 import { homeOff, finish, lost, hint, abseil, night, newWay } from './flow.js';
 import { NEAR, on, turned } from './pistes.js';
@@ -16,9 +18,22 @@ import { trackAdd } from './track.js';
 import { printStep } from './prints.js';
 import { progress, T, hudAlt } from './core.js';
 import { surpriseStep } from './surprise.js';
+import { railwayGo } from './railway.js';
+import { remember } from './between.js';
+import { deal } from './chance.js';
+import { Steps, TICK } from './steps.js';
 import { signStep } from './signs.js';
 import { $ } from './dom.js';
 
+// he is seen from in among the crowd
+function homeView(b) {
+  G.camWas = G.cam;
+  if (G.cam === HEAD || G.cam === GOGGLES) snap();
+  G.cam = DRONE;
+  G.homeA = Math.atan2(b.ux, -b.uz) + 2.75;
+  look.x = look.y = 0;
+  camSign(G.camWas);
+}
 function homeStep(dt) {
   const b = END,
     s = G.skier,
@@ -35,12 +50,7 @@ function homeStep(dt) {
       d = Math.hypot(b.tx - s.p.x, b.tz - s.p.z);
     if (d < 1.5 + (s.speed * s.speed) / 20 || (a < 0 && d < 30) || (s.held && d < 26 && G.arr > 2) || G.arr > 60) {
       G.home = 0.001;
-      G.camWas = G.cam;
-      if (G.cam === HEAD || G.cam === GOGGLES) snap();
-      G.cam = DRONE;
-      G.homeA = Math.atan2(b.ux, -b.uz) + 2.75;
-      look.x = look.y = 0;
-      camSign(G.camWas);
+      homeView(b);
     }
     return;
   }
@@ -89,14 +99,34 @@ export const hop = () => {
 export const skis = () => {
   if (G.state === 'play' && !G.busy && !G.home && !G.arr && G.skier.swap()) G.keysT = G.skier.foot ? 9 : 0; // what the keys do on foot
 };
-export const pace = dt => {
-  G.downT = G.skier.fall ? G.downT + dt : 0;
-  if (G.skier.slow > 0) {
-    G.skier.slow -= dt;
-    return dt * 0.28;
-  }
-  return dt;
-}; // slow motion as the first bone goes
+const steps = new Steps();
+export const between = () => steps.part;
+// lets dt seconds go by for the player, and says how much of the run he sees go by
+export function advance(dt) {
+  const s = G.skier,
+    gone = G.busy && s.lost,
+    seen = steps.advance(
+      dt,
+      t => {
+        remember(s);
+        G.downT = s.fall ? G.downT + t : 0;
+        if (s.slow > 0) s.slow -= t;
+        step();
+      },
+      () => s.slow > 0, // as the first bone goes
+      () => G.state === 'play',
+    );
+  if (steps.n) show(gone);
+  return seen;
+}
+// from here on everything is as it is each time, whatever went on before
+export function setOff(seed) {
+  deal(seed);
+  letGo();
+  steps.reset();
+  hT = G.downT = 0;
+  G.skier.clock = 0;
+}
 // the button for it: while he stands, and all the time on foot
 const kit = () => {
   const s = G.skier,
@@ -117,15 +147,26 @@ const standing = () => {
 };
 let hT = 0;
 const risky = new Risky();
-export function game(dt) {
-  readInput(dt);
-  const n = Math.max(1, Math.ceil(dt / 0.0056)); // 180 steps a second, on a fast phone or a slow one, so that he skis alike on both
+// what is only seen and heard of the steps, once for each picture
+// gone: he was lost before them, and there is only the rest of his fall to hear
+function show(gone) {
+  noises();
+  if (gone) return;
+  scored();
+  printStep();
+  hint();
+  if (G.skier.said) {
+    toast(G.skier.said);
+    G.skier.said = null;
+  }
+}
+function step() {
+  readInput(TICK);
   if (G.busy && G.skier.lost) {
     if (G.skier.rag) {
-      for (let i = 0; i < n; i++) G.skier.ragStep(dt / n);
-      sprayStep(dt);
-      sluffStep(dt);
-      noises();
+      G.skier.ragStep(TICK);
+      sprayStep(TICK);
+      sluffStep(TICK);
     }
     return;
   }
@@ -135,31 +176,26 @@ export function game(dt) {
     inp.go = false;
   }
   G.skier.rocks.update(G.skier.p);
-  if (!G.busy) for (let i = 0; i < n; i++) G.skier.step(dt / n, inp);
+  if (!G.busy) G.skier.step(TICK, inp);
   if (!flying() || G.skier.taken) inp.flick = null; // a quick thumb may be ahead of him: it waits until he is off the snow
-  surpriseStep(dt);
-  scored();
+  surpriseStep(TICK);
   trackAdd();
-  printStep();
-  sprayStep(dt);
-  sluffStep(dt);
+  sprayStep(TICK);
+  sluffStep(TICK);
   const s = G.stats;
   if (!G.skier.held) {
-    s.t0 += dt;
-    s.dist += G.skier.speed * dt;
+    s.t0 += TICK;
+    s.dist += G.skier.speed * TICK;
   }
   if (!G.skier.fall && !G.skier.air) s.max = Math.max(s.max, G.skier.speed);
-  homeStep(dt);
-  if (!G.busy && !G.arr) radio.update(dt, G.skier, G.bank * (1 - (G.top || 0)), G.crew);
-  signStep(dt);
-  noises();
-  hint();
-  if (G.skier.said) {
-    toast(G.skier.said);
-    G.skier.said = null;
-  }
+  homeStep(TICK);
+  railwayGo(TICK);
+  const ran = G.crew.go(TICK, G.skier, !G.busy);
+  if (ran && !G.busy && !G.skier.fall && !G.skier.lost) G.skier.crash(ran);
+  if (!G.busy && !G.arr) radio.update(TICK, G.skier, G.bank * (1 - (G.top || 0)), G.crew);
+  signStep(TICK);
   if (G.skier.lost) return lost();
-  if ((hT -= dt) > 0) return;
+  if ((hT -= TICK) > 0) return;
   hT = 0.12;
   if (T.way && turned(G.skier.p.x, G.skier.p.z)) {
     // onto another piste

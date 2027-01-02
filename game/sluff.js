@@ -7,6 +7,7 @@ import { height } from './core.js';
 import { clamp, ss } from './math.js';
 import { flakes } from './snowfall.js';
 import { fills } from './moved.js';
+import { dice } from './chance.js';
 
 const { gravity: FALLS, dust: DUST } = MOUNTAIN.world;
 const N = 1500,
@@ -16,8 +17,7 @@ const N = 1500,
   MOST = 460, // of them a second
   AIR = 0.03, // and the air, which gives them a top speed
   E = 0.8;
-let seed = 7;
-const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647; // its own, so that it changes nothing else that is left to chance
+const chance = dice('sluff');
 const S = { i: 0, live: 0, x: [], y: [], z: [], u: [], w: [], gx: [], gz: [], mu: [], l: new Float32Array(N), t: [] };
 let dots;
 export function sluff() {
@@ -92,8 +92,6 @@ export function sluffStep(dt) {
     S.live = 1;
   }
   if (!S.live) return;
-  dots.visible = true;
-  const P = dots.geometry.attributes.position.array;
   let live = 0;
   for (let i = 0; i < N; i++) {
     if (S.l[i] <= 0) continue;
@@ -113,11 +111,20 @@ export function sluffStep(dt) {
     S.y[i] += (S.u[i] * gx + S.w[i] * gz) * dt;
     S.l[i] -= dt * (sp > 0.5 ? 0.1 : 0.9); // it lasts while it runs, and then it is just snow
     if ((S.t[i] -= dt) < 0) feel(i);
-    P[i * 3] = S.x[i];
-    P[i * 3 + 1] = S.y[i] + (i % 5 ? 0.02 : 0.12);
-    P[i * 3 + 2] = S.z[i];
   }
   S.live = live;
-  dots.visible = live > 0;
-  dots.geometry.attributes.position.needsUpdate = dots.geometry.attributes.life.needsUpdate = true;
+}
+// for each picture, where they were a moment (back, s) before the last step: he is drawn that much behind it as well
+export function sluffShow(back) {
+  if (!S.live && !dots.visible) return;
+  dots.visible = S.live > 0;
+  const { position, life } = dots.geometry.attributes,
+    P = position.array;
+  for (let i = 0; i < N; i++) {
+    if (S.l[i] <= 0) continue;
+    P[i * 3] = S.x[i] - S.u[i] * back;
+    P[i * 3 + 1] = S.y[i] + (i % 5 ? 0.02 : 0.12) - (S.u[i] * S.gx[i] + S.w[i] * S.gz[i]) * back;
+    P[i * 3 + 2] = S.z[i] - S.w[i] * back;
+  }
+  position.needsUpdate = life.needsUpdate = true;
 }

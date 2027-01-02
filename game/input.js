@@ -47,6 +47,11 @@ const flickStep = e => {
   Object.assign(flicked, { from: a, x, y });
 };
 let tuck = 0; // seconds for which he goes on as he took off, after a trick, whatever the thumb is doing
+// at the start of a run nothing is left of how he was last steered
+export const letGo = () => {
+  tuck = 0;
+  Object.assign(inp, { steer: 0, fore: 0, go: false, back: 0, stop: false, flick: null });
+};
 // for what he does only standing still. Escape, and back twice on a phone, pause at any time: somebody may be at the door
 const still = () => document.body.hasAttribute('data-still') || void toast('Stop first');
 addEventListener('keydown', e => {

@@ -5,16 +5,18 @@ import { cam, V3, scene, R, cv } from './render.js';
 import { hdrInit } from './hdr.js';
 import { sky, U, sunStep, lights, shadowInit, skyInit, lampsInit, shadowGround, torch } from './light.js';
 import { windStep, plumes, wispInit } from './wind.js';
-import { flakesStep, flakes, particles } from './snowfall.js';
+import { flakesStep, flakes, particles, sprayShow } from './snowfall.js';
 import { fills } from './moved.js';
-import { sluff, sluffStep } from './sluff.js';
+import { sluff, sluffStep, sluffShow } from './sluff.js';
 import { picture, resize, pictureInit, cloudShape, rt } from './picture.js';
 import { terr, terrain, live, settle, chunks, groundLook, groundMaps } from './tiles.js';
 import { MOUNTAIN } from './day.js';
 import { clamp, ss } from './math.js';
 import { iceAt, height, along, progress, T } from './core.js';
 import { radio, snd } from './voice.js';
-import { pace, game, hop, skis, flying } from './run.js';
+import { advance, between, hop, skis, flying, setOff } from './run.js';
+import { TICK } from './steps.js';
+import { blend, unblend } from './between.js';
 import { camera, setCam, nextCam, nthCam, snap, shotList, HEAD, GOGGLES } from './cameras.js';
 import { scoutCam, scoutEnd, shotCam, shot, SHOT, scout, shotSkip } from './shots.js';
 import { opening, flyCam, flySkip, flight } from './fly.js';
@@ -54,6 +56,8 @@ export function draw(dt) {
   sky.position.copy(cam.position);
   if (skier.g.visible) skier.pose(false);
   skier.show();
+  sprayShow(G.behind);
+  sluffShow(G.behind);
   surpriseShow();
   torch(skier);
   shadowOf(skier);
@@ -92,28 +96,35 @@ const howl = y => clamp(((y ?? CALM + 800) - CALM) / (HOWL - CALM), 0, 1);
 // is the ice here heard to creak and fall?
 const { creaks } = MOUNTAIN.glacier;
 const creaking = p => (creaks ? p.y > creaks[0] && p.y < creaks[1] : iceAt(p.x, p.z) > 0.3);
+// the run goes on, and from here until unblend he stands where he is to be drawn. By the clock of a test every picture is due on a step, and he is drawn as he is
+function play(dt) {
+  unblend(G.skier);
+  const d = G.state === 'play' ? advance(dt) : 0,
+    k = (G.smooth ?? !G.manual) ? between() : 1;
+  blend(G.skier, k);
+  G.behind = (1 - k) * TICK;
+  if (G.state === 'play') camera(d);
+}
 function frame(dt) {
   U.uTime.value += dt;
   radio.tick(dt);
-  if (G.state === 'play') {
-    const d = pace(dt);
-    game(d);
-    if (G.state === 'play') camera(d);
-  } else if (G.state === 'scout') scoutCam(dt);
-  else if (G.state === 'intro')
+  const { state } = G;
+  play(dt);
+  if (state === 'scout') scoutCam(dt);
+  else if (state === 'intro')
     shotCam(G.manual ? dt : Math.min(0.25, G.raw || dt)); /* true time, so a slow phone does not get a slow shot */
-  else if (G.state === 'fly' || G.state === 'wait') flyCam(G.manual ? dt : Math.min(0.25, G.raw || dt));
-  else if (G.state === 'pause') {
+  else if (state === 'fly' || state === 'wait') flyCam(G.manual ? dt : Math.min(0.25, G.raw || dt));
+  else if (state === 'pause') {
     if (G.skier.speed < 0.8) camera(dt); // you can look round. If he was moving, the picture stands still as well
-  } else overview(dt);
-  const ran = G.crew.step(dt, G.skier, cam.position, U.uSun.value, G.state === 'play' && !G.busy);
+  } else if (state !== 'play') overview(dt);
+  if (state !== 'play' && state !== 'pause') G.crew.go(dt, G.skier, false);
+  G.crew.show(dt, G.skier, cam.position, U.uSun.value);
   for (const v of G.crew.claps.splice(0)) if (v > 0.02 && G.state !== 'pause') snd.clap(v);
-  if (ran && G.state === 'play' && !G.skier.fall && !G.skier.lost) G.skier.crash(ran);
   weather(dt);
   ribbonStep(dt);
   sunStep(false);
   liftsStep(U.uTime.value, rt.height);
-  railwayStep(dt, U.uTime.value, rt.height);
+  railwayStep(state === 'play' ? 0 : dt, U.uTime.value, rt.height);
   waterStep(dt, cam);
   treesStep();
   lights(dt);
@@ -150,6 +161,7 @@ function frame(dt) {
     stop: !!inp.stop,
     ice: G.state === 'play' && creaking(s.p),
   });
+  unblend(s);
 }
 let last = 0;
 function loop(t) {
@@ -195,17 +207,15 @@ Object.assign(G, {
   sim: dt => {
     U.uTime.value += dt;
     radio.tick(dt);
-    if (G.state === 'play') {
-      const d = pace(dt);
-      game(d);
-      if (G.state === 'play') camera(d);
-    }
+    if (G.state === 'play') play(dt);
+    unblend(G.skier);
     weather(dt);
   },
   frame,
   settle,
   sunStep,
   begin,
+  setOff,
   setCam,
   map,
   scout,

@@ -130,6 +130,19 @@ With either kind of help, a big coloured sign comes up at the top just before th
 
 Three things run beside the picture: `game/worker.js` loads the mountain and makes its maps on a second thread, `game/snow.js` and `game/sun.js` are the general rules for where soft snow, ice and crust lie, and `game/tiles.js` draws only the ground that can be seen.
 
+### Steps and luck
+
+A run goes on in steps, 120 a second, on every phone alike (`game/steps.js`). A picture takes as many steps as have come due since the last one, and draws him between the last two (`game/between.js`), so he moves evenly on any screen. A phone that manages fewer than 20 pictures a second gets slow motion, as it always did. In the slow motion of a bad fall the steps are the same, and come less often.
+
+Everything left to luck rolls dice of its own, and all the dice come from one number, the seed (`game/chance.js`). `begin(place, seed)` starts a run with the luck of another. With the same seed and the same steering at each step, a run comes out the same to the last digit, however often it is drawn and by whichever camera. So:
+
+- Never use `Math.random()` in the game. Ask for `dice('a name')`, a new name for anything that is only seen or heard.
+- What can change how he skis goes into `step` in `game/run.js`, and may not look at the camera, the clock on the wall or how he is drawn. What is only seen goes into `show` there, or into `frame` in `game/main.js`.
+
+Three checks hold it, the quickest first. `rules.mjs` reads the files and refuses the camera, the clock on the wall, the page or plain `Math.random()` in anything a step does. What is in a step is listed in `test/steps.mjs`, and whatever is newly called from one has to be put in that list. `again.mjs` runs each part by itself, without a browser: the dice, the clock of the steps, the blending, and the skier with real falls on five kinds of snow. `node test/run.js again` is the whole game, once, to see that the parts are put together rightly.
+
+In a test, give luck a seed, so that it says the same each time, and roll many dice only to measure how often something happens.
+
 ## Trying out new versions
 
 The website is built from two branches. `main` is the live game. `next` is the version being tried out, and it is at [/next/](https://t-d-d.github.io/everest-on-skis/next/) with a "Test version" label. A push to either branch builds both again (`.github/workflows/site.yml`, `tools/site.sh`). To make a new version live, merge `next` into `main`.
@@ -176,11 +189,13 @@ Or one part:
 | Command | Checks |
 | --- | --- |
 | `node test/rules.mjs` | Without a browser, in a second: the parts are kept apart, and every descent is whole |
+| `node test/again.mjs` | Without a browser, in ten seconds: the same luck and the same steering give the same run to the last digit, however it is drawn |
 | `node test/heard.mjs` | That the crew on the radio sound like people on the mountain. Claude reads each new line once, and `rules.mjs` fails until it has. Needs the command `claude`, signed in. With words behind it, it only says what it thinks of those |
 | `node test/snow.mjs` | The snow rules on a made-up cone. The quickest place to try new numbers |
 | `node test/pin.js` | That nothing has changed that was not meant to: the ground, how it skis, what stands on it. For the Everest descents |
 | `node test/run.js` | The scripts in `test/inside/`, each run in the game. Add names for just those: `node test/run.js soft ice` |
 | `node test/run.js --day bargiel2018` | What a new descent has to pass |
+| `node test/run.js again` | The same in the whole game, with every camera. If it fails, look at `again.mjs` first |
 | `node test/shots.js sheet.png` | Every planned drone shot on one sheet. `DAY=morrison` in front for another descent |
 | `node test/look.js sheets/` | Nothing by itself: it puts every kind of ground on a sheet for each descent, to be looked at. See below |
 | `node test/home.js` | The front page, that every mountain has its own page, name, icon and picture, and that old links still work |

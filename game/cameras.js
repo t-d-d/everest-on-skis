@@ -9,6 +9,8 @@ import { ss, wrap, clamp } from './math.js';
 import { $ } from './dom.js';
 import { toast } from './hud.js';
 import { inp, dragging, look } from './input.js';
+import { dice } from './chance.js';
+const shake = dice('camera');
 
 // G.cam is one of these. The button and the C key go through them in the order of ORDER
 export const HEAD = 0,
@@ -320,8 +322,8 @@ export function camera(dt) {
   if (!fly) cam.rotateZ((-near * FEEL.tips) / 57.3);
   if (s.speed > 12 && G.cam === HEAD) {
     const k = (s.speed - 12) * 0.0003;
-    cam.rotateX((Math.random() - 0.5) * k);
-    cam.rotateY((Math.random() - 0.5) * k);
+    cam.rotateX((shake() - 0.5) * k);
+    cam.rotateY((shake() - 0.5) * k);
   }
   if (G.cam === HEAD && !s.rag) {
     cam.rotateX(-s.fold * 0.38);
@@ -329,15 +331,15 @@ export function camera(dt) {
   } // the camera is on his head: a hard landing throws it
   if (!fly && s.rattle + s.judder > 0.02 && !s.rag && !s.air) {
     const k = (s.rattle * 0.0035 + s.judder * (G.cam ? 0.005 : 0.01)) * (mine ? 0.4 : 1);
-    cam.rotateX((Math.random() - 0.5) * k);
-    cam.rotateY((Math.random() - 0.5) * k * 0.6);
-    cam.rotateZ((Math.random() - 0.5) * k);
+    cam.rotateX((shake() - 0.5) * k);
+    cam.rotateY((shake() - 0.5) * k * 0.6);
+    cam.rotateZ((shake() - 0.5) * k);
   }
   if (!fly && s.shake > 0.02) {
     /* what shakes him does not shake a drone */ const k = s.shake * (mine ? 0.018 : 0.045);
-    cam.rotateX((Math.random() - 0.5) * k);
-    cam.rotateY((Math.random() - 0.5) * k);
-    cam.rotateZ((Math.random() - 0.5) * k);
+    cam.rotateX((shake() - 0.5) * k);
+    cam.rotateY((shake() - 0.5) * k);
+    cam.rotateZ((shake() - 0.5) * k);
   }
   setFov(fov, mine ? 0.1 : 0.25); // his own arms are close to his eyes
   sideways(dt, G.state === 'pause' && !mine);
